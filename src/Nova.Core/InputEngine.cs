@@ -9,13 +9,62 @@ public interface IInputBackend
 
 public sealed class InputEngine
 {
-    public InputEngine(IInputBackend backend) => ArgumentNullException.ThrowIfNull(backend);
+    private readonly IInputBackend backend;
+    private readonly Dictionary<string,string> controls = [];
+    private readonly Dictionary<string,int> owners = [];
+    private readonly object gate = new();
+    public InputEngine(IInputBackend backend) => this.backend = backend;
     public bool Armed { get; private set; }
-    public int HeldCount => 0;
-    public void Arm(bool armed) => Armed = armed;
-    public void Press(string control, string action) => throw new NotImplementedException();
-    public void Release(string control) => throw new NotImplementedException();
-    public void ReleaseAll() => throw new NotImplementedException();
-    public void Move(int dx, int dy) => throw new NotImplementedException();
-    public void Scroll(int amount) => throw new NotImplementedException();
+    public int HeldCount { get { lock(gate) return controls.Count; } }
+    public void Arm(bool armed)
+    {
+        lock(gate) { Armed = false; ReleaseAll(); Armed = armed; }
+    }
+    public void Press(string control, string action)
+    {
+        lock(gate)
+        {
+            if (!Armed) return;
+            if (!Actions.Valid(action) || string.IsNullOrWhiteSpace(control) || control.Length > 64) throw new ArgumentException("Invalid binding");
+            if (controls.TryGetValue(control,out var old)) { if(old == action) return; Release(control); }
+            if(controls.Count >= 64) throw new InvalidOperationException("Too many held controls");
+            // Track before calling the backend: a partially successful injection still needs cleanup.
+            controls[control] = action;
+            owners.TryGetValue(action,out var count); owners[action] = count + 1;
+            try { if(count == 0) backend.Set(action,true); }
+            catch { Armed = false; ReleaseAll(); throw; }
+        }
+    }
+    public void Release(string control)
+    {
+        lock(gate)
+        {
+            if(!controls.TryGetValue(control,out var action)) return;
+            if(owners[action] == 1) { backend.Set(action,false); owners.Remove(action); }
+            else owners[action]--;
+            controls.Remove(control);
+        }
+    }
+    public void ReleaseAll()
+    {
+        lock(gate)
+        {
+            List<Exception> errors = [];
+            foreach(var action in owners.Keys.ToArray())
+            {
+                try { backend.Set(action,false); owners.Remove(action); }
+                catch(Exception e) { errors.Add(e); }
+            }
+            foreach(var control in controls.Where(x => !owners.ContainsKey(x.Value)).Select(x=>x.Key).ToArray()) controls.Remove(control);
+            if(errors.Count > 0) { Armed = false; throw new AggregateException("Input release failed; retry emergency stop",errors); }
+        }
+    }
+    public void Move(int dx, int dy) { lock(gate) { if(Armed) backend.Move(dx,dy); } }
+    public void Scroll(int amount) { lock(gate) { if(Armed) backend.Scroll(amount); } }
+}
+
+public static class Actions
+{
+    public static bool Valid(string? action) => action is "mouse:left" or "mouse:right" or "mouse:middle"
+        || (action?.StartsWith("key:",StringComparison.Ordinal) == true && int.TryParse(action.AsSpan(4),out var key) && key is >= 8 and <= 254);
 }
