@@ -11,7 +11,7 @@ public sealed class ProfileEditor : UserControl
     private Profile profile = Profile.Default;
     private readonly ComboBox profiles = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200 };
     private readonly ComboBox layers = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 120 };
-    private readonly Canvas surface = new() { Dock = DockStyle.Fill, BackColor = Color.FromArgb(14, 18, 25) };
+    private readonly Canvas surface = new() { Dock = DockStyle.Fill, BackColor = NovaDesign.Background };
     private readonly TextBox name = new() { Width = 220 };
     private readonly TextBox executable = new() { Width = 220 };
     private readonly TextBox label = new() { Width = 220 };
@@ -33,7 +33,7 @@ public sealed class ProfileEditor : UserControl
 
     public ProfileEditor()
     {
-        Dock = DockStyle.Fill; BackColor = Color.FromArgb(19, 23, 30); ForeColor = Color.White;
+        Dock = DockStyle.Fill; BackColor = NovaDesign.Background; ForeColor = NovaDesign.Text;
         var top = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true, Padding = new Padding(6) };
         top.Controls.Add(profiles); top.Controls.Add(layers);
         void Button(string title, Action click) { var b = new Button { Text = title, AutoSize = true }; b.Click += (_, _) => Safe(click); top.Controls.Add(b); }
@@ -123,14 +123,14 @@ public sealed class ProfileEditor : UserControl
     private RectangleF ControlBounds(Control c) => new(c.X * surface.Width, c.Y * surface.Height, c.W * surface.Width, c.H * surface.Height);
     private void Draw(Graphics g)
     {
-        g.SmoothingMode = SmoothingMode.AntiAlias; using var grid = new Pen(Color.FromArgb(29, 38, 48));
+        g.SmoothingMode = SmoothingMode.AntiAlias; using var grid = new Pen(NovaDesign.Raised);
         for (var i = 1; i < 20; i++) g.DrawLine(grid, surface.Width * i / 20f, 0, surface.Width * i / 20f, surface.Height);
         for (var i = 1; i < 10; i++) g.DrawLine(grid, 0, surface.Height * i / 10f, surface.Width, surface.Height * i / 10f);
         foreach (var c in Current.Controls)
         {
-            var rect = ControlBounds(c); using var brush = new SolidBrush(Color.FromArgb((int)(c.Opacity * 255), 36, 75, 91)); if (c.Shape == "circle") g.FillEllipse(brush, CircleBounds(rect)); else g.FillRectangle(brush, rect);
-            using var pen = new Pen(c.Id == selected ? Color.Cyan : Color.SlateGray, c.Id == selected ? 3 : 1); if (c.Shape == "circle") g.DrawEllipse(pen, CircleBounds(rect)); else g.DrawRectangle(pen, rect.X, rect.Y, rect.Width, rect.Height);
-            using var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }; g.DrawString(c.Label, Font, Brushes.White, rect, format);
+            var rect = ControlBounds(c); using var brush = new SolidBrush(Color.FromArgb((int)(c.Opacity * 255), 39, 39, 39)); if (c.Shape == "circle") g.FillEllipse(brush, CircleBounds(rect)); else g.FillRectangle(brush, rect);
+            using var pen = new Pen(c.Id == selected ? NovaDesign.Accent : NovaDesign.Border, c.Id == selected ? 3 : 1); if (c.Shape == "circle") g.DrawEllipse(pen, CircleBounds(rect)); else g.DrawRectangle(pen, rect.X, rect.Y, rect.Width, rect.Height);
+            using var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }; using var textBrush = new SolidBrush(NovaDesign.Text); g.DrawString(c.Label, Font, textBrush, rect, format);
         }
     }
     private static RectangleF CircleBounds(RectangleF r) { var d = Math.Min(r.Width, r.Height); return new(r.X + (r.Width-d)/2, r.Y + (r.Height-d)/2, d, d); }

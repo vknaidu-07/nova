@@ -6,7 +6,7 @@ NOVA turns an Android phone into a local Windows keyboard/mouse controller. This
 
 ## Run
 
-1. Start `artifacts/windows-0.2-preview/Nova.Desktop.exe` (keep the whole folder together). Close the earlier companion first so only one receiver uses port 47777.
+1. Start `artifacts/windows-ui-preview/Nova.Desktop.exe` (keep the whole folder together). Close the earlier companion first so only one receiver uses port 47777.
 2. Install `artifacts/android/NOVA-debug.apk` on an Android 8+ phone. This APK is debug-signed, not a store release.
 3. Connect both devices to the same private Wi-Fi network. On the phone choose Connect → Scan PC QR and scan the companion. Allow camera access when asked. No fingerprint or code typing. Alternatively, copy the single pairing invitation on PC and paste it into Connect on the phone.
 4. Approve the phone on the PC. The QR invitation expires after two minutes and can be used once; Refresh QR creates a new invitation. Restarting the companion changes its certificate: pair again.
@@ -14,6 +14,10 @@ NOVA turns an Android phone into a local Windows keyboard/mouse controller. This
 6. Use the red emergency stop or Ctrl+Alt+F12 on the PC to revoke the connection and release inputs. The phone STOP button disconnects; the host also releases on timeout/disconnect.
 
 Windows may request a firewall decision. Permit local access only on the private network you intend to use. NOVA does not change firewall settings or require administrator privileges. Some games, elevated applications, and anti-cheat systems do not accept SendInput; no compatibility bypass is provided.
+
+## UI preview
+
+The desktop opens Welcome → Connect → Next → workspace. Once approved, Next opens Overview, Connection, Layouts and Input test. Layout studio is also available offline. The phone opens its layout library; use Play or Edit on a saved layout. Fullscreen Menu and STOP have a separate left rail and do not cover controls. Both native apps use the shared charcoal theme and Poppins typeface. See docs/UI_REFRESH.md for scope and verification.
 
 ## Customize
 

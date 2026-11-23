@@ -6,6 +6,7 @@ internal static class Program
     private static void Main()
     {
         ApplicationConfiguration.Initialize();
+        NovaDesign.LoadFonts();
         Application.Run(new CompanionForm());
     }
 }

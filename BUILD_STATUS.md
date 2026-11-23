@@ -4,6 +4,12 @@ Development version 0.2.0 — QR pairing and DualSense-style keyboard/mouse pres
 
 Milestone recorded on 2026-11-23. Development resumed for Minecraft hardware testing; basic keyboard/mouse acceptance and user-confirmed manual play are recorded in docs/compatibility/minecraft-26.3.md. Resume guidance is in NEXT_SESSION.md; milestone history is in docs/MILESTONES.md.
 
+## UI refresh checkpoint
+
+UI-only redesign completed using the supplied local design guidance. Shared charcoal/warm-accent theme and Poppins font; mobile library with real layout thumbnails and a dedicated fullscreen Menu/STOP rail; desktop welcome/connect/Next flow and full workspace navigation. The user confirmed Next opened the workspace. Operational source hashes and touch dispatch/release code remained unchanged. Existing 40 C#, 14 JVM and five device checks passed. See docs/UI_REFRESH.md for evidence and remaining accessibility/viewport checks.
+
+Current desktop UI package: `artifacts/windows-ui-preview/Nova.Desktop.exe`; ZIP `artifacts/NOVA-Windows-x64-0.2-UI-preview.zip`. Updated APK remains `artifacts/android/NOVA-debug.apk`. Original 0.2 preview is retained separately.
+
 ## Preview 0.2 checkpoint
 
 - QR scan + PC approval connected the real Samsung without fingerprint/code typing; user confirmed, and host/phone connection state agreed. One pasted invitation is the camera-free fallback.

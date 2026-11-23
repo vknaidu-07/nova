@@ -1,0 +1,102 @@
+package io.nova.controller
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.nova.controller.domain.*
+import io.nova.controller.data.*
+
+@Composable fun LibraryScreen(
+    profiles: List<Profile>,selected: String,net: ConnectionState,sensitivity: Float,
+    onConnect: ()->Unit,onSelect: (Profile,Boolean)->Unit,onPreset: (String)->Unit,
+    onSensitivity: (Float)->Unit,onLabels: ()->Unit,labels: Boolean,onImport: ()->Unit
+) {
+    var settings by remember {mutableStateOf(false)}
+    val context=LocalContext.current
+    val dual=remember {runCatching {context.assets.open("dualsense-desktop.nova.json").bufferedReader().use {ProfileJson.decode(it.readText())}}.getOrDefault(defaultProfile())}
+    val browser=remember {runCatching {context.assets.open("browser-2048.nova.json").bufferedReader().use {ProfileJson.decode(it.readText())}}.getOrDefault(defaultProfile())}
+    Row(Modifier.fillMaxSize().safeDrawingPadding()) {
+        Column(Modifier.width(144.dp).fillMaxHeight().background(NovaPalette.Surface).padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+            Text("NOVA",style=MaterialTheme.typography.headlineSmall,color=NovaPalette.Accent)
+            Text("Your play space",style=MaterialTheme.typography.bodySmall,color=NovaPalette.Muted)
+            Spacer(Modifier.height(16.dp))
+            FilledTonalButton(onClick={settings=false},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(8.dp),colors=ButtonDefaults.filledTonalButtonColors(containerColor=if(!settings)NovaPalette.Raised else NovaPalette.Surface)) {Text("Layouts")}
+            TextButton(onClick={settings=true},modifier=Modifier.fillMaxWidth()) {Text("Settings",color=if(settings)NovaPalette.Accent else NovaPalette.Muted)}
+            Spacer(Modifier.weight(1f))
+            Text(if(net.armed)"Live input" else if(net.connected)"Connected · test" else "Not connected",style=MaterialTheme.typography.labelMedium,color=NovaPalette.Accent)
+            if(net.connected)Text("RTT ${net.rttMs ?: "—"} ms",style=MaterialTheme.typography.bodySmall,color=NovaPalette.Muted)
+            Text("Local controller",style=MaterialTheme.typography.bodySmall,color=NovaPalette.Muted)
+        }
+        Column(Modifier.weight(1f).padding(horizontal=24.dp,vertical=16.dp)) {
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(if(settings)"Make it yours" else "Choose your layout",style=MaterialTheme.typography.headlineSmall)
+                    Text(if(settings)"Preferences for this phone" else "Pick a preset or continue with a saved layout",style=MaterialTheme.typography.bodySmall,color=NovaPalette.Muted)
+                }
+                Button(onClick=onConnect,shape=RoundedCornerShape(8.dp)) {Text(if(net.connected)"Connection" else "Connect PC")}
+            }
+            Spacer(Modifier.height(16.dp))
+            if(settings) Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                Text("Pointer sensitivity",style=MaterialTheme.typography.titleMedium)
+                Slider(value=sensitivity,onValueChange=onSensitivity,valueRange=.2f..4f)
+                Row(verticalAlignment=Alignment.CenterVertically) {Text("Controller labels",Modifier.weight(1f));Switch(checked=labels,onCheckedChange={onLabels()})}
+                HorizontalDivider(color=NovaPalette.Raised)
+                Text("Connection",style=MaterialTheme.typography.titleMedium)
+                Text(net.message,style=MaterialTheme.typography.bodyMedium,color=NovaPalette.Muted)
+                Text("Layouts stay on your device. Keyboard and mouse output uses the focused PC game.",style=MaterialTheme.typography.bodySmall,color=NovaPalette.Muted)
+                TextButton(onClick=onImport) {Text("Import a layout")}
+            } else LazyVerticalGrid(columns=GridCells.Adaptive(224.dp),horizontalArrangement=Arrangement.spacedBy(16.dp),verticalArrangement=Arrangement.spacedBy(16.dp),contentPadding=PaddingValues(bottom=24.dp)) {
+                item(span={GridItemSpan(maxLineSpan)}) {Text("Preset collection",style=MaterialTheme.typography.titleMedium)}
+                item {LayoutCard(dual,"DualSense style","Two sticks · 22 controls",false,{onPreset("dualsense-desktop.nova.json")})}
+                item {LayoutCard(browser,"Browser 2048","Four directions · simple play",false,{onPreset("browser-2048.nova.json")})}
+                item(span={GridItemSpan(maxLineSpan)}) {Row(verticalAlignment=Alignment.CenterVertically) {
+                    Text("Your layouts",Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
+                    TextButton(onClick=onImport) {Text("Import")}
+                }}
+                items(profiles,key={it.id}) {p->LayoutCard(p,p.name,"${p.layers.size} context${if(p.layers.size==1)"" else "s"} · ${p.layers.first().controls.size} controls",p.id==selected,{onSelect(p,false)},{onSelect(p,true)})}
+            }
+        }
+    }
+}
+
+@Composable private fun LayoutCard(profile: Profile,title: String,description: String,selected: Boolean,onPlay: ()->Unit,onEdit: (()->Unit)?=null) {
+    OutlinedCard(onClick=onPlay,shape=RoundedCornerShape(16.dp),colors=CardDefaults.outlinedCardColors(containerColor=NovaPalette.Surface),border=androidx.compose.foundation.BorderStroke(1.dp,if(selected)NovaPalette.Accent else NovaPalette.Raised)) {
+        LayoutThumbnail(profile,Modifier.fillMaxWidth().height(112.dp).padding(12.dp))
+        Column(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=12.dp)) {
+            Text(title,maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.titleMedium)
+            Text(description,style=MaterialTheme.typography.bodySmall,color=NovaPalette.Muted)
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
+                if(onEdit!=null)TextButton(onClick=onEdit) {Text("Edit")}
+                TextButton(onClick=onPlay) {Text("Play  →")}
+            }
+        }
+    }
+}
+@Composable fun LayoutThumbnail(profile: Profile,modifier: Modifier=Modifier) {
+    Canvas(modifier.background(NovaPalette.Background,RoundedCornerShape(8.dp))) {
+        profile.layers.first().controls.forEach {c->
+            val r=controlRadius(c,size.width,size.height)
+            val center=Offset((c.x+c.w/2)*size.width,(c.y+c.h/2)*size.height)
+            if(c.shape=="circle") {
+                drawCircle(NovaPalette.Raised,r,center);drawCircle(NovaPalette.Border,r,center,style=Stroke(1f))
+                if(c.kind.endsWith("Stick"))drawCircle(NovaPalette.Accent,r*.45f,center)
+            } else {
+                val origin=Offset(c.x*size.width,c.y*size.height);val bounds=Size(c.w*size.width,c.h*size.height)
+                drawRoundRect(NovaPalette.Raised,origin,bounds,CornerRadius(4f));drawRoundRect(NovaPalette.Border,origin,bounds,CornerRadius(4f),style=Stroke(1f))
+            }
+        }
+    }
+}

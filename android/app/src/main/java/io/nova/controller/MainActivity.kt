@@ -39,7 +39,7 @@ class MainActivity: ComponentActivity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         store=ProfileStore(this)
-        setContent {MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFF44DDE0),background=Color(0xFF10151D),surface=Color(0xFF18212E))) {
+        setContent {NovaTheme {
             Surface(color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground) {NovaApp()}
         }}
     }
@@ -53,6 +53,7 @@ class MainActivity: ComponentActivity() {
         var layerIndex by remember {mutableIntStateOf(0)}
         var editing by remember {mutableStateOf(false)}
         var fullscreen by remember {mutableStateOf(false)}
+        var library by remember {mutableStateOf(true)}
         var labels by remember {mutableStateOf(true)}
         var pairing by remember {mutableStateOf(false)}
         var presetMenu by remember {mutableStateOf(false)}
@@ -118,7 +119,7 @@ class MainActivity: ComponentActivity() {
         fun loadPreset(asset: String) {work.launch {
             try {
                 val preset=withContext(Dispatchers.IO){assets.open(asset).bufferedReader().use {ProfileJson.decode(it.readText())}}
-                val local=preset.copy(id=UUID.randomUUID().toString());replace(local);layerIndex=0;persist(local);editing=false
+                val local=preset.copy(id=UUID.randomUUID().toString());replace(local);layerIndex=0;persist(local);editing=false;library=false
                 mappingHelp=preset.layers.any {l->l.controls.any {it.kind=="moveStick"}}
             } catch(e: Exception){message="Preset could not load: ${e.message}"}
         }}
@@ -139,12 +140,18 @@ class MainActivity: ComponentActivity() {
             }catch(e: Exception){message="Import rejected: ${e.message}"}}
         }
         Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().padding(if(fullscreen)0.dp else 8.dp)) {
+        if(library) LibraryScreen(profiles,profile.id,net,sensitivity,
+            onConnect={pairing=true;pairingError=""},
+            onSelect={p,edit->connection.send("reset");replace(p);layerIndex=0;editing=edit;library=false;fullscreen=false;selected=null},
+            onPreset={asset->loadPreset(asset)},
+            onSensitivity={sensitivity=it},onLabels={labels=!labels},labels=labels,
+            onImport={importer.launch(arrayOf("application/json","text/plain","application/octet-stream"))})
+        else Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().padding(if(fullscreen)0.dp else 8.dp)) {
             if(!fullscreen) {
             Row(Modifier.fillMaxWidth().heightIn(min=48.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)) {
-                Text("NOVA",color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.titleMedium)
+                TextButton(onClick={connection.send("reset");library=true;editing=false}) {Text("Library")}
                 Column(Modifier.weight(1f).padding(start=8.dp)) {
-                    Text(if(net.armed) "● LIVE INPUT" else if(net.connected) "● CONNECTED · TEST" else "○ OFFLINE",color=if(net.armed)Color(0xFF8FE3AD)else MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.labelMedium)
+                    Text(if(net.armed) "● LIVE INPUT" else if(net.connected) "● CONNECTED · TEST" else "○ OFFLINE",color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.labelMedium)
                     if(net.connected)Text("RTT ${net.rttMs ?: "—"} ms",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Box {
@@ -159,7 +166,7 @@ class MainActivity: ComponentActivity() {
                 TextButton(onClick={pairing=true;pairingError=""}) {Text("Connect")}
                 TextButton(onClick={connection.send("reset");editing=!editing;selected=null}) {Text(if(editing) "Play" else "Edit")}
                 TextButton(onClick={connection.send("reset");editing=false;fullscreen=true}) {Text("Full")}
-                FilledTonalButton(onClick={connection.disconnect("Emergency disconnect")},colors=ButtonDefaults.filledTonalButtonColors(containerColor=Color(0xFF612B38),contentColor=Color(0xFFFFD9DF))) {Text("STOP")}
+                FilledTonalButton(onClick={connection.disconnect("Emergency disconnect")},colors=ButtonDefaults.filledTonalButtonColors(containerColor=NovaPalette.Raised,contentColor=NovaPalette.Danger)) {Text("STOP")}
             }
             if(editing || profile.layers.size>1) Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                 profile.layers.forEachIndexed {i,l->TextButton(onClick={connection.send("reset");layerIndex=i;selected=null}) {Text(if(i==layerIndex) "[${l.name}]" else l.name)}}
@@ -177,7 +184,12 @@ class MainActivity: ComponentActivity() {
             }
             }
             Row(Modifier.weight(1f)) {
-                AndroidView(factory={ctx->ControllerSurface(ctx)},modifier=Modifier.weight(1f).fillMaxHeight(),update={surface ->
+                if(fullscreen) Column(Modifier.width(72.dp).fillMaxHeight().background(NovaPalette.Surface).padding(8.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                    TextButton(onClick={connection.send("reset");fullscreen=false},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),contentPadding=PaddingValues(0.dp)) {Text("Menu",style=MaterialTheme.typography.labelSmall)}
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick={connection.disconnect("Emergency disconnect");fullscreen=false},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),contentPadding=PaddingValues(0.dp)) {Text("STOP",color=NovaPalette.Danger,style=MaterialTheme.typography.labelSmall)}
+                }
+                AndroidView(factory={ctx->ControllerSurface(ctx).apply {contentDescription="Controller surface"}},modifier=Modifier.weight(1f).fillMaxHeight(),update={surface ->
                     surface.controls=layer.controls;surface.editing=editing;surface.labels=labels;surface.selected=selected;surface.sensitivity=sensitivity
                     surface.onInput={type,control,action,dx,dy->if(!editing)connection.send(type,control,action,dx,dy)}
                     surface.onSelect={selected=it}
@@ -229,10 +241,6 @@ class MainActivity: ComponentActivity() {
                 Text(if(message.isNotEmpty())message else net.message,Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 if(layer.controls.any {it.kind=="moveStick"}) TextButton(onClick={mappingHelp=true}) {Text("Bindings",style=MaterialTheme.typography.labelSmall)}
             }
-        }
-        if(fullscreen) Row(Modifier.align(Alignment.TopEnd).background(MaterialTheme.colorScheme.surface.copy(alpha=.85f))) {
-            TextButton(onClick={connection.send("reset");fullscreen=false}) {Text("Menu")}
-            TextButton(onClick={connection.disconnect("Emergency disconnect");fullscreen=false}) {Text("STOP",color=Color(0xFFFF8F9A))}
         }
         }
         if(mappingHelp) AlertDialog(onDismissRequest={mappingHelp=false},title={Text("DualSense-style · PC bindings")},text={

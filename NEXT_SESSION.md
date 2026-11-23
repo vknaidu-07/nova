@@ -2,6 +2,11 @@
 
 ## Current checkpoint
 
+**Newest: UI-only refresh.** User explicitly said not to disturb operations/architecture. Applied their local design skills (Downloads/ai-design-skills-main (1)), shared charcoal/warm-accent/Poppins theme, mobile layout library and separate fullscreen safety rail, desktop welcome → connect → Next → workspace. User confirmed Next opened the workspace; fullscreen and gallery inspected on Samsung. Existing editor/test features retained. All 11 operational files and Android touch-dispatch/release suffix unchanged; companion operational methods unchanged. 40 C# + 14 JVM + five device checks passed. See docs/UI_REFRESH.md.
+
+Latest desktop UI folder is artifacts/windows-ui-preview; UI ZIP artifacts/NOVA-Windows-x64-0.2-UI-preview.zip. Phone APK updated in-place with layouts preserved; fonts include OFL licenses. Final desktop restart means QR pairing is needed again under the original certificate lifecycle. Do not infer that the old connection survives restart. Preserve this checkpoint and seek visual feedback before expanding scope. Do not add transport/backend changes under a design-only request.
+
+
 **Newest checkpoint: preview 0.2.0.** User requested conserving usage and prioritizing easier connection, UI/UX and a PS5-style preset. QR pairing is implemented, installed and user-confirmed without typing. The preset has 22 controls with circle shapes, WASD/mouse sticks, touchpad and left/right click triggers. It maps to keyboard/mouse; native PS5 gamepad features remain unavailable. New checks: 40 C#, 14 JVM, five on-device, all passed; lint zero errors/ten warnings. See docs/UI_UX_0.2.md and TESTING.md.
 
 Use `artifacts/windows-0.2-preview/Nova.Desktop.exe` and updated `artifacts/android/NOVA-debug.apk`. ZIP `artifacts/NOVA-Windows-x64-0.2.0-preview.zip`; hashes regenerated. Old folders/ZIP retained. Phone profiles preserved. Last observed session was connected in diagnostic mode (disarmed), new preset selected. Do not inject into another app without refocusing a deliberate test target. Do not restart the companion unnecessarily: it rotates the certificate and requires QR pairing again.

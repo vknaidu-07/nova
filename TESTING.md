@@ -1,5 +1,9 @@
 # Verification
 
+## UI refresh — 2026-11-23
+
+UI-only checks and evidence are in docs/UI_REFRESH.md. Existing 40 C# / 14 JVM / five device checks passed; lint zero errors/ten warnings. User confirmed desktop QR approval → Next → workspace. Actual phone screenshots confirmed the library theme and fullscreen Menu/STOP outside the control canvas, leaving R2 visible. Operational source hashes and native touch/release code matched the baseline. Full accessibility and other aspect-ratio checks remain pending; no new game-compatibility claim is made.
+
 ## Preview 0.2 — 2026-11-23
 
 Final checks: 40 C# (including actual arm-state heartbeat transitions, QR invitation lifecycle and new layout metadata), 14 Android JVM (including QR parser expiry/address validation, radial dead zone, diagonals, circle geometry and shared preset round-trip), five device instrumentation checks on Samsung SM-M176B / Android 17. All passed. Android assemble/lint passed with zero lint errors and ten warnings. `dotnet list src/Nova.Desktop package --vulnerable --include-transitive` reported none against current sources. This is not a comprehensive dependency security audit.

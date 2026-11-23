@@ -1,0 +1,37 @@
+{
+  "name": "NOVA Charcoal",
+  "background": "#181818",
+  "surface": "#1F1F1F",
+  "raised": "#272727",
+  "border": "#777777",
+  "accent": "#D6BA8B",
+  "text": "#F3F1EB",
+  "muted": "#B7B3A9",
+  "danger": "#F2AFB5",
+  "font": "Poppins",
+  "spacing": [
+    0,
+    2,
+    4,
+    8,
+    12,
+    16,
+    24,
+    32,
+    40,
+    48,
+    64,
+    80,
+    96
+  ],
+  "radius": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    12,
+    16,
+    24
+  ]
+}

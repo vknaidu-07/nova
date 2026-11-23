@@ -22,3 +22,8 @@ The user resumed development and supplied an open Minecraft Java Edition 26.3 in
 ## 2026-11-23 — QR pairing and controller UX preview 0.2
 
 Replaced fingerprint/code typing with QR scanning and a one-invitation paste alternative while preserving exact certificate pinning, expiring one-use invitations and PC approval. User confirmed real camera pairing. Added circular controls, a compact phone toolbar, live/disarmed status and a DualSense-style keyboard/mouse preset with functional WASD/camera sticks and left/right click triggers. Original layouts survived the update. Verification: 40 C#, 14 JVM, five device checks passed; Android lint zero errors/ten warnings. The new preset's transport was observed in diagnostic mode; native PS5 output/hardware effects and game-specific acceptance remain pending. This checkpoint conserves the remaining usage for the user's next iteration.
+
+
+## 2026-11-23 — Shared native UI and unobstructed fullscreen
+
+A presentation-only checkpoint: shared charcoal/warm-accent/Poppins design, mobile layout library, fullscreen Menu/STOP rail, desktop welcome/connect/Next flow and sidebar workspace. User confirmed Next reached all workspace destinations. Actual phone fullscreen showed R2 unobstructed. Operational files and touch handling stayed unchanged; existing 59 checks passed. Remaining visual/accessibility limits and artifacts are recorded in UI_REFRESH.md.
