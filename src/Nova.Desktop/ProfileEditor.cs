@@ -1,0 +1,131 @@
+using System.Drawing.Drawing2D;
+using Nova.Core;
+using Nova.Storage;
+using Control = Nova.Core.Control;
+
+namespace Nova.Desktop;
+
+public sealed class ProfileEditor : UserControl
+{
+    private readonly ProfileStore store = new();
+    private Profile profile = Profile.Default;
+    private readonly ComboBox profiles = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200 };
+    private readonly ComboBox layers = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 120 };
+    private readonly Canvas surface = new() { Dock = DockStyle.Fill, BackColor = Color.FromArgb(14, 18, 25) };
+    private readonly TextBox name = new() { Width = 220 };
+    private readonly TextBox executable = new() { Width = 220 };
+    private readonly TextBox label = new() { Width = 220 };
+    private readonly TextBox action = new() { Width = 220 };
+    private readonly Label status = new() { AutoSize = true };
+    private readonly Dictionary<string, NumericUpDown> numbers = [];
+    private readonly Stack<Profile> undo = new(), redo = new();
+    private List<Profile> saved = [];
+    private string? selected;
+    private bool loading;
+    private PointF? offset;
+    private int LayerIndex => Math.Max(0, layers.SelectedIndex);
+    private Layer Current => profile.Layers[LayerIndex];
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public Func<Profile, Task>? SendToPhone { get; set; }
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public Action? BeforeChange { get; set; }
+
+    public ProfileEditor()
+    {
+        Dock = DockStyle.Fill; BackColor = Color.FromArgb(19, 23, 30); ForeColor = Color.White;
+        var top = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true, Padding = new Padding(6) };
+        top.Controls.Add(profiles); top.Controls.Add(layers);
+        void Button(string title, Action click) { var b = new Button { Text = title, AutoSize = true }; b.Click += (_, _) => Safe(click); top.Controls.Add(b); }
+        Button("Save", () => { profile = profile with { Name = name.Text, Executable = executable.Text }; store.Save(profile.Validate()); Reload(profile.Id); status.Text = "Saved locally"; });
+        Button("New", () => LoadProfile(Profile.Default with { Id = Guid.NewGuid().ToString(), Name = "New profile" }));
+        Button("Duplicate", () => { var p = profile with { Id = Guid.NewGuid().ToString(), Name = (profile.Name + " copy")[..Math.Min(80, profile.Name.Length + 5)] }; store.Save(p); Reload(p.Id); });
+        Button("Delete", () => { if (saved.Count <= 1) throw new InvalidOperationException("Keep at least one profile"); store.Delete(profile.Id); Reload(); });
+        Button("Import", () =>
+        {
+            using var dialog = new OpenFileDialog { Filter = "NOVA profile|*.json" }; if (dialog.ShowDialog() != DialogResult.OK) return;
+            if (new FileInfo(dialog.FileName).Length > 262144) throw new FormatException("Profile too large");
+            var p = ProfileJson.Decode(File.ReadAllText(dialog.FileName)) with { Id = Guid.NewGuid().ToString() }; store.Save(p); Reload(p.Id);
+        });
+        Button("Export", () => { using var dialog = new SaveFileDialog { Filter = "NOVA profile|*.json", FileName = "layout.nova.json" }; if (dialog.ShowDialog() == DialogResult.OK) File.WriteAllText(dialog.FileName, ProfileJson.Encode(profile)); });
+        Button("Undo", () => { if (undo.TryPop(out var p)) { redo.Push(profile); Replace(p, false); } });
+        Button("Redo", () => { if (redo.TryPop(out var p)) { undo.Push(profile); Replace(p, false); } });
+        Button("Add", () => { var c = new Control(Guid.NewGuid().ToString(), "NEW", "key:32", .4f, .4f); ChangeLayer(Current with { Controls = Current.Controls.Append(c).ToArray() }); selected = c.Id; ShowSelected(); });
+        Button("Copy button", () => { var c = Current.Controls.FirstOrDefault(c => c.Id == selected); if (c != null) { var copy = c with { Id = Guid.NewGuid().ToString() }; ChangeLayer(Current with { Controls = Current.Controls.Append(copy).ToArray() }); selected = copy.Id; ShowSelected(); } });
+        Button("Delete button", () => { if (Current.Controls.Count > 1) { ChangeLayer(Current with { Controls = Current.Controls.Where(c => c.Id != selected).ToArray() }); selected = null; ShowSelected(); } });
+        var push = new Button { Text = "Send layout to phone", AutoSize = true }; push.Click += async (_, _) => { try { if (SendToPhone == null) throw new InvalidOperationException("Connect a phone first"); await SendToPhone(profile.Validate()); status.Text = "Layout sent to phone"; } catch (Exception e) { status.Text = e.Message; } }; top.Controls.Add(push);
+        var inspector = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 250, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(10) };
+        void Field(string text, System.Windows.Forms.Control control) { inspector.Controls.Add(new Label { Text = text, AutoSize = true }); inspector.Controls.Add(control); }
+        Field("Profile name", name); Field("Game executable path (optional)", executable); Field("Button label", label); Field("Binding: key:87 / mouse:left", action);
+        foreach (var key in new[] { "X", "Y", "W", "H", "Opacity" })
+        {
+            var n = new NumericUpDown { DecimalPlaces = 3, Minimum = 0, Maximum = 1, Increment = .025m, Width = 180 }; numbers[key] = n; Field(key, n);
+        }
+        var apply = new Button { Text = "Apply button properties", AutoSize = true }; apply.Click += (_, _) => Safe(() =>
+        {
+            var c = Current.Controls.FirstOrDefault(c => c.Id == selected); if (c == null) return;
+            ChangeControl(c with { Label = label.Text, Action = action.Text, X = (float)numbers["X"].Value, Y = (float)numbers["Y"].Value, W = (float)numbers["W"].Value, H = (float)numbers["H"].Value, Opacity = (float)numbers["Opacity"].Value });
+        }); inspector.Controls.Add(apply);
+        inspector.Controls.Add(new Label { Text = "Drag buttons on the canvas. Coordinates use fractions of screen size. Exported layouts work in both editors.", Width = 220, Height = 80 });
+        var bottom = new Panel { Dock = DockStyle.Bottom, Height = 32 }; status.Dock = DockStyle.Fill; bottom.Controls.Add(status);
+        Controls.Add(surface); Controls.Add(inspector); Controls.Add(top); Controls.Add(bottom);
+        profiles.SelectedIndexChanged += (_, _) => { if (!loading && profiles.SelectedIndex >= 0) LoadProfile(saved[profiles.SelectedIndex]); };
+        layers.SelectedIndexChanged += (_, _) => { if (!loading) { BeforeChange?.Invoke(); selected = null; surface.Invalidate(); } };
+        surface.Paint += (_, e) => Draw(e.Graphics);
+        surface.MouseDown += (_, e) =>
+        {
+            selected = Current.Controls.LastOrDefault(c => ControlBounds(c).Contains(e.Location))?.Id; ShowSelected(); surface.Invalidate();
+            var c = Current.Controls.FirstOrDefault(c => c.Id == selected); if (c != null) { undo.Push(profile); redo.Clear(); offset = new PointF(e.X / (float)surface.Width - c.X, e.Y / (float)surface.Height - c.Y); surface.Capture = true; BeforeChange?.Invoke(); }
+        };
+        surface.MouseMove += (_, e) =>
+        {
+            if (offset is not { } delta || selected == null) return;
+            var c = Current.Controls.First(x => x.Id == selected);
+            var x = Math.Clamp(MathF.Round((e.X / (float)surface.Width - delta.X) * 40) / 40, 0, 1 - c.W);
+            var y = Math.Clamp(MathF.Round((e.Y / (float)surface.Height - delta.Y) * 20) / 20, 0, 1 - c.H);
+            ChangeControl(c with { X = x, Y = y }, false); ShowSelected();
+        };
+        surface.MouseUp += (_, _) => { offset = null; surface.Capture = false; };
+        surface.MouseCaptureChanged += (_, _) => { if (!surface.Capture) offset = null; };
+        Resize += (_, _) => surface.Invalidate(); Reload();
+    }
+    private void Reload(string? id = null)
+    {
+        saved = store.List(); if (saved.Count == 0) { store.Save(Profile.Default); saved = store.List(); }
+        loading = true; profiles.Items.Clear(); profiles.Items.AddRange(saved.Select(p => p.Name).Cast<object>().ToArray());
+        profiles.SelectedIndex = Math.Max(0, saved.FindIndex(p => p.Id == id)); loading = false; LoadProfile(saved[profiles.SelectedIndex]);
+    }
+    private void LoadProfile(Profile p)
+    {
+        BeforeChange?.Invoke(); profile = p; undo.Clear(); redo.Clear(); selected = null;
+        loading = true; name.Text = p.Name; executable.Text = p.Executable; layers.Items.Clear(); layers.Items.AddRange(p.Layers.Select(l => l.Name).Cast<object>().ToArray()); layers.SelectedIndex = 0; loading = false; ShowSelected(); surface.Invalidate();
+    }
+    private void Replace(Profile p, bool remember = true)
+    {
+        p.Validate(); BeforeChange?.Invoke(); if (remember) { undo.Push(profile); redo.Clear(); }
+        profile = p; name.Text = p.Name; executable.Text = p.Executable; ShowSelected(); surface.Invalidate();
+    }
+    private void ChangeLayer(Layer l, bool remember = true) => Replace(profile with { Layers = profile.Layers.Select((old, i) => i == LayerIndex ? l : old).ToArray() }, remember);
+    private void ChangeControl(Control c, bool remember = true) => ChangeLayer(Current with { Controls = Current.Controls.Select(old => old.Id == c.Id ? c : old).ToArray() }, remember);
+    private void ShowSelected()
+    {
+        var c = Current.Controls.FirstOrDefault(c => c.Id == selected); if (c == null) return;
+        label.Text = c.Label; action.Text = c.Action;
+        var values = new[] { c.X, c.Y, c.W, c.H, c.Opacity }; var i = 0; foreach (var n in numbers.Values) n.Value = (decimal)values[i++];
+    }
+    private RectangleF ControlBounds(Control c) => new(c.X * surface.Width, c.Y * surface.Height, c.W * surface.Width, c.H * surface.Height);
+    private void Draw(Graphics g)
+    {
+        g.SmoothingMode = SmoothingMode.AntiAlias; using var grid = new Pen(Color.FromArgb(29, 38, 48));
+        for (var i = 1; i < 20; i++) g.DrawLine(grid, surface.Width * i / 20f, 0, surface.Width * i / 20f, surface.Height);
+        for (var i = 1; i < 10; i++) g.DrawLine(grid, 0, surface.Height * i / 10f, surface.Width, surface.Height * i / 10f);
+        foreach (var c in Current.Controls)
+        {
+            var rect = ControlBounds(c); using var brush = new SolidBrush(Color.FromArgb((int)(c.Opacity * 255), 36, 75, 91)); g.FillRectangle(brush, rect);
+            using var pen = new Pen(c.Id == selected ? Color.Cyan : Color.SlateGray, c.Id == selected ? 3 : 1); g.DrawRectangle(pen, rect.X, rect.Y, rect.Width, rect.Height);
+            using var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }; g.DrawString(c.Label, Font, Brushes.White, rect, format);
+        }
+    }
+    private void Safe(Action action) { try { action(); } catch (Exception e) { status.Text = e.Message; } }
+    protected override void Dispose(bool disposing) { if (disposing) store.Dispose(); base.Dispose(disposing); }
+    private sealed class Canvas : Panel { public Canvas() { DoubleBuffered = true; } }
+}

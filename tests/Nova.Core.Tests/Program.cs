@@ -1,6 +1,12 @@
 using Nova.Core;
+using Nova.Host;
+using Nova.Storage;
+using System.Net.WebSockets;
+using System.Security.Cryptography;
+using System.Text.Json;
 
 var failures = 0;
+if (args.Contains("--write-fixture")) File.WriteAllText("contracts/profile-v1.sample.json", ProfileJson.Encode(Profile.Default));
 var passed = 0;
 void Test(string name, Action run)
 {
@@ -11,33 +17,192 @@ void Equal<T>(T expected, T actual)
 {
     if (!EqualityComparer<T>.Default.Equals(expected, actual)) throw new Exception($"Expected {expected}, got {actual}");
 }
-Test("disarmed presses produce no OS input", () => {
+Test("disarmed presses produce no OS input", () =>
+{
     var b = new Recording(); var e = new InputEngine(b); e.Press("a", "key:87"); Equal(0, b.Events.Count);
 });
-Test("press and release reach backend", () => {
+Test("press and release reach backend", () =>
+{
     var b = new Recording(); var e = new InputEngine(b); e.Arm(true); e.Press("a", "key:87"); e.Release("a");
     Equal("key:87:True,key:87:False", string.Join(',', b.Events));
 });
-Test("duplicate press is idempotent", () => {
-    var b = new Recording(); var e = new InputEngine(b); e.Arm(true); e.Press("a", "key:87"); e.Press("a", "key:87"); Equal(1,b.Events.Count);
+Test("duplicate press is idempotent", () =>
+{
+    var b = new Recording(); var e = new InputEngine(b); e.Arm(true); e.Press("a", "key:87"); e.Press("a", "key:87"); Equal(1, b.Events.Count);
 });
-Test("two controls can own one action", () => {
+Test("two controls can own one action", () =>
+{
     var b = new Recording(); var e = new InputEngine(b); e.Arm(true); e.Press("a", "key:87"); e.Press("b", "key:87"); e.Release("a");
-    Equal(1,b.Events.Count); e.Release("b"); Equal(2,b.Events.Count);
+    Equal(1, b.Events.Count); e.Release("b"); Equal(2, b.Events.Count);
 });
-Test("remapping held control releases previous action", () => {
+Test("remapping held control releases previous action", () =>
+{
     var b = new Recording(); var e = new InputEngine(b); e.Arm(true); e.Press("a", "key:87"); e.Press("a", "key:83");
-    Equal("key:87:True,key:87:False,key:83:True",string.Join(',',b.Events));
+    Equal("key:87:True,key:87:False,key:83:True", string.Join(',', b.Events));
 });
-Test("emergency stop releases everything and disarms", () => {
+Test("emergency stop releases everything and disarms", () =>
+{
     var b = new Recording(); var e = new InputEngine(b); e.Arm(true); e.Press("a", "key:87"); e.Press("b", "mouse:left"); e.Arm(false);
-    Equal(4,b.Events.Count); Equal(0,e.HeldCount); Equal(false,e.Armed); e.Press("a","key:87"); Equal(4,b.Events.Count);
+    Equal(4, b.Events.Count); Equal(0, e.HeldCount); Equal(false, e.Armed); e.Press("a", "key:87"); Equal(4, b.Events.Count);
 });
-Test("unknown release is harmless", () => {
-    var e = new InputEngine(new Recording()); e.Release("missing"); Equal(0,e.HeldCount);
+Test("unknown release is harmless", () =>
+{
+    var e = new InputEngine(new Recording()); e.Release("missing"); Equal(0, e.HeldCount);
 });
-Test("mouse is suppressed while disarmed", () => {
-    var b = new Recording(); var e = new InputEngine(b); e.Move(4,5); e.Scroll(120); Equal(0,b.Events.Count);
+Test("mouse is suppressed while disarmed", () =>
+{
+    var b = new Recording(); var e = new InputEngine(b); e.Move(4, 5); e.Scroll(120); Equal(0, b.Events.Count);
+});
+foreach (var json in new[] {
+    "{}", "[]", "null", "{not-json}",
+    "{\"v\":2,\"seq\":1,\"type\":\"reset\",\"session\":\"a\"}",
+    "{\"v\":1,\"seq\":0,\"type\":\"reset\",\"session\":\"a\"}",
+    "{\"v\":1,\"seq\":1,\"type\":\"execute\",\"session\":\"a\"}",
+    "{\"v\":1,\"v\":1,\"seq\":1,\"type\":\"reset\",\"session\":\"a\"}",
+    "{\"v\":1,\"seq\":1,\"type\":\"press\",\"session\":\"a\",\"control\":\"c\",\"action\":\"key:999\"}",
+    "{\"v\":1,\"seq\":1,\"type\":\"move\",\"session\":\"a\",\"dx\":2001}",
+    "{\"v\":1,\"seq\":1,\"type\":\"press\",\"session\":\"a\",\"control\":\"\",\"action\":\"key:87\"}",
+    "{\"v\":1,\"seq\":1,\"type\":\"reset\",\"session\":\"\"}", new string('a',4097)
+}) Test($"reject malformed packet {json[..Math.Min(json.Length, 55)]}", () =>
+{
+    try { Protocol.Parse(json); throw new Exception("Packet accepted"); } catch (FormatException) { }
+});
+Test("valid movement decodes", () => Equal(-25, Protocol.Parse("{\"v\":1,\"seq\":1,\"type\":\"move\",\"session\":\"a\",\"dx\":-25}").Dx));
+Test("pairing code expires and is single-use", () =>
+{
+    var g = new PairingGate(); var now = DateTimeOffset.UtcNow; var c = g.Open(now);
+    Equal(false, g.Consume(c, now.AddMinutes(2))); c = g.Open(now);
+    Equal(true, g.Consume(c, now)); Equal(false, g.Consume(c, now));
+});
+Test("five wrong codes invalidate invitation", () =>
+{
+    var g = new PairingGate(); var now = DateTimeOffset.UtcNow; var c = g.Open(now);
+    for (var i = 0; i < 5; i++) Equal(false, g.Consume("00000000", now));
+    Equal(false, g.Consume(c, now));
+});
+Test("all releases attempted even when one backend release fails", () =>
+{
+    var b = new FailingRelease(); var e = new InputEngine(b); e.Arm(true); e.Press("a", "key:87"); e.Press("b", "key:83");
+    try { e.Arm(false); throw new Exception("Expected failure"); } catch (AggregateException) { }
+    Equal(false, e.Armed); Equal(1, e.HeldCount); b.Fail = false; e.ReleaseAll(); Equal(0, e.HeldCount);
+});
+Test("profile contract round-trips", () =>
+{
+    var p = ProfileJson.Decode(ProfileJson.Encode(Profile.Default)); Equal("key:87", p.Layers[0].Controls[0].Action); Equal(2, p.Layers.Count);
+});
+Test("shared sample matches desktop contract", () =>
+{
+    var p = ProfileJson.Decode(File.ReadAllText("contracts/profile-v1.sample.json")); Equal("default", p.Id); Equal(8, p.Layers[0].Controls.Count);
+});
+Test("profile rejects unknown versions, duplicates and off-screen controls", () =>
+{
+    var p = Profile.Default;
+    foreach (var invalid in new[] { p with { Version = 2 }, p with { Layers = [p.Layers[0], p.Layers[0]] }, p with { Layers = [p.Layers[0] with { Controls = [p.Layers[0].Controls[0] with { X = float.NaN }] }] } })
+    { try { invalid.Validate(); throw new Exception("Invalid profile accepted"); } catch (FormatException) { } }
+});
+Test("SQLite profiles survive reopen and duplicate IDs update atomically", () =>
+{
+    var folder = Path.Combine(Path.GetTempPath(), "nova-test-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(folder); var path = Path.Combine(folder, "profiles.db");
+    try
+    {
+        using (var db = new ProfileStore(path)) { db.Save(Profile.Default); db.Save(Profile.Default with { Name = "Updated" }); Equal(1, db.List().Count); }
+        using (var db = new ProfileStore(path)) { Equal("Updated", db.List().Single().Name); db.Delete("default"); Equal(0, db.List().Count); }
+    }
+    finally { Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); Directory.Delete(folder, true); }
+});
+
+async Task AsyncTest(string name, Func<Task> run)
+{
+    try { await run(); passed++; Console.WriteLine($"PASS {name}"); }
+    catch (Exception e) { failures++; Console.WriteLine($"FAIL {name}: {e}"); }
+}
+async Task Until(Func<bool> condition, int timeout = 3000)
+{
+    var until = Environment.TickCount64 + timeout;
+    while (!condition()) { if (Environment.TickCount64 > until) throw new TimeoutException("Condition not reached"); await Task.Delay(20); }
+}
+async Task Write(ClientWebSocket ws, object value) => await ws.SendAsync(JsonSerializer.SerializeToUtf8Bytes(value), WebSocketMessageType.Text, true, CancellationToken.None);
+async Task<string> Pair(ClientWebSocket ws, string invitation)
+{
+    await Write(ws, new { v = 1, type = "pair", code = invitation, name = "Integration phone" });
+    using var timeout = new CancellationTokenSource(3000);
+    using var welcome = JsonDocument.Parse(await ControllerHost.Receive(ws, timeout.Token));
+    return welcome.RootElement.GetProperty("session").GetString()!;
+}
+var backend = new Recording(); var engine = new InputEngine(backend);
+await using (var host = new ControllerHost(engine, _ => Task.FromResult(true), _ => { }))
+{
+    await host.StartAsync(0, true);
+    ClientWebSocket Socket(bool correctPin = true)
+    {
+        var ws = new ClientWebSocket();
+        ws.Options.RemoteCertificateValidationCallback = (_, cert, _, _) => cert != null && cert.GetCertHashString(HashAlgorithmName.SHA256) == (correctPin ? host.Fingerprint : new string('0', 64));
+        return ws;
+    }
+    var endpoint = new Uri(host.Address.Replace("https:", "wss:") + "/controller");
+    await AsyncTest("TLS rejects a wrong certificate pin", async () =>
+    {
+        using var ws = Socket(false);
+        try { await ws.ConnectAsync(endpoint, CancellationToken.None); throw new Exception("Wrong certificate trusted"); } catch (WebSocketException) { }
+    });
+    await AsyncTest("wrong pairing code never creates input session", async () =>
+    {
+        host.Pairing.Open(DateTimeOffset.UtcNow); using var ws = Socket(); await ws.ConnectAsync(endpoint, CancellationToken.None);
+        try { await Pair(ws, "00000000"); throw new Exception("Wrong code accepted"); } catch (Exception e) when (e is WebSocketException or FormatException) { }
+        await Until(() => !host.Connected); Equal(false, engine.Armed);
+    });
+    await AsyncTest("TLS paired session starts disarmed and enforces ordered input", async () =>
+    {
+        var invitation = host.Pairing.Open(DateTimeOffset.UtcNow); using var ws = Socket(); await ws.ConnectAsync(endpoint, CancellationToken.None);
+        var id = await Pair(ws, invitation); Equal(false, engine.Armed);
+        await Write(ws, new { v = 1, seq = 1, type = "heartbeat", session = id });
+        using var timeout = new CancellationTokenSource(3000);
+        using var pong = JsonDocument.Parse(await ControllerHost.Receive(ws, timeout.Token)); Equal("pong", pong.RootElement.GetProperty("type").GetString());
+        host.Arm(true);
+        await Write(ws, new { v = 1, seq = 2, type = "press", session = id, control = "a", action = "key:87" }); await Until(() => engine.HeldCount == 1);
+        await Write(ws, new { v = 1, seq = 2, type = "press", session = id, control = "b", action = "key:83" });
+        await Until(() => !host.Connected); Equal(0, engine.HeldCount); Equal(false, engine.Armed);
+    });
+    await AsyncTest("network abort releases held keys", async () =>
+    {
+        using var ws = Socket(); await ws.ConnectAsync(endpoint, CancellationToken.None); var id = await Pair(ws, host.Pairing.Open(DateTimeOffset.UtcNow)); host.Arm(true);
+        await Write(ws, new { v = 1, seq = 1, type = "press", session = id, control = "a", action = "key:87" }); await Until(() => engine.HeldCount == 1);
+        ws.Abort(); await Until(() => !host.Connected); Equal(0, engine.HeldCount); Equal(false, engine.Armed);
+    });
+    await AsyncTest("watchdog expires a silent phone and releases keys", async () =>
+    {
+        using var ws = Socket(); await ws.ConnectAsync(endpoint, CancellationToken.None); var id = await Pair(ws, host.Pairing.Open(DateTimeOffset.UtcNow)); host.Arm(true);
+        await Write(ws, new { v = 1, seq = 1, type = "press", session = id, control = "a", action = "key:87" }); await Until(() => engine.HeldCount == 1);
+        await Until(() => !host.Connected, 7000); Equal(0, engine.HeldCount); Equal(false, engine.Armed);
+    });
+    await AsyncTest("emergency stop revokes active connection", async () =>
+    {
+        using var ws = Socket(); await ws.ConnectAsync(endpoint, CancellationToken.None); await Pair(ws, host.Pairing.Open(DateTimeOffset.UtcNow)); host.Arm(true);
+        host.EmergencyStop(); await Until(() => !host.Connected); Equal(false, engine.Armed);
+    });
+    await AsyncTest("layout transfer disarms input and preserves profile contract", async () =>
+    {
+        using var ws = Socket(); await ws.ConnectAsync(endpoint, CancellationToken.None); var id = await Pair(ws, host.Pairing.Open(DateTimeOffset.UtcNow)); host.Arm(true);
+        await host.PushProfileAsync(Profile.Default);
+        using var timeout = new CancellationTokenSource(3000); using var packet = JsonDocument.Parse(await ControllerHost.Receive(ws, timeout.Token));
+        Equal("profile", packet.RootElement.GetProperty("type").GetString()); Equal(id, packet.RootElement.GetProperty("session").GetString());
+        Equal("default", ProfileJson.Decode(packet.RootElement.GetProperty("profile").GetRawText()).Id); Equal(false, engine.Armed);
+        ws.Abort(); await Until(() => !host.Connected);
+    });
+}
+await AsyncTest("emergency stop cancels a pending pairing approval", async () =>
+{
+    var requested = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var decision = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+    await using var h = new ControllerHost(new InputEngine(new Recording()), _ => { requested.TrySetResult(); return decision.Task; }, _ => { });
+    await h.StartAsync(0, true); using var ws = new ClientWebSocket();
+    ws.Options.RemoteCertificateValidationCallback = (_, cert, _, _) => cert?.GetCertHashString(HashAlgorithmName.SHA256) == h.Fingerprint;
+    await ws.ConnectAsync(new Uri(h.Address.Replace("https:", "wss:") + "/controller"), CancellationToken.None);
+    await Write(ws, new { v = 1, type = "pair", code = h.Pairing.Open(DateTimeOffset.UtcNow), name = "Pending phone" });
+    await requested.Task.WaitAsync(TimeSpan.FromSeconds(3)); h.EmergencyStop(); decision.SetResult(true);
+    using var timeout = new CancellationTokenSource(3000);
+    try { await ControllerHost.Receive(ws, timeout.Token); throw new Exception("Revoked approval accepted"); } catch (Exception e) when (e is WebSocketException or FormatException) { }
+    Equal(false, h.Connected);
 });
 Console.WriteLine($"RESULT {passed} passed; {failures} failed");
 return failures == 0 ? 0 : 1;
@@ -46,6 +211,14 @@ sealed class Recording : IInputBackend
 {
     public List<string> Events { get; } = [];
     public void Set(string action, bool down) => Events.Add($"{action}:{down}");
-    public void Move(int dx,int dy) => Events.Add($"move:{dx}:{dy}");
+    public void Move(int dx, int dy) => Events.Add($"move:{dx}:{dy}");
     public void Scroll(int amount) => Events.Add($"scroll:{amount}");
+}
+
+sealed class FailingRelease : IInputBackend
+{
+    public bool Fail = true;
+    public void Set(string action, bool down) { if (!down && action == "key:87" && Fail) throw new InvalidOperationException("Simulated failure"); }
+    public void Move(int x, int y) { }
+    public void Scroll(int x) { }
 }

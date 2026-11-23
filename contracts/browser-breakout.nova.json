@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "browser-breakout",
+  "name": "Browser Breakout",
+  "executable": "",
+  "layers": [
+    {
+      "id": "play",
+      "name": "Play",
+      "controls": [
+        {"id":"left","label":"LEFT","action":"key:37","x":0.04,"y":0.22,"w":0.25,"h":0.55,"opacity":0.9},
+        {"id":"right","label":"RIGHT","action":"key:39","x":0.71,"y":0.22,"w":0.25,"h":0.55,"opacity":0.9},
+        {"id":"space","label":"SPACE","action":"key:32","x":0.42,"y":0.70,"w":0.16,"h":0.20,"opacity":0.85}
+      ]
+    }
+  ]
+}

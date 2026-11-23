@@ -1,0 +1,57 @@
+package io.nova.controller
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.os.SystemClock
+import android.view.MotionEvent
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import io.nova.controller.domain.Control
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class ControllerSurfaceTest {
+    @Test fun independentPointersAndCancellationReleaseAll() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val view=ControllerSurface(InstrumentationRegistry.getInstrumentation().targetContext)
+            view.layout(0,0,1000,500)
+            view.controls=listOf(Control("a","A","key:65",.1f,.1f,.2f,.4f),Control("b","B","key:66",.6f,.1f,.2f,.4f))
+            val events=mutableListOf<String>()
+            view.onInput={type,id,_,_,_->events.add("$type:$id")}
+            val time=SystemClock.uptimeMillis()
+            fun event(action: Int,count: Int) {
+                val properties=Array(count){i->MotionEvent.PointerProperties().apply {id=if(i==0)7 else 9;toolType=MotionEvent.TOOL_TYPE_FINGER}}
+                val positions=Array(count){i->MotionEvent.PointerCoords().apply {x=if(i==0)150f else 650f;y=100f;pressure=1f;size=1f}}
+                val e=MotionEvent.obtain(time,SystemClock.uptimeMillis(),action,count,properties,positions,0,0,1f,1f,0,0,android.view.InputDevice.SOURCE_TOUCHSCREEN,0)
+                view.onTouchEvent(e);e.recycle()
+            }
+            event(MotionEvent.ACTION_DOWN,1)
+            event(MotionEvent.ACTION_POINTER_DOWN or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT),2)
+            assertEquals(listOf("press:a:7","press:b:9"),events)
+            event(MotionEvent.ACTION_CANCEL,2)
+            assertEquals(listOf("press:a:7","press:b:9","release:a:7","release:b:9"),events)
+        }
+    }
+    @Test fun removingAControlReleasesCapturedPointer() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val view=ControllerSurface(InstrumentationRegistry.getInstrumentation().targetContext);view.layout(0,0,1000,500)
+            view.controls=listOf(Control("a","A","key:65",.1f,.1f,.2f,.4f))
+            val events=mutableListOf<String>();view.onInput={type,id,_,_,_->events.add("$type:$id")}
+            val time=SystemClock.uptimeMillis();val e=MotionEvent.obtain(time,time,MotionEvent.ACTION_DOWN,150f,100f,0)
+            view.onTouchEvent(e);e.recycle();view.controls=emptyList()
+            assertEquals(listOf("press:a:0","release:a:0"),events)
+        }
+    }
+    @Test fun nativeCanvasCannotPaintOverComposeToolbar() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val view=ControllerSurface(InstrumentationRegistry.getInstrumentation().targetContext);view.layout(0,0,1000,500)
+            val image=Bitmap.createBitmap(1100,800,Bitmap.Config.ARGB_8888);val canvas=Canvas(image)
+            canvas.drawColor(Color.MAGENTA);canvas.translate(0f,100f);view.draw(canvas)
+            assertEquals(Color.MAGENTA,image.getPixel(10,10));assertEquals(Color.MAGENTA,image.getPixel(10,700))
+            assertEquals(Color.rgb(14,18,25),image.getPixel(10,150));image.recycle()
+        }
+    }
+}
