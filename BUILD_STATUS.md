@@ -2,6 +2,8 @@
 
 Development version 0.1.0 — first physical controller milestone verified. The full universal platform is NOT release complete.
 
+Milestone recorded on 2026-11-23. Development paused at the user's request for their next usage period. Resume from NEXT_SESSION.md; milestone history is in docs/MILESTONES.md.
+
 ## Implemented and verified
 
 - Native Android Kotlin/Compose landscape controller; independent pointer ownership, keyboard/mouse bindings, labels, trackpad and manual contexts.

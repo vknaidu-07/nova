@@ -1,0 +1,65 @@
+# Resume NOVA here
+
+## Current checkpoint
+
+Paused at the user's request on 2026-11-23 after the first successful browser-game test. The working implementation is committed as `980e5d4`; the milestone/handoff is recorded in a subsequent documentation commit. Preserve this working baseline and existing user layouts. Do not rebuild the project from scratch.
+
+Start by reading BUILD_STATUS.md, TESTING.md, DEVELOPMENT_ROADMAP.md and docs/MILESTONES.md. The original specification is PRODUCT_REQUIREMENTS.md. Inspect applicable repository instructions and Git status before edits.
+
+The user wants continued implementation using relevant ECC skills, regular self-checks, minimal unnecessary questions, and a useful free local core. Monetization is a future product aim, not an implemented feature. No accounts, cloud dependency, payments or artificial free-tier restrictions have been introduced.
+
+## Verified baseline
+
+- Android Kotlin/Compose app installed on Samsung SM-M176B / Android 17.
+- Windows C#/.NET 10 companion; actual keyboard/mouse input through SendInput.
+- Direct local Wi-Fi, TLS certificate pinning, expiring one-time pairing code, explicit PC approval, initially disarmed input, heartbeat timeout and emergency release.
+- Shared profiles, local SQLite, basic Android/Windows layout editors, manual contexts and encrypted desktop-to-phone transfer.
+- Browser 2048 profile and immersive mode. User-confirmed gameplay, independently observed Chrome arrow releases and a visible score of 52.
+- 49 passing checks: 37 C#, nine Android JVM, three Android device checks. Detailed evidence/limits are in TESTING.md.
+
+## Recommended next work
+
+1. Make arming status clear on the phone. Its current connection footer says to arm on PC even when input is already live. Propagate actual host arming state and show a clear live/diagnostic indicator; test disarm, disconnect and profile-transfer transitions.
+2. Improve pairing/reconnection UX without weakening certificate verification or storing codes/secrets in plaintext. Consider QR pairing and explicit persistent-device authorization after documenting the trust/lifecycle design. The current host certificate changes on each launch.
+3. Continue the virtual-gamepad feasibility gate in docs/GAMEPAD_EVALUATION.md. ViGEm is retired; VirtualPad is commercially licensed; HIDMaestro is only an unverified candidate. Review provenance, licensing, signing and installation behavior before integration. Do not install drivers or change system certificate trust/security implicitly.
+4. Expand profile/game detection, analog controls and editor features in small verified slices, then sensors/USB and release preparation according to the roadmap. Do not call the full product ready until its release checks pass.
+
+Use the installed ECC Android/.NET/concurrency/testing/security/verification skills selectively. Preserve the RED/GREEN input-engine evidence in docs/TDD_EVIDENCE.md. Do not invent tests or target results, or present unavailable backends as implemented features.
+
+## Build environment and artifacts
+
+Workspace: `C:\Users\kushw\OneDrive\Documents\ChatGPT\NOVA`.
+
+- Portable tools are in ignored `.tools`; caches and detailed local reports are in ignored `.local`.
+- .NET SDK 10.0.404 is pinned in global.json; Java 17, Gradle 8.11.1 (checksum-pinned wrapper), AGP 8.9.2, Kotlin 2.1.20, Android SDK/build-tools 35.
+- APK: `artifacts/android/NOVA-debug.apk` (debug-signed).
+- Updated companion: `artifacts/windows-preview/Nova.Desktop.exe`; keep its entire folder.
+- ZIP: `artifacts/NOVA-Windows-x64-0.1.0-preview.zip`; checksums: `artifacts/SHA256SUMS.txt`.
+- An older companion under `artifacts/windows` was left running for the user's game. Recheck actual process/session state next time; do not assume it is still running or overwrite a running build.
+- Source is committed; ignored tools, reports, APKs and ZIPs are local artifacts, not tracked in Git.
+
+```powershell
+. ./scripts/env.ps1
+git status --short
+dotnet run --project tests/Nova.Core.Tests --no-restore -c Release
+# Full build: close the companion before publishing over its output folder
+./scripts/build.ps1 -Android -Publish
+# Optional authorized connected phone; preserves app installation/data
+./scripts/test-device.ps1
+```
+
+NuGet/config access and network-backed builds needed escalated tool execution in this environment. Request the appropriate tool approval rather than bypassing restrictions. Android Gradle builds needed `--no-watch-fs --max-workers=2` and a quoted `'-Dorg.gradle.internal.instrumentation.agent=false'` argument on PowerShell; the scripts include them.
+
+## Device/browser testing gotchas
+
+- The first Gradle-managed connected test run removed its temporary target app afterward. Use scripts/test-device.ps1 (manual instrumentation with install -r, no uninstall) for future runs. Back up important user profiles before changes that could remove app data.
+- Pairing fields moved when the soft keyboard appeared. Earlier automation put values in the wrong boxes. The form now uses a two-column landscape layout. Locate labels/focus afresh and validate fields; allow manual pairing when requested. Never log/store the pairing code as durable configuration.
+- OS input reaches the active desktop application. Approval prompts and returning to Codex steal focus; click the game board before judging compatibility. The initial failures to move 2048 were focus/test-mode issues, not proof of a broken network path.
+- Browser tools initially failed with an approval-policy error. The user changed the chat to Ask for approval, after which Chrome access worked. Recheck current permissions instead of assuming the change persists.
+- Chrome's game URL redirected from gabrielecirulli.github.io/2048 to play2048.co. The game handles key-down events before the later diagnostic listener, so observed key-up events plus visible gameplay were used as evidence. A direct CDP key press was a separate diagnostic control, not phone-input evidence.
+- The Chrome MCP rejected screenshots saved to this workspace as outside its configured roots; inline screenshots worked. Do not work around a denied filesystem path.
+- Windows UI automation used the computer-use skill and node_repl's @oai/sky APIs. Re-read its required guidance before resuming UI automation. Avoid taking over the user's active game unnecessarily.
+
+## Suggested resume message
+
+“Continue NOVA from NEXT_SESSION.md. Preserve the verified controller, use the relevant ECC skills, implement the next slice, and verify it before moving on.”
