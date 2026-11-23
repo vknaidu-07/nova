@@ -1,0 +1,13 @@
+$ErrorActionPreference = 'Stop'
+$repo = Split-Path $PSScriptRoot -Parent
+$env:DOTNET_ROOT = Join-Path $repo '.tools/dotnet'
+$env:DOTNET_CLI_HOME = Join-Path $repo '.local/dotnet-home'
+$env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+$env:DOTNET_SKIP_FIRST_TIME_EXPERIENCE = '1'
+$env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'
+$env:NUGET_PACKAGES = Join-Path $repo '.local/nuget'
+$env:GRADLE_USER_HOME = Join-Path $repo '.local/gradle'
+$javaRoot = Join-Path $repo '.tools/java'
+if (Test-Path $javaRoot) { $env:JAVA_HOME = (Get-ChildItem $javaRoot -Directory | Select-Object -First 1).FullName }
+$env:ANDROID_HOME = Join-Path $repo '.tools/android-sdk'
+$env:PATH = "$env:DOTNET_ROOT;$env:JAVA_HOME/bin;$env:ANDROID_HOME/platform-tools;$env:PATH"
