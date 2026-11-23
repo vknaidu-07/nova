@@ -13,3 +13,12 @@ Delivered: Android APK, self-contained Windows preview and ZIP, native controlle
 Not complete: the full universal-platform specification, virtual gamepad integration, automatic reconnection, advanced editing, sensors, production USB/Bluetooth, broad game/device compatibility, release signing and installers. Optional cloud/community/business features remain future work. No revenue outcome is established by this technical milestone.
 
 The user requested a stopping point as their current usage limit approached, with development to resume in the next session. No further implementation or device changes should be started until they resume.
+
+## 2026-11-23 — Minecraft basic input acceptance
+
+The user resumed development and supplied an open Minecraft Java Edition 26.3 installation. Actual phone input opened/closed inventory, jumped and landed, turned the camera, moved forward/backward with stable positions after release, and strafed left. The user then took over and confirmed manual gameplay worked. Right strafe and the remaining game controls were not independently checked in-game. See [the scoped compatibility evidence](compatibility/minecraft-26.3.md). The product remains a working preview with substantial UI/UX, customization and release work pending.
+
+
+## 2026-11-23 — QR pairing and controller UX preview 0.2
+
+Replaced fingerprint/code typing with QR scanning and a one-invitation paste alternative while preserving exact certificate pinning, expiring one-use invitations and PC approval. User confirmed real camera pairing. Added circular controls, a compact phone toolbar, live/disarmed status and a DualSense-style keyboard/mouse preset with functional WASD/camera sticks and left/right click triggers. Original layouts survived the update. Verification: 40 C#, 14 JVM, five device checks passed; Android lint zero errors/ten warnings. The new preset's transport was observed in diagnostic mode; native PS5 output/hardware effects and game-specific acceptance remain pending. This checkpoint conserves the remaining usage for the user's next iteration.

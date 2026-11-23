@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "id": "minecraft-test",
+  "name": "Minecraft Test",
+  "executable": "",
+  "layers": [
+    {
+      "id": "movement",
+      "name": "Movement",
+      "controls": [
+        {"id":"forward","label":"FORWARD","action":"key:87","x":0.12,"y":0.08,"w":0.12,"h":0.22,"opacity":0.9},
+        {"id":"left","label":"LEFT","action":"key:65","x":0.01,"y":0.34,"w":0.12,"h":0.22,"opacity":0.9},
+        {"id":"back","label":"BACK","action":"key:83","x":0.12,"y":0.60,"w":0.12,"h":0.22,"opacity":0.9},
+        {"id":"right","label":"RIGHT","action":"key:68","x":0.23,"y":0.34,"w":0.12,"h":0.22,"opacity":0.9},
+        {"id":"jump","label":"JUMP","action":"key:32","x":0.67,"y":0.64,"w":0.14,"h":0.22,"opacity":0.9},
+        {"id":"sneak","label":"SNEAK","action":"key:16","x":0.83,"y":0.64,"w":0.14,"h":0.22,"opacity":0.9},
+        {"id":"sprint","label":"SPRINT","action":"key:17","x":0.67,"y":0.10,"w":0.14,"h":0.22,"opacity":0.9},
+        {"id":"inventory","label":"INVENTORY","action":"key:69","x":0.83,"y":0.10,"w":0.14,"h":0.22,"opacity":0.9},
+        {"id":"menu","label":"MENU","action":"key:27","x":0.83,"y":0.37,"w":0.14,"h":0.18,"opacity":0.9}
+      ]
+    }
+  ]
+}

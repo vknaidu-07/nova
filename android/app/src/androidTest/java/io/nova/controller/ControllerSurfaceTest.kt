@@ -54,4 +54,30 @@ class ControllerSurfaceTest {
             assertEquals(Color.rgb(14,18,25),image.getPixel(10,150));image.recycle()
         }
     }
+    @Test fun movementStickReleasesDiagonalOnCancel() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val view=ControllerSurface(InstrumentationRegistry.getInstrumentation().targetContext);view.layout(0,0,1000,500)
+            view.controls=listOf(Control("stick","MOVE","key:87",.1f,.1f,.3f,.6f,shape="circle",kind="moveStick"))
+            val events=mutableListOf<String>();view.onInput={type,id,action,_,_->events.add("$type:$id:$action")}
+            val time=SystemClock.uptimeMillis()
+            fun touch(action: Int,x: Float,y: Float) {val e=MotionEvent.obtain(time,SystemClock.uptimeMillis(),action,x,y,0);view.onTouchEvent(e);e.recycle()}
+            touch(MotionEvent.ACTION_DOWN,250f,200f)
+            assertTrue(events.isEmpty())
+            touch(MotionEvent.ACTION_MOVE,350f,100f)
+            assertEquals(2,events.count {it.startsWith("press:")})
+            assertTrue(events.any {it.endsWith(":key:87")});assertTrue(events.any {it.endsWith(":key:68")})
+            touch(MotionEvent.ACTION_CANCEL,350f,100f)
+            assertEquals(2,events.count {it.startsWith("release:")})
+            val count=events.size;view.releaseTouches();assertEquals(count,events.size)
+        }
+    }
+    @Test fun circularButtonRejectsBoundingBoxCorner() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val view=ControllerSurface(InstrumentationRegistry.getInstrumentation().targetContext);view.layout(0,0,1000,500)
+            view.controls=listOf(Control("cross","X","key:32",.1f,.1f,.2f,.4f,shape="circle"))
+            val events=mutableListOf<String>();view.onInput={type,_,_,_,_->events.add(type)}
+            val time=SystemClock.uptimeMillis();val e=MotionEvent.obtain(time,time,MotionEvent.ACTION_DOWN,105f,55f,0)
+            view.onTouchEvent(e);e.recycle();view.releaseTouches();assertTrue(events.isEmpty())
+        }
+    }
 }

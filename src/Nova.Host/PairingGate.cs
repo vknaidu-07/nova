@@ -9,6 +9,7 @@ public sealed class PairingGate
     private string code = "";
     private DateTimeOffset expires;
     private int attempts;
+    public bool IsOpen(DateTimeOffset now) { lock (gate) return code.Length > 0 && now < expires && attempts < 5; }
     public void Close() { lock (gate) code = ""; }
     public string Open(DateTimeOffset now)
     {

@@ -1,8 +1,17 @@
 # NOVA build status
 
-Development version 0.1.0 — first physical controller milestone verified. The full universal platform is NOT release complete.
+Development version 0.2.0 — QR pairing and DualSense-style keyboard/mouse preset installed and checked. The full universal platform is NOT release complete.
 
-Milestone recorded on 2026-11-23. Development paused at the user's request for their next usage period. Resume from NEXT_SESSION.md; milestone history is in docs/MILESTONES.md.
+Milestone recorded on 2026-11-23. Development resumed for Minecraft hardware testing; basic keyboard/mouse acceptance and user-confirmed manual play are recorded in docs/compatibility/minecraft-26.3.md. Resume guidance is in NEXT_SESSION.md; milestone history is in docs/MILESTONES.md.
+
+## Preview 0.2 checkpoint
+
+- QR scan + PC approval connected the real Samsung without fingerprint/code typing; user confirmed, and host/phone connection state agreed. One pasted invitation is the camera-free fallback.
+- Compact mobile toolbar, explicit TEST/LIVE status, circular button editing and matching circle hit testing, and a 22-control DualSense-style PC preset. Two sticks produce WASD and relative mouse look; triggers produce left/right clicks. These are not native gamepad axes or PS5 hardware features.
+- 40 C# checks, 14 Android JVM checks, five on-device checks passed (59 total). Android lint: zero errors, ten warnings. Current Windows dependencies reported no known vulnerabilities. Earlier coverage percentages below belong to the 0.1 baseline, not a fresh 0.2 measurement.
+- Actual phone preset screenshot reviewed; PC received stick press/release and mouse movement in diagnostic mode. Original Minecraft evidence is for the earlier keyboard profile; this new preset was not independently tested in Minecraft.
+- Running companion: `artifacts/windows-0.2-preview/Nova.Desktop.exe`. ZIP: `artifacts/NOVA-Windows-x64-0.2.0-preview.zip`. Updated APK: `artifacts/android/NOVA-debug.apk`. Session left connected and disarmed for user control.
+- Remaining finish checks: broader aspect ratios, accessibility/utility touch targets, sustained physical simultaneous-stick play, camera-denial UI, camera-free paste end-to-end and game compatibility. See docs/UI_UX_0.2.md for the scoped review.
 
 ## Implemented and verified
 
@@ -18,7 +27,7 @@ Milestone recorded on 2026-11-23. Development paused at the user's request for t
 
 ## Latest additions under final device review
 
-- Immersive play mode and bundled Browser 2048 profile saved and visually verified on the Samsung. Updated landscape pairing form built and installed; manual approval was verified on both devices, with the phone displaying Connected and 11 ms instantaneous RTT.
+- Immersive play mode and bundled Browser 2048 profile saved and visually verified on the Samsung. Updated landscape pairing form built and installed in 0.1 (superseded by QR-first pairing); manual approval was verified on both devices, with the phone displaying Connected and 11 ms instantaneous RTT.
 - Readable Material content colors, single-line fingerprint entry, and a two-column pairing form with explicit error messages.
 - Saved public PC address/fingerprint and last profile, without storing pairing codes.
 - One undo step per mobile drag and a responsive desktop editor toolbar.
@@ -28,7 +37,7 @@ Milestone recorded on 2026-11-23. Development paused at the user's request for t
 ## Artifacts and commands
 
 - Android build source: `android/app/build/outputs/apk/debug/app-debug.apk`; copy for sharing: `artifacts/android/NOVA-debug.apk`.
-- Updated self-contained companion: `artifacts/windows-preview/Nova.Desktop.exe` (keep its complete folder). The earlier `artifacts/windows` build may still be running so it is not overwritten mid-session.
+- Updated self-contained companion: `artifacts/windows-0.2-preview/Nova.Desktop.exe` (keep its complete folder). The earlier `artifacts/windows` build may still be running so it is not overwritten mid-session.
 - Run `. ./scripts/env.ps1`, then `./scripts/build.ps1 -Android -Publish` after closing the companion if publishing to the original output directory.
 - Device checks: `./scripts/test-device.ps1`.
 - Test evidence: TESTING.md and docs/TDD_EVIDENCE.md. Detailed local reports/logs are under `.local` and Android build report directories.
@@ -36,7 +45,7 @@ Milestone recorded on 2026-11-23. Development paused at the user's request for t
 ## Current blockers / limits
 
 - The initial browser approval-policy block was resolved after the user selected Ask for approval. 2048 gameplay was then verified. Active-window focus is required; approval prompts or switching back to Codex redirect OS input away from the game.
-- No installed PC games were available. Browser-game verification does not establish broad PC-game compatibility or an input-to-game latency benchmark.
+- Minecraft Java Edition 26.3 basic input was verified on the connected phone, with remaining controls and simultaneous-touch checks pending. Neither this nor browser-game verification establishes broad PC-game compatibility or an input-to-game latency benchmark.
 - APK is debug-signed. Windows builds are unsigned portable folders, not a signed installer.
 - Pairing is per companion launch. Automatic reconnection/persistent pairing credentials are not implemented.
 

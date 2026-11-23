@@ -12,7 +12,7 @@ import java.security.cert.X509Certificate
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.*
 
-data class ConnectionState(val connected: Boolean=false,val message: String="Disconnected",val rttMs: Long?=null)
+data class ConnectionState(val connected: Boolean=false,val message: String="Disconnected",val rttMs: Long?=null,val armed: Boolean=false)
 
 class ControllerConnection(private val scope: CoroutineScope) {
     var onProfile: (io.nova.controller.domain.Profile)->Unit = {}
@@ -81,10 +81,14 @@ class ControllerConnection(private val scope: CoroutineScope) {
                                         }
                                     }
                                 }
-                                "pong" -> if(m.getLong("seq")==pingSeq) {lastPong=System.nanoTime();mutable.value=mutable.value.copy(rttMs=(lastPong-pingAt)/1_000_000)}
+                                "pong" -> if(m.getLong("seq")==pingSeq) {
+                                    lastPong=System.nanoTime();val live=m.optBoolean("armed",false)
+                                    mutable.value=mutable.value.copy(rttMs=(lastPong-pingAt)/1_000_000,armed=live,message=if(live)"Live · controlling the focused PC game" else "Connected · enable real input on PC to play")
+                                }
                                 "profile" -> {
                                     require(session.isNotEmpty() && m.getString("session")==session)
                                     val profile=ProfileJson.decode(m.getJSONObject("profile").toString())
+                                    mutable.value=mutable.value.copy(armed=false,message="Layout received · input disarmed on PC")
                                     send("reset")
                                     scope.launch {onProfile(profile)}
                                 }

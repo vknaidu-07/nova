@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace Nova.Core;
 
-public sealed record Control(string Id, string Label, string Action, float X, float Y, float W = .12f, float H = .22f, float Opacity = .85f);
+public sealed record Control(string Id, string Label, string Action, float X, float Y, float W = .12f, float H = .22f, float Opacity = .85f, string Shape = "rounded", string Kind = "button");
 public sealed record Layer(string Id, string Name, IReadOnlyList<Control> Controls);
 public sealed record Profile(int Version, string Id, string Name, string Executable, IReadOnlyList<Layer> Layers)
 {
@@ -18,6 +18,7 @@ public sealed record Profile(int Version, string Id, string Name, string Executa
             foreach (var c in l.Controls)
             {
                 if (c is null || string.IsNullOrWhiteSpace(c.Id) || c.Id.Length > 64 || c.Label is null || c.Label.Length > 40 || !Actions.Valid(c.Action)) throw new FormatException("Invalid control");
+                if (c.Shape is not ("rounded" or "circle") || c.Kind is not ("button" or "moveStick" or "lookStick" or "trackpad")) throw new FormatException("Invalid control style");
                 if (!new[] { c.X, c.Y, c.W, c.H, c.Opacity }.All(float.IsFinite) || c.X < 0 || c.Y < 0 || c.W is < .04f or > 1 || c.H is < .04f or > 1 || c.X + c.W > 1.0001f || c.Y + c.H > 1.0001f || c.Opacity is < .1f or > 1) throw new FormatException("Control outside bounds");
             }
         }

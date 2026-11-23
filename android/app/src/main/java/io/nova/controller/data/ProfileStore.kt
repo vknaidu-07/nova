@@ -13,7 +13,7 @@ object ProfileJson {
         p.validate()
         return JSONObject().put("version",p.version).put("id",p.id).put("name",p.name).put("executable",p.executable)
             .put("layers",JSONArray(p.layers.map { l -> JSONObject().put("id",l.id).put("name",l.name).put("controls",JSONArray(l.controls.map { c ->
-                JSONObject().put("id",c.id).put("label",c.label).put("action",c.action).put("x",c.x).put("y",c.y).put("w",c.w).put("h",c.h).put("opacity",c.opacity)
+                JSONObject().put("id",c.id).put("label",c.label).put("action",c.action).put("x",c.x).put("y",c.y).put("w",c.w).put("h",c.h).put("opacity",c.opacity).put("shape",c.shape).put("kind",c.kind)
             })) })).toString(2)
     }
     fun decode(text: String): Profile {
@@ -24,7 +24,7 @@ object ProfileJson {
         return Profile(p.getInt("version"),p.getString("id"),p.getString("name"),p.optString("executable"), (0 until layers.length()).map { i ->
             val l=layers.getJSONObject(i); val controls=l.getJSONArray("controls"); require(controls.length() in 1..64)
             Layer(l.getString("id"),l.getString("name"),(0 until controls.length()).map { j -> val c=controls.getJSONObject(j)
-                Control(c.getString("id"),c.getString("label"),c.getString("action"),c.getDouble("x").toFloat(),c.getDouble("y").toFloat(),c.getDouble("w").toFloat(),c.getDouble("h").toFloat(),c.optDouble("opacity",.85).toFloat())
+                Control(c.getString("id"),c.getString("label"),c.getString("action"),c.getDouble("x").toFloat(),c.getDouble("y").toFloat(),c.getDouble("w").toFloat(),c.getDouble("h").toFloat(),c.optDouble("opacity",.85).toFloat(),c.optString("shape","rounded"),c.optString("kind","button"))
             })
         }).validate()
     }

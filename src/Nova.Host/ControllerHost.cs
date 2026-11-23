@@ -170,7 +170,7 @@ public sealed class ControllerHost : IAsyncDisposable
                         case "scroll": engine.Scroll(message.Amount); break;
                     }
                 }
-                if (message.Type == "heartbeat") await Send(socket, new { v = 1, type = "pong", seq = message.Seq }, stop.Token);
+                if (message.Type == "heartbeat") await Send(socket, new { v = 1, type = "pong", seq = message.Seq, armed = engine.Armed }, stop.Token);
                 else if (now - lastReport >= 50) { lastReport = now; status($"{(engine.Armed ? "LIVE" : "TEST")} · {message.Type} {message.Control} {message.Action} ({message.Dx}, {message.Dy}) · held {engine.HeldCount}"); }
             }
         }

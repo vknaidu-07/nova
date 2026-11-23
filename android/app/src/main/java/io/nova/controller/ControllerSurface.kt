@@ -6,7 +6,8 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.view.MotionEvent
 import android.view.View
-import io.nova.controller.domain.Control
+import io.nova.controller.domain.*
+import kotlin.math.*
 import kotlin.math.roundToInt
 
 /** Native pointer IDs keep simultaneous presses independent from Compose recomposition. */
@@ -14,6 +15,7 @@ class ControllerSurface(context: Context): View(context) {
     var controls: List<Control> = emptyList()
         set(value) {if(field != value) {releaseTouches();field=value;invalidate()}}
     var editing=false
+        set(value) {if(field!=value)releaseTouches();field=value}
     var labels=true
     var selected: String?=null
     var sensitivity=1.5f
@@ -22,11 +24,40 @@ class ControllerSurface(context: Context): View(context) {
     var onMove: (String,Float,Float)->Unit = {_,_,_->}
     var onDragStart: ()->Unit = {}
     private val paint=Paint(Paint.ANTI_ALIAS_FLAG)
-    private data class Touch(val control: String?,var x: Float,var y: Float)
+    private data class Touch(val control: String?,var x: Float,var y: Float,var vx: Float=0f,var vy: Float=0f,val actions: MutableSet<String> = mutableSetOf())
     private val touches=mutableMapOf<Int,Touch>()
     private var editId: String?=null
     private var offsetX=0f
     private var offsetY=0f
+    private var tickerRunning=false
+    private val ticker=object: Runnable {
+        override fun run() {
+            if(!tickerRunning)return
+            touches.values.forEach {t->
+                if(controls.firstOrNull {it.id==t.control}?.kind=="lookStick") {
+                    val dx=(t.vx*18*sensitivity).roundToInt();val dy=(t.vy*18*sensitivity).roundToInt()
+                    if(dx!=0 || dy!=0)onInput("move","","",dx,dy)
+                }
+            }
+            if(touches.values.any {t->controls.firstOrNull {it.id==t.control}?.kind=="lookStick"}) {invalidate();postDelayed(this,16)} else tickerRunning=false
+        }
+    }
+    private fun updateStick(t: Touch,c: Control,pointer: Int,x: Float,y: Float) {
+        val r=controlRadius(c,width.toFloat(),height.toFloat()).coerceAtLeast(1f)
+        val vector=stickVector((x-(c.x+c.w/2)*width)/r,(y-(c.y+c.h/2)*height)/r)
+        t.vx=vector.first;t.vy=vector.second
+        if(c.kind=="moveStick") {
+            val next=movementKeys(t.vx,t.vy)
+            (t.actions-next).forEach {onInput("release","${c.id}:$pointer:$it","",0,0)}
+            (next-t.actions).forEach {onInput("press","${c.id}:$pointer:$it",it,0,0)}
+            t.actions.clear();t.actions.addAll(next)
+        }
+    }
+    private fun release(pointer: Int,t: Touch) {
+        t.actions.forEach {onInput("release","${t.control}:$pointer:$it","",0,0)}
+        val c=controls.firstOrNull {it.id==t.control}
+        if(c?.kind=="button")onInput("release","${c.id}:$pointer","",0,0)
+    }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
@@ -38,23 +69,35 @@ class ControllerSurface(context: Context): View(context) {
             for(i in 1..19) canvas.drawLine(width*i/20f,0f,width*i/20f,height.toFloat(),paint)
             for(i in 1..9) canvas.drawLine(0f,height*i/10f,width.toFloat(),height*i/10f,paint)
         }
-        paint.color=Color.rgb(23,31,43)
-        canvas.drawRoundRect(width*.37f,height*.08f,width*.66f,height*.92f,24f,24f,paint)
-        paint.color=Color.rgb(102,122,144);paint.textSize=height*.045f;paint.textAlign=Paint.Align.CENTER
-        canvas.drawText("LOOK / TRACKPAD",width*.515f,height*.50f,paint)
+        val explicitPad=controls.any {it.kind!="button"}
+        if(!explicitPad) {
+            paint.color=Color.rgb(23,31,43)
+            canvas.drawRoundRect(width*.37f,height*.08f,width*.66f,height*.92f,24f,24f,paint)
+            paint.color=Color.rgb(102,122,144);paint.textSize=height*.045f;paint.textAlign=Paint.Align.CENTER
+            canvas.drawText("LOOK / TRACKPAD",width*.515f,height*.50f,paint)
+        }
         controls.forEach { c ->
-            val held=touches.values.any {it.control==c.id}
-            paint.color=if(held) Color.rgb(0,177,190) else Color.rgb(36,53,71);paint.alpha=(255*c.opacity).roundToInt()
-            canvas.drawRoundRect(c.x*width,c.y*height,(c.x+c.w)*width,(c.y+c.h)*height,22f,22f,paint)
-            paint.alpha=255
-            if(c.id==selected && editing) {
-                paint.color=Color.CYAN;paint.style=Paint.Style.STROKE;paint.strokeWidth=3f
-                canvas.drawRoundRect(c.x*width,c.y*height,(c.x+c.w)*width,(c.y+c.h)*height,22f,22f,paint)
-                paint.style=Paint.Style.FILL
+            val held=touches.values.firstOrNull {it.control==c.id}
+            val cx=(c.x+c.w/2)*width;val cy=(c.y+c.h/2)*height
+            val radius=controlRadius(c,width.toFloat(),height.toFloat())
+            paint.color=if(held!=null) Color.rgb(29,127,141) else Color.rgb(32,44,60)
+            paint.alpha=(255*c.opacity).roundToInt()
+            fun outline() {
+                if(c.shape=="circle")canvas.drawCircle(cx,cy,radius,paint)
+                else canvas.drawRoundRect(c.x*width,c.y*height,(c.x+c.w)*width,(c.y+c.h)*height,22f,22f,paint)
+            }
+            outline();paint.alpha=255
+            paint.color=if(c.id==selected && editing) Color.CYAN else Color.rgb(77,97,121)
+            paint.style=Paint.Style.STROKE;paint.strokeWidth=if(c.id==selected && editing)3f else 2f;outline();paint.style=Paint.Style.FILL
+            if(c.kind=="moveStick" || c.kind=="lookStick") {
+                paint.color=Color.rgb(63,85,110)
+                canvas.drawCircle(cx+(held?.vx ?: 0f)*radius*.42f,cy+(held?.vy ?: 0f)*radius*.42f,radius*.50f,paint)
             }
             if(labels || editing) {
-                paint.color=Color.WHITE;paint.textSize=minOf(height*.06f,c.h*height*.30f,c.w*width/(c.label.length.coerceAtLeast(1)*.65f))
-                canvas.drawText(c.label,(c.x+c.w/2)*width,(c.y+c.h/2)*height-(paint.ascent()+paint.descent())/2,paint)
+                paint.color=when(c.id) {"triangle"->Color.rgb(97,220,183);"circle"->Color.rgb(255,145,153);"cross"->Color.rgb(132,184,255);"square"->Color.rgb(231,157,225);else->Color.rgb(229,237,247)}
+                val visualWidth=if(c.shape=="circle")radius*2 else c.w*width
+                paint.textSize=minOf(height*.065f,c.h*height*.30f,visualWidth/(c.label.length.coerceAtLeast(1)*.65f));paint.textAlign=Paint.Align.CENTER
+                canvas.drawText(c.label,cx,cy-(paint.ascent()+paint.descent())/2,paint)
             }
         }
         canvas.restoreToCount(checkpoint)
@@ -65,12 +108,14 @@ class ControllerSurface(context: Context): View(context) {
         val x=event.getX(index);val y=event.getY(index)
         when(event.actionMasked) {
             MotionEvent.ACTION_DOWN,MotionEvent.ACTION_POINTER_DOWN -> {
-                val c=controls.lastOrNull {x/width in it.x..(it.x+it.w) && y/height in it.y..(it.y+it.h)}
+                val c=controls.lastOrNull {controlContains(it,x,y,width.toFloat(),height.toFloat())}
                 if(editing) {
                     if(event.actionMasked==MotionEvent.ACTION_DOWN && c!=null) {onDragStart();editId=c.id;offsetX=x/width-c.x;offsetY=y/height-c.y;onSelect(c.id)}
                 } else {
                     touches[id]=Touch(c?.id,x,y)
-                    if(c!=null) {onInput("press","${c.id}:$id",c.action,0,0);performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)}
+                    if(c?.kind=="button") {onInput("press","${c.id}:$id",c.action,0,0);performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)}
+                    if(c?.kind in setOf("moveStick","lookStick"))updateStick(touches.getValue(id),c!!,id,x,y)
+                    if(c?.kind=="lookStick" && !tickerRunning) {tickerRunning=true;post(ticker)}
                 }
             }
             MotionEvent.ACTION_MOVE -> {
@@ -83,7 +128,9 @@ class ControllerSurface(context: Context): View(context) {
                 } else for(i in 0 until event.pointerCount) {
                     val pointer=event.getPointerId(i);val t=touches[pointer] ?: continue
                     val nx=event.getX(i);val ny=event.getY(i)
-                    if(t.control==null && t.x/width in .37f.. .66f) {
+                    val c=controls.firstOrNull {it.id==t.control}
+                    if(c?.kind in setOf("moveStick","lookStick"))updateStick(t,c!!,pointer,nx,ny)
+                    if(c?.kind=="trackpad" || (c==null && controls.none {it.kind!="button"} && t.x/width in .37f.. .66f)) {
                         val dx=((nx-t.x)*sensitivity).roundToInt();val dy=((ny-t.y)*sensitivity).roundToInt()
                         if(dx!=0 || dy!=0) onInput("move","","",dx,dy)
                     }
@@ -91,14 +138,14 @@ class ControllerSurface(context: Context): View(context) {
                 }
             }
             MotionEvent.ACTION_UP,MotionEvent.ACTION_POINTER_UP -> {
-                touches.remove(id)?.control?.let {onInput("release","$it:$id","",0,0)}
+                touches.remove(id)?.let {release(id,it)}
                 if(event.actionMasked==MotionEvent.ACTION_UP) {editId=null;performClick()}
             }
             MotionEvent.ACTION_CANCEL -> {releaseTouches();editId=null}
         }
         invalidate();return true
     }
-    fun releaseTouches() {touches.forEach {(id,t)->t.control?.let {onInput("release","$it:$id","",0,0)}};touches.clear();invalidate()}
+    fun releaseTouches() {touches.forEach {(id,t)->release(id,t)};touches.clear();tickerRunning=false;removeCallbacks(ticker);invalidate()}
     override fun onDetachedFromWindow() {releaseTouches();super.onDetachedFromWindow()}
     override fun performClick(): Boolean {super.performClick();return true}
 }

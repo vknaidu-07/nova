@@ -16,6 +16,7 @@ public sealed class ProfileEditor : UserControl
     private readonly TextBox executable = new() { Width = 220 };
     private readonly TextBox label = new() { Width = 220 };
     private readonly TextBox action = new() { Width = 220 };
+    private readonly ComboBox shape = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220 };
     private readonly Label status = new() { AutoSize = true };
     private readonly Dictionary<string, NumericUpDown> numbers = [];
     private readonly Stack<Profile> undo = new(), redo = new();
@@ -37,6 +38,12 @@ public sealed class ProfileEditor : UserControl
         top.Controls.Add(profiles); top.Controls.Add(layers);
         void Button(string title, Action click) { var b = new Button { Text = title, AutoSize = true }; b.Click += (_, _) => Safe(click); top.Controls.Add(b); }
         Button("Save", () => { profile = profile with { Name = name.Text, Executable = executable.Text }; store.Save(profile.Validate()); Reload(profile.Id); status.Text = "Saved locally"; });
+        Button("DualSense-style", () => {
+            using var stream = typeof(ProfileEditor).Assembly.GetManifestResourceStream("Nova.DualSensePreset")!;
+            using var reader = new StreamReader(stream);
+            var preset = ProfileJson.Decode(reader.ReadToEnd()) with { Id = Guid.NewGuid().ToString() };
+            store.Save(preset); Reload(preset.Id);
+        });
         Button("New", () => LoadProfile(Profile.Default with { Id = Guid.NewGuid().ToString(), Name = "New profile" }));
         Button("Duplicate", () => { var p = profile with { Id = Guid.NewGuid().ToString(), Name = (profile.Name + " copy")[..Math.Min(80, profile.Name.Length + 5)] }; store.Save(p); Reload(p.Id); });
         Button("Delete", () => { if (saved.Count <= 1) throw new InvalidOperationException("Keep at least one profile"); store.Delete(profile.Id); Reload(); });
@@ -56,6 +63,7 @@ public sealed class ProfileEditor : UserControl
         var inspector = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 250, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(10) };
         void Field(string text, System.Windows.Forms.Control control) { inspector.Controls.Add(new Label { Text = text, AutoSize = true }); inspector.Controls.Add(control); }
         Field("Profile name", name); Field("Game executable path (optional)", executable); Field("Button label", label); Field("Binding: key:87 / mouse:left", action);
+        shape.Items.AddRange(["rounded", "circle"]); shape.SelectedIndex = 0; Field("Button shape", shape);
         foreach (var key in new[] { "X", "Y", "W", "H", "Opacity" })
         {
             var n = new NumericUpDown { DecimalPlaces = 3, Minimum = 0, Maximum = 1, Increment = .025m, Width = 180 }; numbers[key] = n; Field(key, n);
@@ -63,7 +71,7 @@ public sealed class ProfileEditor : UserControl
         var apply = new Button { Text = "Apply button properties", AutoSize = true }; apply.Click += (_, _) => Safe(() =>
         {
             var c = Current.Controls.FirstOrDefault(c => c.Id == selected); if (c == null) return;
-            ChangeControl(c with { Label = label.Text, Action = action.Text, X = (float)numbers["X"].Value, Y = (float)numbers["Y"].Value, W = (float)numbers["W"].Value, H = (float)numbers["H"].Value, Opacity = (float)numbers["Opacity"].Value });
+            ChangeControl(c with { Label = label.Text, Action = action.Text, X = (float)numbers["X"].Value, Y = (float)numbers["Y"].Value, W = (float)numbers["W"].Value, H = (float)numbers["H"].Value, Opacity = (float)numbers["Opacity"].Value, Shape = shape.SelectedItem?.ToString() ?? "rounded" });
         }); inspector.Controls.Add(apply);
         inspector.Controls.Add(new Label { Text = "Drag buttons on the canvas. Coordinates use fractions of screen size. Exported layouts work in both editors.", Width = 220, Height = 80 });
         var bottom = new Panel { Dock = DockStyle.Bottom, Height = 32 }; status.Dock = DockStyle.Fill; bottom.Controls.Add(status);
@@ -109,7 +117,7 @@ public sealed class ProfileEditor : UserControl
     private void ShowSelected()
     {
         var c = Current.Controls.FirstOrDefault(c => c.Id == selected); if (c == null) return;
-        label.Text = c.Label; action.Text = c.Action;
+        label.Text = c.Label; action.Text = c.Action; shape.SelectedItem = c.Shape;
         var values = new[] { c.X, c.Y, c.W, c.H, c.Opacity }; var i = 0; foreach (var n in numbers.Values) n.Value = (decimal)values[i++];
     }
     private RectangleF ControlBounds(Control c) => new(c.X * surface.Width, c.Y * surface.Height, c.W * surface.Width, c.H * surface.Height);
@@ -120,11 +128,12 @@ public sealed class ProfileEditor : UserControl
         for (var i = 1; i < 10; i++) g.DrawLine(grid, 0, surface.Height * i / 10f, surface.Width, surface.Height * i / 10f);
         foreach (var c in Current.Controls)
         {
-            var rect = ControlBounds(c); using var brush = new SolidBrush(Color.FromArgb((int)(c.Opacity * 255), 36, 75, 91)); g.FillRectangle(brush, rect);
-            using var pen = new Pen(c.Id == selected ? Color.Cyan : Color.SlateGray, c.Id == selected ? 3 : 1); g.DrawRectangle(pen, rect.X, rect.Y, rect.Width, rect.Height);
+            var rect = ControlBounds(c); using var brush = new SolidBrush(Color.FromArgb((int)(c.Opacity * 255), 36, 75, 91)); if (c.Shape == "circle") g.FillEllipse(brush, CircleBounds(rect)); else g.FillRectangle(brush, rect);
+            using var pen = new Pen(c.Id == selected ? Color.Cyan : Color.SlateGray, c.Id == selected ? 3 : 1); if (c.Shape == "circle") g.DrawEllipse(pen, CircleBounds(rect)); else g.DrawRectangle(pen, rect.X, rect.Y, rect.Width, rect.Height);
             using var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }; g.DrawString(c.Label, Font, Brushes.White, rect, format);
         }
     }
+    private static RectangleF CircleBounds(RectangleF r) { var d = Math.Min(r.Width, r.Height); return new(r.X + (r.Width-d)/2, r.Y + (r.Height-d)/2, d, d); }
     private void Safe(Action action) { try { action(); } catch (Exception e) { status.Text = e.Message; } }
     protected override void Dispose(bool disposing) { if (disposing) store.Dispose(); base.Dispose(disposing); }
     private sealed class Canvas : Panel { public Canvas() { DoubleBuffered = true; } }

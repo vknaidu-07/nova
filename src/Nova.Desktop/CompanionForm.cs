@@ -1,3 +1,5 @@
+using QRCoder;
+using System.Text.Json;
 using System.Net;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
@@ -22,10 +24,15 @@ public sealed class CompanionForm : Form
     private readonly Button approve = new() { Text = "Approve phone", Enabled = false, AutoSize = true };
     private readonly Button decline = new() { Text = "Decline", Enabled = false, AutoSize = true };
     private bool closing;
+    private readonly PictureBox pairingQr = new() { Width = 288, Height = 288, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.White, AccessibleName = "Scan this QR in NOVA on your phone" };
+    private readonly ComboBox networks = new() { Width = 300, DropDownStyle = ComboBoxStyle.DropDownList };
+    private readonly Label invitationState = new() { AutoSize = true, Text = "Preparing QR..." };
+    private DateTimeOffset invitationExpires;
+    private string invitation = "";
 
     public CompanionForm()
     {
-        Text = "NOVA · Your Phone. Your Controls. Your Game."; Width = 780; Height = 740; MinimumSize = new Size(760, 720);
+        Text = "NOVA · Your Phone. Your Controls. Your Game."; Width = 900; Height = 850; MinimumSize = new Size(860, 800);
         BackColor = Color.FromArgb(19, 23, 30); ForeColor = Color.White; Font = new Font("Segoe UI", 10);
         var panel = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(24) };
         var tabs = new TabControl { Dock = DockStyle.Fill };
@@ -36,11 +43,25 @@ public sealed class CompanionForm : Form
         editorTab.Controls.Add(editor); tabs.TabPages.Add(connectionTab); tabs.TabPages.Add(editorTab); tabs.TabPages.Add(testTab); Controls.Add(tabs);
         panel.Controls.Add(new Label { Text = "N O V A", Font = new Font("Segoe UI", 30, FontStyle.Bold), AutoSize = true, ForeColor = Color.Cyan });
         panel.Controls.Add(state);
-        panel.Controls.Add(new Label { Text = "1. Connect phone and PC to the same private network", AutoSize = true }); panel.Controls.Add(address);
-        panel.Controls.Add(new Label { Text = "2. Copy this certificate fingerprint into the phone", AutoSize = true }); panel.Controls.Add(fingerprint);
-        var copy = new Button { Text = "Copy fingerprint", AutoSize = true }; copy.Click += (_, _) => Clipboard.SetText(fingerprint.Text); panel.Controls.Add(copy);
-        var pair = new Button { Text = "Generate pairing code (valid 2 minutes)", AutoSize = true };
-        pair.Click += (_, _) => { if (host != null) code.Text = host.Pairing.Open(DateTimeOffset.UtcNow); }; panel.Controls.Add(pair); panel.Controls.Add(code);
+        panel.Controls.Add(new Label { Text = "1  Same Wi-Fi    >    2  Scan PC QR on phone    >    3  Approve below", AutoSize = true });
+        var pairingRow = new FlowLayoutPanel { Width = 690, Height = 350, WrapContents = false };
+        pairingRow.Controls.Add(pairingQr);
+        var instructions = new FlowLayoutPanel { Width = 355, Height = 340, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(12) };
+        instructions.Controls.Add(new Label { Text = "CONNECT YOUR PHONE", Font = new Font("Segoe UI", 15, FontStyle.Bold), AutoSize = true });
+        instructions.Controls.Add(new Label { Text = "NOVA > Connect > Scan PC QR.\nApprove your phone below.", Width = 315, Height = 55 });
+        instructions.Controls.Add(networks); instructions.Controls.Add(invitationState);
+        var pair = new Button { Text = "Refresh QR (valid 2 minutes)", AutoSize = true };
+        pair.Click += (_, _) => RefreshInvitation(); instructions.Controls.Add(pair);
+        var copyInvite = new Button { Text = "Copy pairing invitation", AutoSize = true };
+        copyInvite.Click += (_, _) => { if (host?.Pairing.IsOpen(DateTimeOffset.UtcNow) == true && invitation.Length > 0) Clipboard.SetText(invitation); };
+        instructions.Controls.Add(copyInvite);
+        instructions.Controls.Add(new Label { Text = "One-use QR. Scan only your own PC.", Width = 315, Height = 45 });
+        pairingRow.Controls.Add(instructions); panel.Controls.Add(pairingRow);
+        var advanced = new CheckBox { Text = "Show connection details", AutoSize = true };
+        var details = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown, Visible = false };
+        details.Controls.Add(address); details.Controls.Add(fingerprint); details.Controls.Add(code);
+        advanced.CheckedChanged += (_, _) => details.Visible = advanced.Checked; panel.Controls.Add(advanced); panel.Controls.Add(details);
+        networks.SelectedIndexChanged += (_, _) => { if (host != null) RefreshInvitation(); };
         panel.Controls.Add(request);
         approve.Click += (_, _) => pending?.TrySetResult(true); decline.Click += (_, _) => pending?.TrySetResult(false);
         var decisions = new FlowLayoutPanel { AutoSize = true }; decisions.Controls.Add(approve); decisions.Controls.Add(decline); panel.Controls.Add(decisions);
@@ -49,7 +70,12 @@ public sealed class CompanionForm : Form
         var stop = new Button { Text = "EMERGENCY STOP  ·  Ctrl + Alt + F12", AutoSize = true, BackColor = Color.DarkRed, ForeColor = Color.White };
         stop.Click += (_, _) => Stop(); panel.Controls.Add(stop);
         panel.Controls.Add(new Label { Text = "Diagnostic events · starts disarmed · stop before switching games", AutoSize = true }); panel.Controls.Add(log);
-        timer.Tick += (_, _) => { armed.Enabled = host?.Connected == true; if (!engine.Armed) armed.Checked = false; if (pending?.Task.IsCompleted == true) { pending = null; approve.Enabled = decline.Enabled = false; request.Text = "No pending phone"; } };
+        timer.Tick += (_, _) => {
+            if (pairingQr.Image != null) {
+                if (host?.Pairing.IsOpen(DateTimeOffset.UtcNow) != true) ClearInvitation("QR closed - refresh to pair again");
+                else invitationState.Text = $"Scan within {Math.Max(0, (int)(invitationExpires-DateTimeOffset.UtcNow).TotalSeconds)} seconds";
+            }
+            armed.Enabled = host?.Connected == true; if (!engine.Armed) armed.Checked = false; if (pending?.Task.IsCompleted == true) { pending = null; approve.Enabled = decline.Enabled = false; request.Text = "No pending phone"; } };
         Shown += async (_, _) => await Start();
         FormClosing += async (_, e) =>
         {
@@ -86,11 +112,33 @@ public sealed class CompanionForm : Form
             fingerprint.Text = host.Fingerprint;
             var ips = Dns.GetHostAddresses(Dns.GetHostName()).Where(x => x.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(x));
             address.Text = string.Join("    ", ips.Select(x => $"{x}:47777"));
-            code.Text = host.Pairing.Open(DateTimeOffset.UtcNow);
+            foreach (var ip in ips) networks.Items.Add($"{ip}:47777");
+            if (networks.Items.Count > 0) networks.SelectedIndex = 0;
+            else invitationState.Text = "No network address. Connect to Wi-Fi first.";
             if (!RegisterHotKey(Handle, 1, 0x0001 | 0x0002 | 0x4000, 0x7B)) Report("Global stop shortcut unavailable; use the red stop button.");
             timer.Start();
         }
         catch (Exception e) { Report($"Could not start receiver: {e.Message}"); }
+    }
+    private void ClearInvitation(string text)
+    {
+        var previous = pairingQr.Image; pairingQr.Image = null; previous?.Dispose();
+        invitation = ""; invitationState.Text = text; code.Text = "Pairing closed";
+    }
+    private void RefreshInvitation()
+    {
+        if (host == null || networks.SelectedItem is not string endpoint) return;
+        try {
+            var now = DateTimeOffset.UtcNow;
+            code.Text = host.Pairing.Open(now); invitationExpires = now.AddMinutes(2);
+            invitation = JsonSerializer.Serialize(new { type = "nova-pair", v = 1, host = endpoint, pin = host.Fingerprint, code = code.Text, expires = invitationExpires.ToUnixTimeSeconds() });
+            using var data = QRCodeGenerator.GenerateQrCode(invitation, QRCodeGenerator.ECCLevel.M);
+            using var renderer = new PngByteQRCode(data);
+            using var bytes = new MemoryStream(renderer.GetGraphic(8));
+            using var decoded = Image.FromStream(bytes);
+            var previous = pairingQr.Image; pairingQr.Image = new Bitmap(decoded); previous?.Dispose();
+            invitationState.Text = "Ready to scan - 2 minutes";
+        } catch (Exception e) { host.Pairing.Close(); ClearInvitation("QR unavailable - " + e.Message); }
     }
     private Task<bool> ApprovePhone(string name)
     {
@@ -102,6 +150,7 @@ public sealed class CompanionForm : Form
     private void Stop()
     {
         pending?.TrySetResult(false);
+        ClearInvitation("Stopped - refresh QR to reconnect");
         try { host?.EmergencyStop(); } catch (Exception e) { Report($"Release error: {e.Message}"); }
         armed.Checked = false;
     }

@@ -11,8 +11,19 @@ Subsequent messages include `v:1`, `seq` (positive, strictly increasing, <= 2^53
 - `move`: integral `dx`, `dy` in -2000..2000.
 - `scroll`: integral `amount` in -1200..1200, Windows wheel units (120 = one detent).
 - `reset`: release all held controls, retain arming state.
-- `heartbeat`: host replies `{"v":1,"type":"pong","seq":N}`. Client measures RTT locally.
+- `heartbeat`: host replies `{"v":1,"type":"pong","seq":N,"armed":false}`. Client measures RTT locally and displays the host arming state; propagation takes up to the next heartbeat (about one second).
 
 Phone sends heartbeat every second. Five seconds without a valid application message closes the connection and disarms/releases all input. Invalid messages do not renew liveness. On overload or send failure the client aborts and host watchdog releases. No cross-session replay. One active connection; four pending handshake slots maximum; five-second initial message deadline; 30-second approval deadline.
 
-Trust: PC displays the SHA-256 hash of its ephemeral DER certificate. Phone pins exactly that certificate for the entered host, validates its validity dates, and never falls back to a trust-all connection. No persistent pairing secrets; pair after companion restart. Fingerprint must be copied from the trusted PC display, not from network discovery.
+Trust: PC displays the SHA-256 hash of its ephemeral DER certificate. Phone pins exactly that certificate for the entered host, validates its validity dates, and never falls back to a trust-all connection. No persistent pairing secrets; pair after companion restart. The certificate pin is imported by scanning the QR on the trusted PC display or pasting its single invitation; it is never obtained from unauthenticated discovery.
+
+
+## QR invitation (preview 0.2)
+
+A local QR contains JSON with `type: "nova-pair"`, `v: 1`, `host: "address:port"`, `pin` (64 uppercase SHA-256 hex characters), `code` (eight digits), and `expires` (Unix seconds). It is a short-lived credential: never commit, log, or publish a real invitation. The Android parser limits length/depth, validates the endpoint without userinfo/path/query/fragment injection, checks expiry, and passes the exact pin to the existing TLS verification. The host still enforces single use, five-attempt limit and explicit PC approval. The QR disappears when consumed/expired; refreshing rotates the invitation. QR contents and codes are not saved to preferences.
+
+## Additive layout fields (preview 0.2)
+
+Profile version remains 1. Controls optionally include `shape` (`rounded` default, `circle`) and `kind` (`button` default, `moveStick`, `lookStick`, `trackpad`). Both current apps preserve and validate these fields; older layout files default correctly. Use 0.2 or newer on both devices for these controls; older apps cannot implement the new kinds.
+
+Movement stick produces independently owned WASD transitions with a radial 20% dead zone and diagonal input. Look stick emits relative mouse deltas while deflected. Trackpad emits relative deltas on drag. L3/R3 are separate buttons on the touchscreen. Circle rendering and hit testing use the same physical radius across aspect ratios. These fields do not introduce a native gamepad wire protocol or analog trigger output.

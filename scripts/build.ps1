@@ -11,7 +11,7 @@ try {
     dotnet run --project tests/Nova.Core.Tests --no-restore -c Release
     if($LASTEXITCODE -ne 0){throw 'Safety checks failed'}
     if($Publish) {
-        dotnet publish src/Nova.Desktop -c Release -r win-x64 --self-contained true -o artifacts/windows -p:RestoreConfigFile="$repo/NuGet.Config"
+        dotnet publish src/Nova.Desktop -c Release -r win-x64 --self-contained true -o artifacts/windows-0.2-preview -p:RestoreConfigFile="$repo/NuGet.Config"
         if($LASTEXITCODE -ne 0){throw 'Desktop publishing failed'}
     }
     if($Android) {

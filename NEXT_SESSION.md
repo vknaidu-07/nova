@@ -2,6 +2,15 @@
 
 ## Current checkpoint
 
+**Newest checkpoint: preview 0.2.0.** User requested conserving usage and prioritizing easier connection, UI/UX and a PS5-style preset. QR pairing is implemented, installed and user-confirmed without typing. The preset has 22 controls with circle shapes, WASD/mouse sticks, touchpad and left/right click triggers. It maps to keyboard/mouse; native PS5 gamepad features remain unavailable. New checks: 40 C#, 14 JVM, five on-device, all passed; lint zero errors/ten warnings. See docs/UI_UX_0.2.md and TESTING.md.
+
+Use `artifacts/windows-0.2-preview/Nova.Desktop.exe` and updated `artifacts/android/NOVA-debug.apk`. ZIP `artifacts/NOVA-Windows-x64-0.2.0-preview.zip`; hashes regenerated. Old folders/ZIP retained. Phone profiles preserved. Last observed session was connected in diagnostic mode (disarmed), new preset selected. Do not inject into another app without refocusing a deliberate test target. Do not restart the companion unnecessarily: it rotates the certificate and requires QR pairing again.
+
+Next: ask for user feedback on the new layout; check the preset in Minecraft with physical simultaneous input, improve touch targets/other aspect ratios and accessibility. QR denial/paste end-to-end and sustained camera-stick behavior need target checks. Do not repeat old broad builds/tests unless code changes or failures justify it. The earlier arming-status priority below has been implemented through heartbeat replies (up to about one second propagation).
+
+
+Latest update: the user resumed for Minecraft Java Edition 26.3 testing. Basic phone input passed for inventory, jump/landing, horizontal camera, W/S movement and release, and left strafe; the user confirmed manual play and took control back. See docs/compatibility/minecraft-26.3.md. The phone was connected and input armed for user play at handoff; recheck current state before sending any input. The tested Minecraft Test profile is a copy of the default profile; the separate contracts/minecraft-test.nova.json is only a prepared, undeployed draft. No application code or artifacts changed during this test.
+
 Paused at the user's request on 2026-11-23 after the first successful browser-game test. The working implementation is committed as `980e5d4`; the milestone/handoff is recorded in a subsequent documentation commit. Preserve this working baseline and existing user layouts. Do not rebuild the project from scratch.
 
 Start by reading BUILD_STATUS.md, TESTING.md, DEVELOPMENT_ROADMAP.md and docs/MILESTONES.md. The original specification is PRODUCT_REQUIREMENTS.md. Inspect applicable repository instructions and Git status before edits.

@@ -90,6 +90,22 @@ Test("profile contract round-trips", () =>
 {
     var p = ProfileJson.Decode(ProfileJson.Encode(Profile.Default)); Equal("key:87", p.Layers[0].Controls[0].Action); Equal(2, p.Layers.Count);
 });
+Test("DualSense preset preserves circular and stick metadata", () =>
+{
+    var p = ProfileJson.Decode(File.ReadAllText("contracts/dualsense-desktop.nova.json"));
+    Equal(22, p.Layers[0].Controls.Count);
+    Equal("moveStick", p.Layers[0].Controls.Single(c => c.Id == "left-stick").Kind);
+    Equal("circle", p.Layers[0].Controls.Single(c => c.Id == "cross").Shape);
+    var copy = ProfileJson.Decode(ProfileJson.Encode(p));
+    Equal("lookStick", copy.Layers[0].Controls.Single(c => c.Id == "right-stick").Kind);
+    try { (p with { Layers = [new Layer("a", "A", [new Nova.Core.Control("x", "X", "key:32", 0, 0, Shape: "invalid")])] }).Validate(); throw new Exception("Invalid shape accepted"); } catch (FormatException) { }
+});
+Test("pairing invitation closes after consume and expiry", () =>
+{
+    var gate = new PairingGate(); var now = DateTimeOffset.UtcNow; var invitation = gate.Open(now);
+    Equal(true, gate.IsOpen(now)); Equal(false, gate.IsOpen(now.AddMinutes(2)));
+    Equal(true, gate.Consume(invitation, now)); Equal(false, gate.IsOpen(now));
+});
 Test("shared sample matches desktop contract", () =>
 {
     var p = ProfileJson.Decode(File.ReadAllText("contracts/profile-v1.sample.json")); Equal("default", p.Id); Equal(8, p.Layers[0].Controls.Count);
@@ -162,6 +178,20 @@ await using (var host = new ControllerHost(engine, _ => Task.FromResult(true), _
         await Write(ws, new { v = 1, seq = 2, type = "press", session = id, control = "a", action = "key:87" }); await Until(() => engine.HeldCount == 1);
         await Write(ws, new { v = 1, seq = 2, type = "press", session = id, control = "b", action = "key:83" });
         await Until(() => !host.Connected); Equal(0, engine.HeldCount); Equal(false, engine.Armed);
+    });
+    await AsyncTest("phone heartbeat reports actual arm and disarm state", async () =>
+    {
+        using var ws = Socket(); await ws.ConnectAsync(endpoint, CancellationToken.None);
+        var id = await Pair(ws, host.Pairing.Open(DateTimeOffset.UtcNow));
+        long sequence = 0;
+        foreach (var live in new[] { false, true, false }) {
+            host.Arm(live);
+            await Write(ws, new { v = 1, seq = ++sequence, type = "heartbeat", session = id });
+            using var timeout = new CancellationTokenSource(3000);
+            using var reply = JsonDocument.Parse(await ControllerHost.Receive(ws, timeout.Token));
+            Equal(live, reply.RootElement.GetProperty("armed").GetBoolean());
+        }
+        ws.Abort(); await Until(() => !host.Connected);
     });
     await AsyncTest("network abort releases held keys", async () =>
     {

@@ -1,5 +1,15 @@
 # Verification
 
+## Preview 0.2 — 2026-11-23
+
+Final checks: 40 C# (including actual arm-state heartbeat transitions, QR invitation lifecycle and new layout metadata), 14 Android JVM (including QR parser expiry/address validation, radial dead zone, diagonals, circle geometry and shared preset round-trip), five device instrumentation checks on Samsung SM-M176B / Android 17. All passed. Android assemble/lint passed with zero lint errors and ten warnings. `dotnet list src/Nova.Desktop package --vulnerable --include-transitive` reported none against current sources. This is not a comprehensive dependency security audit.
+
+Installed both 0.2 previews; `adb install -r` preserved profiles. The user scanned the new PC QR and approved on PC, reporting “Connected using QR”. Host and phone independently showed the approved connection and diagnostic mode. The phone's DualSense-style preset rendered with round face buttons, separate sticks, readable click/keyboard labels, and preserved existing profile selection. PC diagnostics observed left-stick WASD transitions/releases and mouse movement from the new controls; later events included R3 and M-position press/release. No real OS/gameplay claim is made for this preset's diagnostic check.
+
+Device instrumentation verified circle corner rejection and diagonal stick cancellation (both keys released) in addition to the three earlier touch/clipping checks. A saved device render is in `artifacts/evidence/0.2/phone-dualsense.png`. The user confirmed the real QR camera path. Invalid/expired invitation parsing was unit-tested; full camera-denial UX, invitation-paste end-to-end, narrow screens and a full accessibility pass remain untested. Native virtual gamepad, analog triggers and PS hardware features remain unimplemented. Existing Minecraft acceptance below predates this preset.
+
+The detailed coverage figures below are retained baseline measurements, not updated 0.2 coverage. No exhaustive UI coverage is claimed.
+
 ## Executed automated checks
 
 `dotnet run --project tests/Nova.Core.Tests` runs an executable test suite with a failing process exit code on any failed assertion. It tests real loopback TLS/WebSocket sessions, not an in-memory server. The input backend is recorded rather than injecting OS input during these checks.
@@ -27,7 +37,9 @@ Samsung SM-M176B, Android 17, direct shared Wi-Fi; companion on Windows x64. USB
 
 ## Still required for release
 
-Long-duration sessions, multiple phone models/aspect ratios, power loss and process-crash behavior, background/resume cycles, physical simultaneous touch checks in games, battery/CPU/frame/latency benchmarks, installed-game compatibility, accessibility audit, persistent pairing/reconnect UX, signing/distribution, driver feasibility, USB/Bluetooth feasibility, and advanced editor coverage. OS input reaches the active application: focus the game after any approval prompt.
+Minecraft Java Edition 26.3 now has a scoped installed-game check: inventory, jump/landing, horizontal camera look, W/S movement/release and left strafe were observed through actual phone input. The user also confirmed manual gameplay. See [the Minecraft evidence](docs/compatibility/minecraft-26.3.md) for measured before/after values, untested controls and the distinction between the deployed profile and prepared draft.
+
+Long-duration sessions, multiple phone models/aspect ratios, power loss and process-crash behavior, background/resume cycles, physical simultaneous touch checks in games, battery/CPU/frame/latency benchmarks, broader installed-game compatibility, accessibility audit, persistent pairing/reconnect UX, signing/distribution, driver feasibility, USB/Bluetooth feasibility, and advanced editor coverage. OS input reaches the active application: focus the game after any approval prompt.
 
 ## Fresh environment
 
