@@ -2,7 +2,7 @@ package io.nova.controller
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import android.graphics.Paint
 import android.view.MotionEvent
 import android.view.View
@@ -23,7 +23,7 @@ class ControllerSurface(context: Context): View(context) {
     var onSelect: (String)->Unit = {}
     var onMove: (String,Float,Float)->Unit = {_,_,_->}
     var onDragStart: ()->Unit = {}
-    private val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply {typeface=androidx.core.content.res.ResourcesCompat.getFont(context,R.font.poppins_regular)}
+    private val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply {typeface=androidx.core.content.res.ResourcesCompat.getFont(context,R.font.inter_regular)}
     private data class Touch(val control: String?,var x: Float,var y: Float,var vx: Float=0f,var vy: Float=0f,val actions: MutableSet<String> = mutableSetOf())
     private val touches=mutableMapOf<Int,Touch>()
     private var editId: String?=null
@@ -63,38 +63,38 @@ class ControllerSurface(context: Context): View(context) {
         super.onDraw(canvas)
         val checkpoint=canvas.save()
         canvas.clipRect(0,0,width,height)
-        canvas.drawColor(Color.rgb(24,24,24))
+        canvas.drawColor(NovaPalette.Background.toArgb())
         if(editing) {
-            paint.color=Color.rgb(49,49,49);paint.strokeWidth=1f
+            paint.color=NovaPalette.Raised.toArgb();paint.strokeWidth=1f
             for(i in 1..19) canvas.drawLine(width*i/20f,0f,width*i/20f,height.toFloat(),paint)
             for(i in 1..9) canvas.drawLine(0f,height*i/10f,width.toFloat(),height*i/10f,paint)
         }
         val explicitPad=controls.any {it.kind!="button"}
         if(!explicitPad) {
-            paint.color=Color.rgb(31,31,31)
+            paint.color=NovaPalette.Surface.toArgb()
             canvas.drawRoundRect(width*.37f,height*.08f,width*.66f,height*.92f,24f,24f,paint)
-            paint.color=Color.rgb(183,179,169);paint.textSize=height*.045f;paint.textAlign=Paint.Align.CENTER
+            paint.color=NovaPalette.Muted.toArgb();paint.textSize=height*.045f;paint.textAlign=Paint.Align.CENTER
             canvas.drawText("LOOK / TRACKPAD",width*.515f,height*.50f,paint)
         }
         controls.forEach { c ->
             val held=touches.values.firstOrNull {it.control==c.id}
             val cx=(c.x+c.w/2)*width;val cy=(c.y+c.h/2)*height
             val radius=controlRadius(c,width.toFloat(),height.toFloat())
-            paint.color=if(held!=null) Color.rgb(102,88,65) else Color.rgb(39,39,39)
+            paint.color=if(held!=null) NovaPalette.ActionFill.toArgb() else NovaPalette.Raised.toArgb()
             paint.alpha=(255*c.opacity).roundToInt()
             fun outline() {
                 if(c.shape=="circle")canvas.drawCircle(cx,cy,radius,paint)
                 else canvas.drawRoundRect(c.x*width,c.y*height,(c.x+c.w)*width,(c.y+c.h)*height,22f,22f,paint)
             }
             outline();paint.alpha=255
-            paint.color=if(c.id==selected && editing) Color.rgb(214,186,139) else Color.rgb(119,119,119)
+            paint.color=if(c.id==selected && editing) NovaPalette.AccentHover.toArgb() else NovaPalette.Outline.toArgb()
             paint.style=Paint.Style.STROKE;paint.strokeWidth=if(c.id==selected && editing)3f else 2f;outline();paint.style=Paint.Style.FILL
             if(c.kind=="moveStick" || c.kind=="lookStick") {
-                paint.color=Color.rgb(82,75,62)
+                paint.color=NovaPalette.StickCap.toArgb()
                 canvas.drawCircle(cx+(held?.vx ?: 0f)*radius*.42f,cy+(held?.vy ?: 0f)*radius*.42f,radius*.50f,paint)
             }
             if(labels || editing) {
-                paint.color=Color.rgb(243,241,235)
+                paint.color=NovaPalette.Text.toArgb()
                 val visualWidth=if(c.shape=="circle")radius*2 else c.w*width
                 paint.textSize=minOf(height*.065f,c.h*height*.30f,visualWidth/(c.label.length.coerceAtLeast(1)*.65f));paint.textAlign=Paint.Align.CENTER
                 canvas.drawText(c.label,cx,cy-(paint.ascent()+paint.descent())/2,paint)

@@ -30,13 +30,13 @@ import io.nova.controller.data.*
     val browser=remember {runCatching {context.assets.open("browser-2048.nova.json").bufferedReader().use {ProfileJson.decode(it.readText())}}.getOrDefault(defaultProfile())}
     Row(Modifier.fillMaxSize().safeDrawingPadding()) {
         Column(Modifier.width(144.dp).fillMaxHeight().background(NovaPalette.Surface).padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-            Text("NOVA",style=MaterialTheme.typography.headlineSmall,color=NovaPalette.Accent)
+            Text("NOVA",style=MaterialTheme.typography.headlineSmall,color=NovaPalette.AccentHover)
             Text("Your play space",style=MaterialTheme.typography.bodySmall,color=NovaPalette.Muted)
             Spacer(Modifier.height(16.dp))
-            FilledTonalButton(onClick={settings=false},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(8.dp),colors=ButtonDefaults.filledTonalButtonColors(containerColor=if(!settings)NovaPalette.Raised else NovaPalette.Surface)) {Text("Layouts")}
-            TextButton(onClick={settings=true},modifier=Modifier.fillMaxWidth()) {Text("Settings",color=if(settings)NovaPalette.Accent else NovaPalette.Muted)}
+            FilledTonalButton(onClick={settings=false},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(8.dp),colors=ButtonDefaults.filledTonalButtonColors(containerColor=if(!settings)NovaPalette.Selection else NovaPalette.Surface,contentColor=if(!settings)NovaPalette.AccentHover else NovaPalette.Muted)) {Text("Layouts")}
+            TextButton(shape=MaterialTheme.shapes.small,onClick={settings=true},modifier=Modifier.fillMaxWidth()) {Text("Settings",color=if(settings)NovaPalette.AccentHover else NovaPalette.Muted)}
             Spacer(Modifier.weight(1f))
-            Text(if(net.armed)"Live input" else if(net.connected)"Connected · test" else "Not connected",style=MaterialTheme.typography.labelMedium,color=NovaPalette.Accent)
+            Text(if(net.armed)"Live input" else if(net.connected)"Connected · test" else "Not connected",style=MaterialTheme.typography.labelMedium,color=NovaPalette.AccentHover)
             if(net.connected)Text("RTT ${net.rttMs ?: "—"} ms",style=MaterialTheme.typography.bodySmall,color=NovaPalette.Muted)
             Text("Local controller",style=MaterialTheme.typography.bodySmall,color=NovaPalette.Muted)
         }
@@ -46,7 +46,7 @@ import io.nova.controller.data.*
                     Text(if(settings)"Make it yours" else "Choose your layout",style=MaterialTheme.typography.headlineSmall)
                     Text(if(settings)"Preferences for this phone" else "Pick a preset or continue with a saved layout",style=MaterialTheme.typography.bodySmall,color=NovaPalette.Muted)
                 }
-                Button(onClick=onConnect,shape=RoundedCornerShape(8.dp)) {Text(if(net.connected)"Connection" else "Connect PC")}
+                Button(colors=novaButtonColors(),onClick=onConnect,shape=RoundedCornerShape(8.dp)) {Text(if(net.connected)"Connection" else "Connect PC")}
             }
             Spacer(Modifier.height(16.dp))
             if(settings) Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
@@ -57,14 +57,14 @@ import io.nova.controller.data.*
                 Text("Connection",style=MaterialTheme.typography.titleMedium)
                 Text(net.message,style=MaterialTheme.typography.bodyMedium,color=NovaPalette.Muted)
                 Text("Layouts stay on your device. Keyboard and mouse output uses the focused PC game.",style=MaterialTheme.typography.bodySmall,color=NovaPalette.Muted)
-                TextButton(onClick=onImport) {Text("Import a layout")}
+                TextButton(shape=MaterialTheme.shapes.small,onClick=onImport) {Text("Import a layout")}
             } else LazyVerticalGrid(columns=GridCells.Adaptive(224.dp),horizontalArrangement=Arrangement.spacedBy(16.dp),verticalArrangement=Arrangement.spacedBy(16.dp),contentPadding=PaddingValues(bottom=24.dp)) {
                 item(span={GridItemSpan(maxLineSpan)}) {Text("Preset collection",style=MaterialTheme.typography.titleMedium)}
                 item {LayoutCard(dual,"DualSense style","Two sticks · 22 controls",false,{onPreset("dualsense-desktop.nova.json")})}
                 item {LayoutCard(browser,"Browser 2048","Four directions · simple play",false,{onPreset("browser-2048.nova.json")})}
                 item(span={GridItemSpan(maxLineSpan)}) {Row(verticalAlignment=Alignment.CenterVertically) {
                     Text("Your layouts",Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
-                    TextButton(onClick=onImport) {Text("Import")}
+                    TextButton(shape=MaterialTheme.shapes.small,onClick=onImport) {Text("Import")}
                 }}
                 items(profiles,key={it.id}) {p->LayoutCard(p,p.name,"${p.layers.size} context${if(p.layers.size==1)"" else "s"} · ${p.layers.first().controls.size} controls",p.id==selected,{onSelect(p,false)},{onSelect(p,true)})}
             }
@@ -73,14 +73,14 @@ import io.nova.controller.data.*
 }
 
 @Composable private fun LayoutCard(profile: Profile,title: String,description: String,selected: Boolean,onPlay: ()->Unit,onEdit: (()->Unit)?=null) {
-    OutlinedCard(onClick=onPlay,shape=RoundedCornerShape(16.dp),colors=CardDefaults.outlinedCardColors(containerColor=NovaPalette.Surface),border=androidx.compose.foundation.BorderStroke(1.dp,if(selected)NovaPalette.Accent else NovaPalette.Raised)) {
+    OutlinedCard(onClick=onPlay,shape=RoundedCornerShape(16.dp),colors=CardDefaults.outlinedCardColors(containerColor=NovaPalette.Surface),border=androidx.compose.foundation.BorderStroke(1.dp,if(selected)NovaPalette.Accent else NovaPalette.Border)) {
         LayoutThumbnail(profile,Modifier.fillMaxWidth().height(112.dp).padding(12.dp))
         Column(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=12.dp)) {
             Text(title,maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.titleMedium)
             Text(description,style=MaterialTheme.typography.bodySmall,color=NovaPalette.Muted)
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
-                if(onEdit!=null)TextButton(onClick=onEdit) {Text("Edit")}
-                TextButton(onClick=onPlay) {Text("Play  →")}
+                if(onEdit!=null)TextButton(shape=MaterialTheme.shapes.small,onClick=onEdit) {Text("Edit")}
+                TextButton(shape=MaterialTheme.shapes.small,onClick=onPlay) {Text("Play  →")}
             }
         }
     }
@@ -92,7 +92,7 @@ import io.nova.controller.data.*
             val center=Offset((c.x+c.w/2)*size.width,(c.y+c.h/2)*size.height)
             if(c.shape=="circle") {
                 drawCircle(NovaPalette.Raised,r,center);drawCircle(NovaPalette.Border,r,center,style=Stroke(1f))
-                if(c.kind.endsWith("Stick"))drawCircle(NovaPalette.Accent,r*.45f,center)
+                if(c.kind.endsWith("Stick"))drawCircle(NovaPalette.StickCap,r*.45f,center)
             } else {
                 val origin=Offset(c.x*size.width,c.y*size.height);val bounds=Size(c.w*size.width,c.h*size.height)
                 drawRoundRect(NovaPalette.Raised,origin,bounds,CornerRadius(4f));drawRoundRect(NovaPalette.Border,origin,bounds,CornerRadius(4f),style=Stroke(1f))

@@ -51,7 +51,7 @@ class ControllerSurfaceTest {
             val image=Bitmap.createBitmap(1100,800,Bitmap.Config.ARGB_8888);val canvas=Canvas(image)
             canvas.drawColor(Color.MAGENTA);canvas.translate(0f,100f);view.draw(canvas)
             assertEquals(Color.MAGENTA,image.getPixel(10,10));assertEquals(Color.MAGENTA,image.getPixel(10,700))
-            assertEquals(Color.rgb(24,24,24),image.getPixel(10,150));image.recycle()
+            assertEquals(Color.rgb(11,11,12),image.getPixel(10,150));image.recycle()
         }
     }
     @Test fun movementStickReleasesDiagonalOnCancel() {

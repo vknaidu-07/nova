@@ -36,7 +36,7 @@ public sealed class ProfileEditor : UserControl
         Dock = DockStyle.Fill; BackColor = NovaDesign.Background; ForeColor = NovaDesign.Text;
         var top = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true, Padding = new Padding(6) };
         top.Controls.Add(profiles); top.Controls.Add(layers);
-        void Button(string title, Action click) { var b = new Button { Text = title, AutoSize = true }; b.Click += (_, _) => Safe(click); top.Controls.Add(b); }
+        void Button(string title, Action click) { var b = new NovaButton { Text = title, AutoSize = true }; b.Click += (_, _) => Safe(click); top.Controls.Add(b); }
         Button("Save", () => { profile = profile with { Name = name.Text, Executable = executable.Text }; store.Save(profile.Validate()); Reload(profile.Id); status.Text = "Saved locally"; });
         Button("DualSense-style", () => {
             using var stream = typeof(ProfileEditor).Assembly.GetManifestResourceStream("Nova.DualSensePreset")!;
@@ -59,7 +59,7 @@ public sealed class ProfileEditor : UserControl
         Button("Add", () => { var c = new Control(Guid.NewGuid().ToString(), "NEW", "key:32", .4f, .4f); ChangeLayer(Current with { Controls = Current.Controls.Append(c).ToArray() }); selected = c.Id; ShowSelected(); });
         Button("Copy button", () => { var c = Current.Controls.FirstOrDefault(c => c.Id == selected); if (c != null) { var copy = c with { Id = Guid.NewGuid().ToString() }; ChangeLayer(Current with { Controls = Current.Controls.Append(copy).ToArray() }); selected = copy.Id; ShowSelected(); } });
         Button("Delete button", () => { if (Current.Controls.Count > 1) { ChangeLayer(Current with { Controls = Current.Controls.Where(c => c.Id != selected).ToArray() }); selected = null; ShowSelected(); } });
-        var push = new Button { Text = "Send layout to phone", AutoSize = true }; push.Click += async (_, _) => { try { if (SendToPhone == null) throw new InvalidOperationException("Connect a phone first"); await SendToPhone(profile.Validate()); status.Text = "Layout sent to phone"; } catch (Exception e) { status.Text = e.Message; } }; top.Controls.Add(push);
+        var push = new NovaButton { Text = "Send layout to phone", AutoSize = true }; push.Click += async (_, _) => { try { if (SendToPhone == null) throw new InvalidOperationException("Connect a phone first"); await SendToPhone(profile.Validate()); status.Text = "Layout sent to phone"; } catch (Exception e) { status.Text = e.Message; } }; top.Controls.Add(push);
         var inspector = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 250, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(10) };
         void Field(string text, System.Windows.Forms.Control control) { inspector.Controls.Add(new Label { Text = text, AutoSize = true }); inspector.Controls.Add(control); }
         Field("Profile name", name); Field("Game executable path (optional)", executable); Field("Button label", label); Field("Binding: key:87 / mouse:left", action);
@@ -68,7 +68,7 @@ public sealed class ProfileEditor : UserControl
         {
             var n = new NumericUpDown { DecimalPlaces = 3, Minimum = 0, Maximum = 1, Increment = .025m, Width = 180 }; numbers[key] = n; Field(key, n);
         }
-        var apply = new Button { Text = "Apply button properties", AutoSize = true }; apply.Click += (_, _) => Safe(() =>
+        var apply = new NovaButton { Text = "Apply button properties", AutoSize = true }; apply.Click += (_, _) => Safe(() =>
         {
             var c = Current.Controls.FirstOrDefault(c => c.Id == selected); if (c == null) return;
             ChangeControl(c with { Label = label.Text, Action = action.Text, X = (float)numbers["X"].Value, Y = (float)numbers["Y"].Value, W = (float)numbers["W"].Value, H = (float)numbers["H"].Value, Opacity = (float)numbers["Opacity"].Value, Shape = shape.SelectedItem?.ToString() ?? "rounded" });
@@ -128,7 +128,7 @@ public sealed class ProfileEditor : UserControl
         for (var i = 1; i < 10; i++) g.DrawLine(grid, 0, surface.Height * i / 10f, surface.Width, surface.Height * i / 10f);
         foreach (var c in Current.Controls)
         {
-            var rect = ControlBounds(c); using var brush = new SolidBrush(Color.FromArgb((int)(c.Opacity * 255), 39, 39, 39)); if (c.Shape == "circle") g.FillEllipse(brush, CircleBounds(rect)); else g.FillRectangle(brush, rect);
+            var rect = ControlBounds(c); using var brush = new SolidBrush(Color.FromArgb((int)(c.Opacity * 255), NovaDesign.Raised)); if (c.Shape == "circle") g.FillEllipse(brush, CircleBounds(rect)); else g.FillRectangle(brush, rect);
             using var pen = new Pen(c.Id == selected ? NovaDesign.Accent : NovaDesign.Border, c.Id == selected ? 3 : 1); if (c.Shape == "circle") g.DrawEllipse(pen, CircleBounds(rect)); else g.DrawRectangle(pen, rect.X, rect.Y, rect.Width, rect.Height);
             using var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }; using var textBrush = new SolidBrush(NovaDesign.Text); g.DrawString(c.Label, Font, textBrush, rect, format);
         }

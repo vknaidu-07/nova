@@ -1,4 +1,4 @@
-using QRCoder;
+﻿using QRCoder;
 using System.Text.Json;
 using System.Net;
 using System.Net.Sockets;
@@ -16,14 +16,14 @@ public sealed class CompanionForm : Form
     private readonly Label state = new() { Text = "Starting secure receiver…", AutoSize = true };
     private readonly TextBox fingerprint = new() { ReadOnly = true, Width = 680 };
     private readonly TextBox address = new() { ReadOnly = true, Width = 680 };
-    private readonly Label code = new() { Text = "Pairing closed", AutoSize = true, Font = new Font("Consolas", 26, FontStyle.Bold) };
-    private readonly CheckBox armed = new() { Text = "Enable real keyboard / mouse input", AutoSize = true };
+    private readonly Label code = new() { Text = "Pairing closed", AutoSize = true, Font = NovaDesign.HeadingFont(26, true) };
+    private readonly NovaCheckBox armed = new() { Text = "Enable real keyboard / mouse input", AutoSize = true };
     private readonly ListBox log = new() { Width = 680, Height = 160 };
     private readonly System.Windows.Forms.Timer timer = new() { Interval = 250 };
     private TaskCompletionSource<bool>? pending;
     private readonly Label request = new() { Text = "No pending phone", AutoSize = true };
-    private readonly Button approve = new() { Text = "Approve phone", Enabled = false, AutoSize = true };
-    private readonly Button decline = new() { Text = "Decline", Enabled = false, AutoSize = true };
+    private readonly NovaButton approve = new() { Text = "Approve phone", Primary = true, Enabled = false, Width = 184, Height = 48, AccessibleName = "Approve phone connection" };
+    private readonly NovaButton decline = new() { Text = "Decline", Enabled = false, Width = 112, Height = 48 };
     private bool closing;
     private readonly PictureBox pairingQr = new() { Width = 288, Height = 288, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.White, AccessibleName = "Scan this QR in NOVA on your phone" };
     private readonly ComboBox networks = new() { Width = 300, DropDownStyle = ComboBoxStyle.DropDownList };
@@ -31,6 +31,7 @@ public sealed class CompanionForm : Form
     private DateTimeOffset invitationExpires;
     private string invitation = "";
 
+    private readonly SurfacePanel approvalBanner=new(){Dock=DockStyle.Top,Height=152,Visible=false,Padding=new Padding(24,16,24,16)};
     private readonly Panel pageHost=new(){Dock=DockStyle.Fill};
     private readonly Panel navigation=new(){Dock=DockStyle.Left,Width=208};
     private readonly Label pageTitle=NovaDesign.Label("Welcome",24,true);
@@ -52,9 +53,10 @@ public sealed class CompanionForm : Form
         pageTitle.Dock=DockStyle.Left;heading.Controls.Add(pageTitle);
         var stop=NovaDesign.Button("Stop input",Stop);stop.Danger=true;stop.Dock=DockStyle.Right;stop.Width=128;heading.Controls.Add(stop);
         connectionBadge.Dock=DockStyle.Right;connectionBadge.Width=192;connectionBadge.AutoSize=false;connectionBadge.TextAlign=ContentAlignment.MiddleCenter;heading.Controls.Add(connectionBadge);
-        var main=new Panel {Dock=DockStyle.Fill,Padding=new Padding(32,0,32,24)};main.Controls.Add(pageHost);main.Controls.Add(onboardingFooter);main.Controls.Add(heading);
+        var main=new Panel {Dock=DockStyle.Fill,Padding=new Padding(32,0,32,24)};main.Controls.Add(pageHost);main.Controls.Add(onboardingFooter);main.Controls.Add(approvalBanner);main.Controls.Add(heading);
         Controls.Add(main);Controls.Add(navigation);
         BuildNavigation();
+        BuildApprovalBanner();
         var editor=new ProfileEditor {BeforeChange=()=>{host?.Arm(false);armed.Checked=false;},SendToPhone=p=>host?.PushProfileAsync(p)??Task.FromException(new InvalidOperationException("Receiver is unavailable"))};
         var test=new InputTestPanel();ApplyTheme(editor);ApplyTheme(test);
         pages["Layouts"]=editor;pages["Connection"]=BuildConnection();pages["Input test"]=BuildDiagnostics(test);pages["Overview"]=BuildOverview();pages["Welcome"]=BuildWelcome();
@@ -69,15 +71,17 @@ public sealed class CompanionForm : Form
             if(pairingQr.Image!=null){if(host?.Pairing.IsOpen(DateTimeOffset.UtcNow)!=true)ClearInvitation("Invitation closed · refresh to reconnect");else invitationState.Text=$"Ready to scan · {Math.Max(0,(int)(invitationExpires-DateTimeOffset.UtcNow).TotalSeconds)}s remaining";}
             armed.Enabled=host?.Connected==true;if(!engine.Armed)armed.Checked=false;
             if(pending?.Task.IsCompleted==true){pending=null;approve.Enabled=decline.Enabled=false;request.Text="No pending phone";}
+            approvalBanner.Visible=pending!=null && !pending.Task.IsCompleted;
             connectionBadge.Text=engine.Armed?"● Live input":host?.Connected==true?"● Connected · test":"○ Not connected";
-            connectionBadge.ForeColor=host?.Connected==true?NovaDesign.Accent:NovaDesign.Muted;
+            connectionBadge.ForeColor=host?.Connected==true?NovaDesign.AccentHover:NovaDesign.Muted;
             sessionLabel.Text=host?.Connected==true?"Your phone is connected":"Your next session starts here";
             if(!workspace&&onboardingStep==1){next.Enabled=host?.Connected==true;next.Text="Next  →";}
         };
         foreach(var c in new Control[]{armed,approve,decline,request,state,networks,invitationState,address,fingerprint,code,log}){c.Font=NovaDesign.Font();c.ForeColor=NovaDesign.Text;c.BackColor=NovaDesign.Background;}
         approve.BackColor=decline.BackColor=networks.BackColor=NovaDesign.Raised;
+        request.Font=NovaDesign.HeadingFont(20,true);request.BackColor=NovaDesign.Raised;
         NovaDesign.StyleCombo(networks);
-        approve.FlatStyle=decline.FlatStyle=FlatStyle.Flat;approve.FlatAppearance.BorderColor=decline.FlatAppearance.BorderColor=NovaDesign.Border;
+
         ShowOnboarding(0);
         Shown += async (_, _) => await Start();
         FormClosing += async (_, e) =>
@@ -90,12 +94,24 @@ public sealed class CompanionForm : Form
 
     }
     private static void ApplyTheme(Control control)=>NovaDesign.Apply(control);
+    private void BuildApprovalBanner()
+    {
+        var content=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1,BackColor=NovaDesign.Raised};
+        content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));content.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,320));
+        var message=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,BackColor=NovaDesign.Raised};
+        message.Controls.Add(NovaDesign.Label("Phone approval needed",14,true,NovaDesign.AccentHover));
+        request.Margin=new Padding(0,0,0,8);request.MaximumSize=new Size(600,0);message.Controls.Add(request);
+        var help=NovaDesign.Label("Only approve a phone you recognize. Input stays off until you enable it.",12,false,NovaDesign.Muted);message.Controls.Add(help);
+        message.SizeChanged+=(_,_)=>{var width=Math.Max(120,message.ClientSize.Width-8);request.MaximumSize=new Size(width,0);help.MaximumSize=new Size(width,0);};
+        var actions=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=false,FlowDirection=FlowDirection.LeftToRight,BackColor=NovaDesign.Raised,Padding=new Padding(0,24,0,0)};
+        actions.Controls.Add(decline);actions.Controls.Add(approve);content.Controls.Add(message,0,0);content.Controls.Add(actions,1,0);approvalBanner.Controls.Add(content);
+    }
     private void BuildNavigation()
     {
         navigation.BackColor=NovaDesign.Surface;
         var top=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,Padding=new Padding(16,24,16,16)};
         top.Controls.Add(NovaDesign.Label("NOVA",30,true,NovaDesign.Accent));top.Controls.Add(NovaDesign.Label("Your play space",12,false,NovaDesign.Muted));
-        foreach(var title in new[]{"Overview","Connection","Layouts","Input test"}){var key=title;var button=NovaDesign.Button(title,()=>Navigate(key));button.Width=176;button.Height=48;links[key]=button;top.Controls.Add(button);}
+        foreach(var title in new[]{"Overview","Connection","Layouts","Input test"}){var key=title;var button=NovaDesign.Button(title,()=>Navigate(key));button.Width=176;button.Height=48;button.Ghost=true;links[key]=button;top.Controls.Add(button);}
         var safety=new Panel{Dock=DockStyle.Bottom,Height=160,Padding=new Padding(16)};
         armed.AutoSize=false;armed.Dock=DockStyle.Top;armed.Height=64;safety.Controls.Add(armed);
         var hint=NovaDesign.Label("Emergency stop\nCtrl + Alt + F12",12,false,NovaDesign.Muted);hint.Dock=DockStyle.Bottom;safety.Controls.Add(hint);
@@ -105,7 +121,9 @@ public sealed class CompanionForm : Form
     {
         var grid=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1};grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,52));grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,48));
         var copy=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoScroll=true,Padding=new Padding(24,64,32,24)};
-        copy.Controls.Add(NovaDesign.Label("NOVA",16,true,NovaDesign.Accent));copy.Controls.Add(NovaDesign.Label("Your phone.\nYour play space.",48,true));
+        copy.Controls.Add(NovaDesign.Label("NOVA",14,true,NovaDesign.AccentHover));
+        var welcomeText=new WelcomeHeading();copy.Controls.Add(welcomeText);
+        copy.SizeChanged+=(_,_)=>{welcomeText.Width=Math.Max(220,copy.ClientSize.Width-copy.Padding.Horizontal-8);};
         copy.Controls.Add(new Label{Text="Connect your phone, choose a layout and make the controls your own.",Width=400,Height=80,Font=NovaDesign.Font(18),ForeColor=NovaDesign.Muted});
         copy.Controls.Add(NovaDesign.Button("Connect a phone  →",()=>ShowOnboarding(1),true));
         copy.Controls.Add(NovaDesign.Button("Open layout studio",()=>{workspace=true;Navigate("Layouts");}));
@@ -120,11 +138,10 @@ public sealed class CompanionForm : Form
         var caption=NovaDesign.Label("Scan with NOVA on your phone",14,true);caption.Dock=DockStyle.Bottom;caption.Height=64;caption.AutoSize=false;caption.TextAlign=ContentAlignment.MiddleCenter;qr.Controls.Add(caption);
         var instructions=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoScroll=true,Padding=new Padding(16)};
         instructions.Controls.Add(NovaDesign.Label("Connect your phone",30,true));
-        instructions.Controls.Add(new Label{Text="01  Use the same Wi-Fi\n02  Open Connect → Scan PC QR\n03  Approve your phone below",Width=400,Height=96,Font=NovaDesign.Font(16),ForeColor=NovaDesign.Muted});
+        instructions.Controls.Add(new Label{Text="01  Use the same Wi-Fi\n02  Open Connect → Scan PC QR\n03  Approve in the banner above",Width=400,Height=96,Font=NovaDesign.Font(16),ForeColor=NovaDesign.Muted});
         networks.Width=320;instructions.Controls.Add(networks);instructions.Controls.Add(invitationState);
         var actions=new FlowLayoutPanel{AutoSize=true,WrapContents=true,Width=400};actions.Controls.Add(NovaDesign.Button("Refresh QR",RefreshInvitation));actions.Controls.Add(NovaDesign.Button("Copy invitation",()=>{if(host?.Pairing.IsOpen(DateTimeOffset.UtcNow)==true&&invitation.Length>0)Clipboard.SetText(invitation);}));instructions.Controls.Add(actions);
-        request.Margin=new Padding(0,24,0,8);instructions.Controls.Add(request);
-        var decisions=new FlowLayoutPanel{AutoSize=true};decisions.Controls.Add(approve);decisions.Controls.Add(decline);instructions.Controls.Add(decisions);
+        var approvalHint=NovaDesign.Label("When your phone asks to connect, approve it in the request banner above.",14,false,NovaDesign.Muted);approvalHint.MaximumSize=new Size(400,0);approvalHint.Margin=new Padding(0,24,0,8);instructions.Controls.Add(approvalHint);
         var details=new FlowLayoutPanel{AutoSize=true,FlowDirection=FlowDirection.TopDown,Visible=false,Width=400};address.Width=fingerprint.Width=360;details.Controls.Add(address);details.Controls.Add(fingerprint);details.Controls.Add(code);
         var show=new CheckBox{Text="Connection details",AutoSize=true,Margin=new Padding(0,24,0,8)};show.CheckedChanged+=(_,_)=>details.Visible=show.Checked;instructions.Controls.Add(show);instructions.Controls.Add(details);
         state.MaximumSize=new Size(400,0);state.Margin=new Padding(0,16,0,0);instructions.Controls.Add(state);

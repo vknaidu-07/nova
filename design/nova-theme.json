@@ -1,14 +1,14 @@
 {
-  "name": "NOVA Charcoal",
-  "background": "#181818",
-  "surface": "#1F1F1F",
-  "raised": "#272727",
-  "border": "#777777",
-  "accent": "#D6BA8B",
-  "text": "#F3F1EB",
-  "muted": "#B7B3A9",
-  "danger": "#F2AFB5",
-  "font": "Poppins",
+  "name": "NOVA Charcoal Red",
+  "background": "#0B0B0C",
+  "surface": "#141416",
+  "raised": "#1C1C1F",
+  "border": "#2A2A2E",
+  "accent": "#D7263D",
+  "text": "#ECECEE",
+  "muted": "#A0A0A8",
+  "danger": "#E05A67",
+  "font": "Inter",
   "spacing": [
     0,
     2,
@@ -33,5 +33,12 @@
     12,
     16,
     24
-  ]
+  ],
+  "outline": "#70727B",
+  "accentHover": "#E63950",
+  "accentActive": "#B01E31",
+  "actionFill": "#C22238",
+  "actionHover": "#CB263C",
+  "selection": "#301920",
+  "headingFont": "Manrope"
 }
