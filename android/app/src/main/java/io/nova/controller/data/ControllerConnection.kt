@@ -48,7 +48,7 @@ class ControllerConnection(private val scope: CoroutineScope) {
             }
             val ssl=SSLContext.getInstance("TLS").apply { init(null,arrayOf(trust),SecureRandom()) }
             val current=++generation
-            client=OkHttpClient.Builder().sslSocketFactory(ssl.socketFactory,trust)
+            client=OkHttpClient.Builder().socketFactory(LowLatencySocketFactory()).sslSocketFactory(ssl.socketFactory,trust)
                 .hostnameVerifier { hostname, sslSession -> hostname == uri.host && (sslSession.peerCertificates.firstOrNull() as? X509Certificate)?.let(::matches) == true }
                 .connectTimeout(10,TimeUnit.SECONDS).readTimeout(0,TimeUnit.MILLISECONDS).build()
             mutable.value=ConnectionState(message="Connecting securely… approve the phone on your PC")
@@ -107,12 +107,8 @@ class ControllerConnection(private val scope: CoroutineScope) {
     @Synchronized fun send(type: String,control: String="",action: String="",dx: Int=0,dy: Int=0,amount: Int=0) {
         if(session.isEmpty()) return
         if((socket?.queueSize() ?: 0)>65536) {disconnect("Connection overloaded; input stopped");return}
-        val m=JSONObject().put("v",1).put("seq",++seq).put("session",session).put("type",type)
-        if(control.isNotEmpty()) m.put("control",control)
-        if(action.isNotEmpty()) m.put("action",action)
-        if(type=="move") m.put("dx",dx.coerceIn(-2000,2000)).put("dy",dy.coerceIn(-2000,2000))
-        if(type=="scroll") m.put("amount",amount)
-        if(socket?.send(m.toString()) != true) disconnect("Input send failed")
+        val packet=InputPacketEncoder.encode(++seq,session,type,control,action,dx,dy,amount)
+        if(socket?.send(packet) != true) disconnect("Input send failed")
     }
     @Synchronized fun disconnect(message: String="Disconnected") {
         generation++; heartbeat?.cancel(); heartbeat=null; session=""; seq=0

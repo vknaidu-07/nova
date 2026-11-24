@@ -148,11 +148,13 @@ public sealed class ControllerHost : IAsyncDisposable
             status($"Connected: {name}. Diagnostic mode; arm on PC to enable real input.");
             long lastSeq = 0; long lastReport = 0;
             var window = Environment.TickCount64; var received = 0;
+            var inputBuffer = new byte[Protocol.MaxBytes + 1];
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
             while (!stop.IsCancellationRequested)
             {
-                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
                 deadline.CancelAfter(TimeSpan.FromSeconds(5));
-                var message = Protocol.Parse(await Receive(socket, deadline.Token));
+                var length = await ReceiveFrame(socket, inputBuffer, deadline.Token);
+                var message = Protocol.Parse(inputBuffer.AsMemory(0, length));
                 if (message.Session != id || message.Seq <= lastSeq) throw new FormatException("Stale session or sequence");
                 lastSeq = message.Seq;
                 var now = Environment.TickCount64;
@@ -193,14 +195,20 @@ public sealed class ControllerHost : IAsyncDisposable
 
     public static async Task<byte[]> Receive(WebSocket socket, CancellationToken token)
     {
-        var buffer = new byte[Protocol.MaxBytes + 1]; var used = 0;
+        var buffer = new byte[Protocol.MaxBytes + 1];
+        var used = await ReceiveFrame(socket, buffer, token);
+        return buffer[..used];
+    }
+    private static async ValueTask<int> ReceiveFrame(WebSocket socket, byte[] buffer, CancellationToken token)
+    {
+        var used = 0;
         while (true)
         {
             var result = await socket.ReceiveAsync(buffer.AsMemory(used), token);
             if (result.MessageType != WebSocketMessageType.Text) throw new FormatException("Text required");
             used += result.Count;
             if (used > Protocol.MaxBytes) throw new FormatException("Message too large");
-            if (result.EndOfMessage) return buffer[..used];
+            if (result.EndOfMessage) return used;
         }
     }
     private async Task Send(WebSocket socket, object value, CancellationToken token)

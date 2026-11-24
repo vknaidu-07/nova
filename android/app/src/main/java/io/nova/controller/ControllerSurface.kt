@@ -12,6 +12,9 @@ import kotlin.math.roundToInt
 
 /** Native pointer IDs keep simultaneous presses independent from Compose recomposition. */
 class ControllerSurface(context: Context): View(context) {
+    /** Opt-in timing observer; null in normal use. Captures no coordinates or bindings. */
+    internal var sampleObserver: InputSampleObserver?=null
+    internal var unbufferedInput=true
     var controls: List<Control> = emptyList()
         set(value) {if(field != value) {releaseTouches();field=value;invalidate()}}
     var editing=false
@@ -24,7 +27,7 @@ class ControllerSurface(context: Context): View(context) {
     var onMove: (String,Float,Float)->Unit = {_,_,_->}
     var onDragStart: ()->Unit = {}
     private val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply {typeface=androidx.core.content.res.ResourcesCompat.getFont(context,R.font.inter_regular)}
-    private data class Touch(val control: String?,var x: Float,var y: Float,var vx: Float=0f,var vy: Float=0f,val actions: MutableSet<String> = mutableSetOf())
+    private data class Touch(val control: String?,var x: Float,var y: Float,var vx: Float=0f,var vy: Float=0f,val actions: MutableSet<String> = mutableSetOf(),val motion: LookMotion=LookMotion(),var lookAt: Long=System.nanoTime())
     private val touches=mutableMapOf<Int,Touch>()
     private var editId: String?=null
     private var offsetX=0f
@@ -33,13 +36,14 @@ class ControllerSurface(context: Context): View(context) {
     private val ticker=object: Runnable {
         override fun run() {
             if(!tickerRunning)return
+            val now=System.nanoTime()
             touches.values.forEach {t->
                 if(controls.firstOrNull {it.id==t.control}?.kind=="lookStick") {
-                    val dx=(t.vx*18*sensitivity).roundToInt();val dy=(t.vy*18*sensitivity).roundToInt()
+                    val (dx,dy)=t.motion.stick(t.vx,t.vy,sensitivity,now-t.lookAt);t.lookAt=now
                     if(dx!=0 || dy!=0)onInput("move","","",dx,dy)
                 }
             }
-            if(touches.values.any {t->controls.firstOrNull {it.id==t.control}?.kind=="lookStick"}) {invalidate();postDelayed(this,16)} else tickerRunning=false
+            if(touches.values.any {t->controls.firstOrNull {it.id==t.control}?.kind=="lookStick"}) {invalidate();postOnAnimation(this)} else tickerRunning=false
         }
     }
     private fun updateStick(t: Touch,c: Control,pointer: Int,x: Float,y: Float) {
@@ -57,6 +61,13 @@ class ControllerSurface(context: Context): View(context) {
         t.actions.forEach {onInput("release","${t.control}:$pointer:$it","",0,0)}
         val c=controls.firstOrNull {it.id==t.control}
         if(c?.kind=="button")onInput("release","${c.id}:$pointer","",0,0)
+    }
+    private fun moveTrackpad(t: Touch,c: Control?,x: Float,y: Float) {
+        if(c?.kind=="trackpad" || (c==null && controls.none {it.kind!="button"} && t.x/width in .37f.. .66f)) {
+            val (dx,dy)=t.motion.drag(x-t.x,y-t.y,sensitivity)
+            if(dx!=0 || dy!=0)onInput("move","","",dx,dy)
+        }
+        t.x=x;t.y=y
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -104,6 +115,11 @@ class ControllerSurface(context: Context): View(context) {
     }
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if(width==0 || height==0) return true
+        if(event.actionMasked==MotionEvent.ACTION_MOVE)sampleObserver?.let {observer->
+            val received=android.os.SystemClock.uptimeMillis()
+            for(h in 0 until event.historySize)observer.sample(event.getHistoricalEventTime(h),received,true)
+            observer.sample(event.eventTime,received,false)
+        }
         val index=event.actionIndex; val id=event.getPointerId(index)
         val x=event.getX(index);val y=event.getY(index)
         when(event.actionMasked) {
@@ -112,10 +128,11 @@ class ControllerSurface(context: Context): View(context) {
                 if(editing) {
                     if(event.actionMasked==MotionEvent.ACTION_DOWN && c!=null) {onDragStart();editId=c.id;offsetX=x/width-c.x;offsetY=y/height-c.y;onSelect(c.id)}
                 } else {
+                    if(unbufferedInput && (c?.kind=="lookStick" || c?.kind=="trackpad" || (c==null && controls.none {it.kind!="button"} && x/width in .37f.. .66f)))requestUnbufferedDispatch(event)
                     touches[id]=Touch(c?.id,x,y)
                     if(c?.kind=="button") {onInput("press","${c.id}:$id",c.action,0,0);performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)}
                     if(c?.kind in setOf("moveStick","lookStick"))updateStick(touches.getValue(id),c!!,id,x,y)
-                    if(c?.kind=="lookStick" && !tickerRunning) {tickerRunning=true;post(ticker)}
+                    if(c?.kind=="lookStick" && !tickerRunning) {tickerRunning=true;postOnAnimation(ticker)}
                 }
             }
             MotionEvent.ACTION_MOVE -> {
@@ -130,15 +147,18 @@ class ControllerSurface(context: Context): View(context) {
                     val nx=event.getX(i);val ny=event.getY(i)
                     val c=controls.firstOrNull {it.id==t.control}
                     if(c?.kind in setOf("moveStick","lookStick"))updateStick(t,c!!,pointer,nx,ny)
-                    if(c?.kind=="trackpad" || (c==null && controls.none {it.kind!="button"} && t.x/width in .37f.. .66f)) {
-                        val dx=((nx-t.x)*sensitivity).roundToInt();val dy=((ny-t.y)*sensitivity).roundToInt()
-                        if(dx!=0 || dy!=0) onInput("move","","",dx,dy)
-                    }
-                    t.x=nx;t.y=ny
+                    // Absolute samples may reverse direction inside a batch. Retain that path
+                    // instead of reducing the whole batch to its final endpoint.
+                    for(h in 0 until event.historySize)moveTrackpad(t,c,event.getHistoricalX(i,h),event.getHistoricalY(i,h))
+                    moveTrackpad(t,c,nx,ny)
                 }
             }
             MotionEvent.ACTION_UP,MotionEvent.ACTION_POINTER_UP -> {
-                touches.remove(id)?.let {release(id,it)}
+                touches.remove(id)?.let {
+                    if(!editing)moveTrackpad(it,controls.firstOrNull {c->c.id==it.control},x,y)
+                    release(id,it)
+                }
+                if(touches.values.none {t->controls.firstOrNull {it.id==t.control}?.kind=="lookStick"}) {tickerRunning=false;removeCallbacks(ticker)}
                 if(event.actionMasked==MotionEvent.ACTION_UP) {editId=null;performClick()}
             }
             MotionEvent.ACTION_CANCEL -> {releaseTouches();editId=null}
@@ -148,4 +168,8 @@ class ControllerSurface(context: Context): View(context) {
     fun releaseTouches() {touches.forEach {(id,t)->release(id,t)};touches.clear();tickerRunning=false;removeCallbacks(ticker);invalidate()}
     override fun onDetachedFromWindow() {releaseTouches();super.onDetachedFromWindow()}
     override fun performClick(): Boolean {super.performClick();return true}
+}
+
+internal fun interface InputSampleObserver {
+    fun sample(eventUptimeMillis: Long,receivedUptimeMillis: Long,historical: Boolean)
 }

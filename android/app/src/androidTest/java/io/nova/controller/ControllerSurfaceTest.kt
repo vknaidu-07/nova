@@ -14,6 +14,46 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ControllerSurfaceTest {
+    @Test fun historicalTrackpadReversalIsNotLostWhenFinalPositionMatchesStart() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val view=ControllerSurface(InstrumentationRegistry.getInstrumentation().targetContext);view.layout(0,0,1000,500)
+            view.sensitivity=1f;view.controls=listOf(Control("pad","LOOK","mouse:left",0f,0f,1f,1f,kind="trackpad"))
+            val xs=mutableListOf<Int>();view.onInput={type,_,_,x,_->if(type=="move")xs.add(x)}
+            val time=SystemClock.uptimeMillis()
+            val down=MotionEvent.obtain(time,time,MotionEvent.ACTION_DOWN,100f,100f,0);view.onTouchEvent(down);down.recycle()
+            val move=MotionEvent.obtain(time,time+6,MotionEvent.ACTION_MOVE,130f,100f,0)
+            move.addBatch(time+12,100f,100f,1f,1f,0);assertEquals(1,move.historySize)
+            view.onTouchEvent(move);move.recycle();view.releaseTouches()
+            assertEquals(listOf(30,-30),xs)
+        }
+    }
+    @Test fun trackpadKeepsSlowMovementAndFinalLiftSample() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val view=ControllerSurface(InstrumentationRegistry.getInstrumentation().targetContext);view.layout(0,0,1000,500)
+            view.sensitivity=1f
+            view.controls=listOf(Control("pad","LOOK","mouse:left",0f,0f,1f,1f,kind="trackpad"))
+            var dx=0;var dy=0;view.onInput={type,_,_,x,y->if(type=="move"){dx+=x;dy+=y}}
+            val time=SystemClock.uptimeMillis()
+            fun touch(action: Int,x: Float,y: Float) {val e=MotionEvent.obtain(time,SystemClock.uptimeMillis(),action,x,y,0);view.onTouchEvent(e);e.recycle()}
+            touch(MotionEvent.ACTION_DOWN,100f,100f)
+            repeat(20) {i->touch(MotionEvent.ACTION_MOVE,100f+(i+1)*.125f,100f-(i+1)*.125f)}
+            assertEquals(2,dx);assertEquals(-2,dy)
+            touch(MotionEvent.ACTION_UP,104f,96f)
+            assertEquals(4,dx);assertEquals(-4,dy)
+        }
+    }
+    @Test fun cancellationDiscardsTrackpadFractionBeforeNextGesture() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val view=ControllerSurface(InstrumentationRegistry.getInstrumentation().targetContext);view.layout(0,0,1000,500)
+            view.sensitivity=1f;view.controls=listOf(Control("pad","LOOK","mouse:left",0f,0f,1f,1f,kind="trackpad"))
+            val events=mutableListOf<String>();view.onInput={type,_,_,_,_->events.add(type)}
+            val time=SystemClock.uptimeMillis()
+            fun touch(action: Int,x: Float) {val e=MotionEvent.obtain(time,SystemClock.uptimeMillis(),action,x,100f,0);view.onTouchEvent(e);e.recycle()}
+            touch(MotionEvent.ACTION_DOWN,100f);touch(MotionEvent.ACTION_MOVE,100.75f);touch(MotionEvent.ACTION_CANCEL,100.75f)
+            touch(MotionEvent.ACTION_DOWN,100f);touch(MotionEvent.ACTION_MOVE,100.5f);touch(MotionEvent.ACTION_UP,100.5f)
+            assertTrue(events.isEmpty())
+        }
+    }
     @Test fun independentPointersAndCancellationReleaseAll() {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             val view=ControllerSurface(InstrumentationRegistry.getInstrumentation().targetContext)

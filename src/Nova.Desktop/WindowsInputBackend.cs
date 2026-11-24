@@ -25,12 +25,12 @@ public sealed class WindowsInputBackend : IInputBackend
     public void Scroll(int amount) => Emit(new Input { Data = new Union { Mouse = new Mouse { MouseData = unchecked((uint)amount), Flags = 0x800 } } });
     private static void Emit(Input input)
     {
-        if (SendInput(1, [input], Marshal.SizeOf<Input>()) != 1) throw new Win32Exception(Marshal.GetLastWin32Error(), "Windows refused input. Check target privilege and game compatibility.");
+        if (SendInput(1, in input, Marshal.SizeOf<Input>()) != 1) throw new Win32Exception(Marshal.GetLastWin32Error(), "Windows refused input. Check target privilege and game compatibility.");
     }
     [StructLayout(LayoutKind.Sequential)] private struct Input { public uint Type; public Union Data; }
     [StructLayout(LayoutKind.Explicit)] private struct Union { [FieldOffset(0)] public Mouse Mouse; [FieldOffset(0)] public Keyboard Keyboard; }
     [StructLayout(LayoutKind.Sequential)] private struct Mouse { public int Dx, Dy; public uint MouseData, Flags, Time; public UIntPtr Extra; }
     [StructLayout(LayoutKind.Sequential)] private struct Keyboard { public ushort Vk, Scan; public uint Flags, Time; public UIntPtr Extra; }
-    [DllImport("user32.dll", SetLastError = true)] private static extern uint SendInput(uint count, Input[] inputs, int size);
+    [DllImport("user32.dll", SetLastError = true)] private static extern uint SendInput(uint count, in Input input, int size);
     [DllImport("user32.dll")] private static extern uint MapVirtualKey(uint code, uint mapType);
 }

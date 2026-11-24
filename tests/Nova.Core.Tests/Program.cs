@@ -66,6 +66,13 @@ foreach (var json in new[] {
 }) Test($"reject malformed packet {json[..Math.Min(json.Length, 55)]}", () =>
 {
     try { Protocol.Parse(json); throw new Exception("Packet accepted"); } catch (FormatException) { }
+    try { Protocol.Parse(System.Text.Encoding.UTF8.GetBytes(json).AsMemory()); throw new Exception("Memory packet accepted"); } catch (FormatException) { }
+});
+Test("memory decode owns message strings after receive buffer reuse", () =>
+{
+    var bytes=System.Text.Encoding.UTF8.GetBytes("{\"v\":1,\"seq\":1,\"type\":\"press\",\"session\":\"a\",\"control\":\"first\",\"action\":\"key:87\"}");
+    var message=Protocol.Parse(bytes.AsMemory());Array.Fill(bytes,(byte)' ');
+    Equal("first",message.Control);Equal("key:87",message.Action);
 });
 Test("valid movement decodes", () => Equal(-25, Protocol.Parse("{\"v\":1,\"seq\":1,\"type\":\"move\",\"session\":\"a\",\"dx\":-25}").Dx));
 Test("pairing code expires and is single-use", () =>
@@ -192,6 +199,20 @@ await using (var host = new ControllerHost(engine, _ => Task.FromResult(true), _
             Equal(live, reply.RootElement.GetProperty("armed").GetBoolean());
         }
         ws.Abort(); await Until(() => !host.Connected);
+    });
+    await AsyncTest("reused receive buffer preserves fragmented movement and button ordering", async () =>
+    {
+        using var ws=Socket();await ws.ConnectAsync(endpoint,CancellationToken.None);
+        var id=await Pair(ws,host.Pairing.Open(DateTimeOffset.UtcNow));host.Arm(true);var first=backend.Events.Count;
+        await Write(ws,new {v=1,seq=1,type="press",session=id,control="held",action="mouse:left"});
+        var bytes=JsonSerializer.SerializeToUtf8Bytes(new {v=1,seq=2,type="move",session=id,dx=7,dy=-3});
+        await ws.SendAsync(bytes.AsMemory(0,bytes.Length/2),WebSocketMessageType.Text,false,CancellationToken.None);
+        await ws.SendAsync(bytes.AsMemory(bytes.Length/2),WebSocketMessageType.Text,true,CancellationToken.None);
+        await Write(ws,new {v=1,seq=3,type="release",session=id,control="held"});
+        await Write(ws,new {v=1,seq=4,type="heartbeat",session=id});
+        using var timeout=new CancellationTokenSource(3000);await ControllerHost.Receive(ws,timeout.Token);
+        Equal("mouse:left:True,move:7:-3,mouse:left:False",string.Join(',',backend.Events.Skip(first)));
+        Equal(0,engine.HeldCount);ws.Abort();await Until(()=>!host.Connected);
     });
     await AsyncTest("network abort releases held keys", async () =>
     {

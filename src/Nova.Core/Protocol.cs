@@ -11,9 +11,15 @@ public static class Protocol
     public static InputMessage Parse(ReadOnlySpan<byte> data)
     {
         if (data.Length == 0 || data.Length > MaxBytes) throw new FormatException("Message size");
+        return Parse(data.ToArray().AsMemory());
+    }
+    public static InputMessage Parse(byte[] data) => Parse(data.AsMemory());
+    public static InputMessage Parse(ReadOnlyMemory<byte> data)
+    {
+        if (data.Length == 0 || data.Length > MaxBytes) throw new FormatException("Message size");
         try
         {
-            using var doc = JsonDocument.Parse(data.ToArray(), new JsonDocumentOptions { MaxDepth = 8 });
+            using var doc = JsonDocument.Parse(data, new JsonDocumentOptions { MaxDepth = 8 });
             var root = doc.RootElement;
             if (root.ValueKind != JsonValueKind.Object) throw new FormatException("Object required");
             var names = new HashSet<string>();

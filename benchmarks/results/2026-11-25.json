@@ -1,0 +1,1185 @@
+{
+  "date_local": "2026-11-25",
+  "timezone": "Asia/Calcutta",
+  "device_model": "Samsung SM-M176B",
+  "baseline_commit": "6db036d",
+  "notes": [
+    "RTT is not one-way latency.",
+    "Touch age uses Android uptime timestamps with 1 ms resolution.",
+    "Initial invalid UDP probes and initial missing-class serialization run are excluded from successful results; raw logs retained locally.",
+    "Streaming is synthetic movement to a sink, not physical finger-to-game latency."
+  ],
+  "baseline_source_sha256": {
+    "ControllerHost.cs": "0c80714db1b8fd24c9d02998cf41ccad0a00379357e84e93e23cf69aefd370b9",
+    "ControllerSurface.kt": "54f46ed47c133a5f1c984d3f1ef3989a5ef489c1b00c724b366e7225c3640c9d",
+    "ControllerSurface.original.kt": "db38c3658af5275339816a23898839f5e02535e2b1bcb3f9dd1201080886445c",
+    "LookMotion.kt": "82f25aa248da839b53ce7b22670b95449d1c1190c27ed40c1f98693ef09c6b8e",
+    "Protocol.cs": "8bd0bd2d9ab4dc88304ed32a1e91cb86147a1df62f770fd08d199588f4f6bc04",
+    "WindowsInputBackend.cs": "7d11cd8a072ac022a4a2aa83a1279f04774188e98c0c44f8b50b4abc1616467f"
+  },
+  "results": {
+    "android-baseline-wifi": {
+      "kind": "move_plus_heartbeat_barrier_RTT_not_one_way_latency",
+      "rttMs": {
+        "count": 600,
+        "p50": 70.154846,
+        "p95": 146.178615,
+        "p99": 240.248076,
+        "max": 340.787192,
+        "mean": 80.54693174000002,
+        "jitterStdDev": 33.67851393820474
+      },
+      "enqueueUs": {
+        "count": 600,
+        "p50": 2945.077,
+        "p95": 4292.538,
+        "p99": 5957.077,
+        "max": 9383.616,
+        "mean": 2808.610005,
+        "jitterStdDev": 1114.2749467167064
+      },
+      "sampleGapsMs": {
+        "count": 600,
+        "p50": 78.998653,
+        "p95": 154.945269,
+        "p99": 248.525653,
+        "max": 349.846461,
+        "mean": 89.3789356416666,
+        "jitterStdDev": 33.722683109713266
+      },
+      "maxQueuedBytes": 0,
+      "completed": 600,
+      "timeoutCount": 0,
+      "wallSeconds": 57.743631344,
+      "threadCpuMs": 2376.663793
+    },
+    "nagle-A1": {
+      "kind": "move_plus_heartbeat_barrier_RTT_not_one_way_latency",
+      "rttMs": {
+        "count": 200,
+        "p50": 69.637308,
+        "p95": 132.360384,
+        "p99": 159.161807,
+        "max": 187.585269,
+        "mean": 77.26331115000004,
+        "jitterStdDev": 25.866358365834312
+      },
+      "enqueueUs": {
+        "count": 200,
+        "p50": 1494.077,
+        "p95": 3909.654,
+        "p99": 4685.577,
+        "max": 5400.924,
+        "mean": 1812.1096350000007,
+        "jitterStdDev": 1055.9956448105747
+      },
+      "sampleGapsMs": {
+        "count": 200,
+        "p50": 78.002538,
+        "p95": 140.763038,
+        "p99": 168.387461,
+        "max": 195.911615,
+        "mean": 85.69836205499996,
+        "jitterStdDev": 25.959347825790292
+      },
+      "maxQueuedBytes": 0,
+      "completed": 200,
+      "timeoutCount": 0,
+      "wallSeconds": 21.988622754,
+      "threadCpuMs": 602.94135,
+      "label": "nagle-A1",
+      "noDelay": "0",
+      "encoding": "original"
+    },
+    "nagle-A2": {
+      "kind": "move_plus_heartbeat_barrier_RTT_not_one_way_latency",
+      "rttMs": {
+        "count": 200,
+        "p50": 68.840731,
+        "p95": 144.803077,
+        "p99": 172.644423,
+        "max": 236.47023,
+        "mean": 78.805442235,
+        "jitterStdDev": 29.710348517088836
+      },
+      "enqueueUs": {
+        "count": 200,
+        "p50": 2319.385,
+        "p95": 4593.808,
+        "p99": 5785.846,
+        "max": 6703.346,
+        "mean": 2507.530970000001,
+        "jitterStdDev": 997.9342629640936
+      },
+      "sampleGapsMs": {
+        "count": 200,
+        "p50": 77.374346,
+        "p95": 153.176538,
+        "p99": 180.928231,
+        "max": 244.796692,
+        "mean": 87.3541409,
+        "jitterStdDev": 29.721760967393145
+      },
+      "maxQueuedBytes": 0,
+      "completed": 200,
+      "timeoutCount": 0,
+      "wallSeconds": 23.19085756,
+      "threadCpuMs": 745.597439,
+      "label": "nagle-A2",
+      "noDelay": "0",
+      "encoding": "original"
+    },
+    "nodelay-B1": {
+      "kind": "move_plus_heartbeat_barrier_RTT_not_one_way_latency",
+      "rttMs": {
+        "count": 200,
+        "p50": 13.970385,
+        "p95": 99.821308,
+        "p99": 123.7395,
+        "max": 201.928346,
+        "mean": 34.06346991499999,
+        "jitterStdDev": 36.88622754332738
+      },
+      "enqueueUs": {
+        "count": 200,
+        "p50": 1805.846,
+        "p95": 4581.423,
+        "p99": 8499.577,
+        "max": 21219.692,
+        "mean": 2314.4967049999996,
+        "jitterStdDev": 1883.8146456471368
+      },
+      "sampleGapsMs": {
+        "count": 200,
+        "p50": 23.408346,
+        "p95": 108.917346,
+        "p99": 132.170039,
+        "max": 210.244769,
+        "mean": 43.161570545,
+        "jitterStdDev": 37.108670527880506
+      },
+      "maxQueuedBytes": 0,
+      "completed": 200,
+      "timeoutCount": 0,
+      "wallSeconds": 12.30778776,
+      "threadCpuMs": 618.111146,
+      "label": "nodelay-B1",
+      "noDelay": "1",
+      "encoding": "original"
+    },
+    "nodelay-B2": {
+      "kind": "move_plus_heartbeat_barrier_RTT_not_one_way_latency",
+      "rttMs": {
+        "count": 200,
+        "p50": 12.737923,
+        "p95": 20.910884,
+        "p99": 68.065538,
+        "max": 71.427077,
+        "mean": 14.82247196,
+        "jitterStdDev": 9.495304066808636
+      },
+      "enqueueUs": {
+        "count": 200,
+        "p50": 2160.5,
+        "p95": 3485.5,
+        "p99": 4551.654,
+        "max": 6627.615,
+        "mean": 2230.88041,
+        "jitterStdDev": 732.9379932885604
+      },
+      "sampleGapsMs": {
+        "count": 200,
+        "p50": 21.495193,
+        "p95": 30.968731,
+        "p99": 76.589269,
+        "max": 79.735769,
+        "mean": 23.384234214999992,
+        "jitterStdDev": 9.501958658206801
+      },
+      "maxQueuedBytes": 0,
+      "completed": 200,
+      "timeoutCount": 0,
+      "wallSeconds": 7.408842418,
+      "threadCpuMs": 738.663318,
+      "label": "nodelay-B2",
+      "noDelay": "1",
+      "encoding": "original"
+    },
+    "selected-wifi": {
+      "kind": "move_plus_heartbeat_barrier_RTT_not_one_way_latency",
+      "rttMs": {
+        "count": 300,
+        "p50": 10.599807,
+        "p95": 19.858,
+        "p99": 48.164577,
+        "max": 56.136577,
+        "mean": 11.884913460000009,
+        "jitterStdDev": 6.4793715597189125
+      },
+      "enqueueUs": {
+        "count": 300,
+        "p50": 1637.038,
+        "p95": 3540.193,
+        "p99": 5545.423,
+        "max": 10416.077,
+        "mean": 1911.5726999999995,
+        "jitterStdDev": 1002.4891812587356
+      },
+      "sampleGapsMs": {
+        "count": 300,
+        "p50": 18.962577,
+        "p95": 28.120577,
+        "p99": 56.421346,
+        "max": 64.732116,
+        "mean": 20.338816779999995,
+        "jitterStdDev": 6.490923266942155
+      },
+      "maxQueuedBytes": 0,
+      "completed": 300,
+      "timeoutCount": 0,
+      "wallSeconds": 8.404768417,
+      "threadCpuMs": 751.88567,
+      "label": "selected-wifi",
+      "noDelay": "1",
+      "encoding": "direct"
+    },
+    "final-original": {
+      "kind": "move_plus_heartbeat_barrier_RTT_not_one_way_latency",
+      "rttMs": {
+        "count": 200,
+        "p50": 72.026192,
+        "p95": 148.311615,
+        "p99": 178.998962,
+        "max": 322.564654,
+        "mean": 85.08262106000002,
+        "jitterStdDev": 33.52127837189957
+      },
+      "enqueueUs": {
+        "count": 200,
+        "p50": 1800.615,
+        "p95": 3775.885,
+        "p99": 7032.269,
+        "max": 13105.423,
+        "mean": 2069.9393999999998,
+        "jitterStdDev": 1435.020566356054
+      },
+      "sampleGapsMs": {
+        "count": 200,
+        "p50": 80.910115,
+        "p95": 156.671039,
+        "p99": 188.007231,
+        "max": 330.914269,
+        "mean": 94.01774531999999,
+        "jitterStdDev": 33.580846184732756
+      },
+      "maxQueuedBytes": 0,
+      "completed": 200,
+      "timeoutCount": 0,
+      "wallSeconds": 24.331469598,
+      "threadCpuMs": 674.218741,
+      "label": "final-original",
+      "noDelay": "0",
+      "encoding": "original"
+    },
+    "final-selected": {
+      "kind": "move_plus_heartbeat_barrier_RTT_not_one_way_latency",
+      "rttMs": {
+        "count": 200,
+        "p50": 12.172077,
+        "p95": 20.0145,
+        "p99": 59.876308,
+        "max": 65.892616,
+        "mean": 14.018166485000005,
+        "jitterStdDev": 9.198236163155087
+      },
+      "enqueueUs": {
+        "count": 200,
+        "p50": 2127.962,
+        "p95": 3480.346,
+        "p99": 3812,
+        "max": 4263.115,
+        "mean": 2109.5200649999997,
+        "jitterStdDev": 907.2121052701186
+      },
+      "sampleGapsMs": {
+        "count": 200,
+        "p50": 21.169885,
+        "p95": 29.216923,
+        "p99": 68.930346,
+        "max": 74.750808,
+        "mean": 22.644973444999994,
+        "jitterStdDev": 9.287450455032623
+      },
+      "maxQueuedBytes": 0,
+      "completed": 200,
+      "timeoutCount": 0,
+      "wallSeconds": 5.384932342,
+      "threadCpuMs": 664.298179,
+      "label": "final-selected",
+      "noDelay": "1",
+      "encoding": "direct"
+    },
+    "selected-stream-load": {
+      "kind": "90Hz paced streaming to production sink, periodic barrier RTT",
+      "rttMs": {
+        "count": 121,
+        "p50": 13.007539,
+        "p95": 37.370885,
+        "p99": 89.545231,
+        "max": 111.917346,
+        "mean": 19.140799388429752,
+        "jitterStdDev": 15.503431965982832
+      },
+      "enqueueUs": {
+        "count": 10800,
+        "p50": 520.231,
+        "p95": 928,
+        "p99": 1614.423,
+        "max": 11040.461,
+        "mean": 566.5219171296296,
+        "jitterStdDev": 310.8620290405573
+      },
+      "sampleGapsMs": {
+        "count": 10799,
+        "p50": 11.921654,
+        "p95": 12.796846,
+        "p99": 14.348962,
+        "max": 43.295923,
+        "mean": 12.043499578201649,
+        "jitterStdDev": 0.7152841018812548
+      },
+      "sentMoves": 10800,
+      "maxQueuedBytes": 293,
+      "wallSeconds": 130.180098022,
+      "threadCpuMs": 8011.946494,
+      "timeoutCount": 0,
+      "label": "selected-stream-load",
+      "noDelay": "1",
+      "encoding": "direct"
+    },
+    "selected-stream-load-host": {
+      "Moves": 10800,
+      "Presses": 1,
+      "Releases": 1,
+      "elapsedSeconds": 133.8482872,
+      "loadWorkers": 2,
+      "cpuMs": 269234.375,
+      "allocatedBytes": 14379192,
+      "workingSetBytes": 68956160,
+      "held": 0
+    },
+    "desktop-A1": {
+      "kind": "loopback",
+      "utc": "2026-11-24T19:25:47.4394983+00:00",
+      "results": [
+        {
+          "name": "protocol_parse_byte_array",
+          "count": 50000,
+          "latencyUs": {
+            "count": 50000,
+            "p50": 5.8999999999999995,
+            "p95": 8.3,
+            "p99": 12.4,
+            "max": 309.7,
+            "mean": 6.410367999999949,
+            "jitterStdDev": 3.8035087096753353
+          },
+          "allocatedBytesPerOperation": 944.01008,
+          "operationsPerSecond": 143059.22422988358
+        },
+        {
+          "name": "protocol_parse_span",
+          "count": 50000,
+          "latencyUs": {
+            "count": 50000,
+            "p50": 4.4,
+            "p95": 6.4,
+            "p99": 8.200000000000001,
+            "max": 315.40000000000003,
+            "mean": 4.69307400000037,
+            "jitterStdDev": 3.4498460589602726
+          },
+          "allocatedBytesPerOperation": 944.004,
+          "operationsPerSecond": 204883.68957826332
+        },
+        {
+          "name": "json_serialize_message",
+          "count": 50000,
+          "latencyUs": {
+            "count": 50000,
+            "p50": 1,
+            "p95": 1.5,
+            "p99": 2.5,
+            "max": 149.4,
+            "mean": 1.0970479999996754,
+            "jitterStdDev": 1.1602081217161075
+          },
+          "allocatedBytesPerOperation": 152.004,
+          "operationsPerSecond": 809057.5612092498
+        },
+        {
+          "name": "tls_loopback_move_then_barrier_rtt",
+          "latencyMs": {
+            "count": 1000,
+            "p50": 0.3332,
+            "p95": 0.578,
+            "p99": 0.8072,
+            "max": 4.3182,
+            "mean": 0.36696330000000005,
+            "jitterStdDev": 0.17564554814486472
+          },
+          "cpuMs": 3062.5,
+          "allocatedBytes": 18503072,
+          "wallSeconds": 17.2099217,
+          "Moves": 1100
+        }
+      ]
+    },
+    "desktop-A2": {
+      "kind": "loopback",
+      "utc": "2026-11-24T19:26:43.1458423+00:00",
+      "results": [
+        {
+          "name": "protocol_parse_byte_array",
+          "count": 50000,
+          "latencyUs": {
+            "count": 50000,
+            "p50": 5.6,
+            "p95": 8.3,
+            "p99": 11.700000000000001,
+            "max": 419.5,
+            "mean": 6.09488799999972,
+            "jitterStdDev": 4.046872207947274
+          },
+          "allocatedBytesPerOperation": 944.01824,
+          "operationsPerSecond": 153845.3491166354
+        },
+        {
+          "name": "protocol_parse_span",
+          "count": 50000,
+          "latencyUs": {
+            "count": 50000,
+            "p50": 4.4,
+            "p95": 5.8,
+            "p99": 8.8,
+            "max": 152.2,
+            "mean": 4.610304000000361,
+            "jitterStdDev": 2.5854404320315765
+          },
+          "allocatedBytesPerOperation": 944.004,
+          "operationsPerSecond": 209781.26107907284
+        },
+        {
+          "name": "json_serialize_message",
+          "count": 50000,
+          "latencyUs": {
+            "count": 50000,
+            "p50": 0.9,
+            "p95": 1.5,
+            "p99": 2.3,
+            "max": 136.1,
+            "mean": 0.9908840000002906,
+            "jitterStdDev": 0.8982076032543928
+          },
+          "allocatedBytesPerOperation": 152.004,
+          "operationsPerSecond": 864065.2542079978
+        },
+        {
+          "name": "tls_loopback_move_then_barrier_rtt",
+          "latencyMs": {
+            "count": 1000,
+            "p50": 0.322,
+            "p95": 0.6321,
+            "p99": 0.9433,
+            "max": 2.1859,
+            "mean": 0.36285319999999976,
+            "jitterStdDev": 0.16479458695527596
+          },
+          "cpuMs": 3015.625,
+          "allocatedBytes": 18507584,
+          "wallSeconds": 17.2235964,
+          "Moves": 1100
+        }
+      ]
+    },
+    "desktop-B1": {
+      "kind": "loopback",
+      "utc": "2026-11-24T19:26:06.0496577+00:00",
+      "results": [
+        {
+          "name": "sendinput_zero_count_array_marshalling_only",
+          "count": 50000,
+          "latencyUs": {
+            "count": 50000,
+            "p50": 0.5,
+            "p95": 0.7,
+            "p99": 1.3,
+            "max": 147.79999999999998,
+            "mean": 0.5888519999996602,
+            "jitterStdDev": 1.4761582984544752
+          },
+          "allocatedBytesPerOperation": 64.00448,
+          "operationsPerSecond": 948293.3564464034
+        },
+        {
+          "name": "sendinput_zero_count_in_marshalling_only",
+          "count": 50000,
+          "latencyUs": {
+            "count": 50000,
+            "p50": 0.4,
+            "p95": 0.6,
+            "p99": 1,
+            "max": 74.39999999999999,
+            "mean": 0.47509599999984736,
+            "jitterStdDev": 0.8882370127302731
+          },
+          "allocatedBytesPerOperation": 0.004,
+          "operationsPerSecond": 1564607.3304982646
+        },
+        {
+          "name": "protocol_parse_byte_array",
+          "count": 50000,
+          "latencyUs": {
+            "count": 50000,
+            "p50": 5.6,
+            "p95": 7.9,
+            "p99": 12.3,
+            "max": 369.3,
+            "mean": 6.047588000000366,
+            "jitterStdDev": 4.6764446946645455
+          },
+          "allocatedBytesPerOperation": 824.01776,
+          "operationsPerSecond": 159776.15999089915
+        },
+        {
+          "name": "protocol_parse_span",
+          "count": 50000,
+          "latencyUs": {
+            "count": 50000,
+            "p50": 5.2,
+            "p95": 6.6,
+            "p99": 9,
+            "max": 300.59999999999997,
+            "mean": 5.1563019999994335,
+            "jitterStdDev": 3.665401572105832
+          },
+          "allocatedBytesPerOperation": 944.004,
+          "operationsPerSecond": 188693.05903903907
+        },
+        {
+          "name": "json_serialize_message",
+          "count": 50000,
+          "latencyUs": {
+            "count": 50000,
+            "p50": 0.9,
+            "p95": 2.1,
+            "p99": 2.4,
+            "max": 375.59999999999997,
+            "mean": 1.1155400000000868,
+            "jitterStdDev": 1.8954722125106374
+          },
+          "allocatedBytesPerOperation": 152.004,
+          "operationsPerSecond": 804861.362630287
+        },
+        {
+          "name": "tls_loopback_move_then_barrier_rtt",
+          "latencyMs": {
+            "count": 1000,
+            "p50": 0.3405,
+            "p95": 0.6696,
+            "p99": 0.9021,
+            "max": 2.0507,
+            "mean": 0.3763770999999999,
+            "jitterStdDev": 0.15638295784896125
+          },
+          "cpuMs": 1890.625,
+          "allocatedBytes": 7955616,
+          "wallSeconds": 17.2235935,
+          "Moves": 1100
+        }
+      ]
+    },
+    "desktop-B2": {
+      "kind": "loopback",
+      "utc": "2026-11-24T19:26:24.6514701+00:00",
+      "results": [
+        {
+          "name": "sendinput_zero_count_array_marshalling_only",
+          "count": 50000,
+          "latencyUs": {
+            "count": 50000,
+            "p50": 0.5,
+            "p95": 0.8,
+            "p99": 2.1,
+            "max": 257.90000000000003,
+            "mean": 0.6346599999999684,
+            "jitterStdDev": 2.9405095280240148
+          },
+          "allocatedBytesPerOperation": 64.00448,
+          "operationsPerSecond": 1010011.2313248924
+        },
+        {
+          "name": "sendinput_zero_count_in_marshalling_only",
+          "count": 50000,
+          "latencyUs": {
+            "count": 50000,
+            "p50": 0.4,
+            "p95": 0.6,
+            "p99": 0.6,
+            "max": 179.60000000000002,
+            "mean": 0.478483999999728,
+            "jitterStdDev": 1.9644256824181456
+          },
+          "allocatedBytesPerOperation": 0.004,
+          "operationsPerSecond": 1563560.2893211958
+        },
+        {
+          "name": "protocol_parse_byte_array",
+          "count": 50000,
+          "latencyUs": {
+            "count": 50000,
+            "p50": 5.5,
+            "p95": 7.3,
+            "p99": 13.6,
+            "max": 456,
+            "mean": 5.947058000000223,
+            "jitterStdDev": 5.341852800727091
+          },
+          "allocatedBytesPerOperation": 824.01776,
+          "operationsPerSecond": 163088.50486982273
+        },
+        {
+          "name": "protocol_parse_span",
+          "count": 50000,
+          "latencyUs": {
+            "count": 50000,
+            "p50": 4.6,
+            "p95": 5.7,
+            "p99": 8.4,
+            "max": 257.1,
+            "mean": 4.681173999998679,
+            "jitterStdDev": 3.0816330381348447
+          },
+          "allocatedBytesPerOperation": 944.004,
+          "operationsPerSecond": 207307.50668774016
+        },
+        {
+          "name": "json_serialize_message",
+          "count": 50000,
+          "latencyUs": {
+            "count": 50000,
+            "p50": 0.8,
+            "p95": 1.6,
+            "p99": 2.5,
+            "max": 388.1,
+            "mean": 0.9975200000002263,
+            "jitterStdDev": 2.844488117324446
+          },
+          "allocatedBytesPerOperation": 152.004,
+          "operationsPerSecond": 886410.092310747
+        },
+        {
+          "name": "tls_loopback_move_then_barrier_rtt",
+          "latencyMs": {
+            "count": 1000,
+            "p50": 0.336,
+            "p95": 0.642,
+            "p99": 0.8475,
+            "max": 2.6729,
+            "mean": 0.37314810000000065,
+            "jitterStdDev": 0.16230585373420764
+          },
+          "cpuMs": 1921.875,
+          "allocatedBytes": 8015896,
+          "wallSeconds": 17.2402199,
+          "Moves": 1100
+        }
+      ]
+    },
+    "android-touch": {
+      "source": "physical MotionEvents, no synthesized touch",
+      "samples": 391,
+      "deliveredBatches": 197,
+      "historicalSamples": 194,
+      "sampleIntervalsMs": {
+        "count": 389,
+        "p50": 6,
+        "p95": 6,
+        "p99": 38,
+        "max": 94,
+        "mean": 6.313624678663239,
+        "jitterStdDev": 6.230313527909253
+      },
+      "deliveryAgeMs": {
+        "count": 391,
+        "p50": 9,
+        "p95": 11,
+        "p99": 12,
+        "max": 13,
+        "mean": 8.191815856777493,
+        "jitterStdDev": 2.7498494777413773
+      },
+      "timestampResolutionMs": 1
+    },
+    "android-touch-unbuffered": {
+      "unbufferedRequested": true,
+      "source": "physical MotionEvents, no synthesized touch",
+      "samples": 3134,
+      "deliveredBatches": 3109,
+      "historicalSamples": 25,
+      "sampleIntervalsMs": {
+        "count": 3120,
+        "p50": 6,
+        "p95": 10,
+        "p99": 17,
+        "max": 77,
+        "mean": 6.2868589743589745,
+        "jitterStdDev": 3.7145875473299137
+      },
+      "deliveryAgeMs": {
+        "count": 3134,
+        "p50": 2,
+        "p95": 3,
+        "p99": 8,
+        "max": 32,
+        "mean": 2.087428206764518,
+        "jitterStdDev": 1.83040029581818
+      },
+      "timestampResolutionMs": 1
+    },
+    "android-serialization": {
+      "JSONObject_0": {
+        "latencyUs": {
+          "count": 10000,
+          "p50": 15.539,
+          "p95": 21.616,
+          "p99": 35.924,
+          "max": 483.461,
+          "mean": 17.34850640000017,
+          "jitterStdDev": 9.277188852112415
+        },
+        "cpuMs": 235.074455,
+        "wallMs": 243.4955,
+        "allocatedBytesPerOp": 1248.4608
+      },
+      "direct_json_0": {
+        "latencyUs": {
+          "count": 10000,
+          "p50": 8.269,
+          "p95": 11.308,
+          "p99": 17.461,
+          "max": 526.193,
+          "mean": 9.01533289999963,
+          "jitterStdDev": 6.912537625581331
+        },
+        "cpuMs": 124.499851,
+        "wallMs": 127.129384,
+        "allocatedBytesPerOp": 357.1712
+      },
+      "direct_json_1": {
+        "latencyUs": {
+          "count": 10000,
+          "p50": 7.846,
+          "p95": 10.847,
+          "p99": 16,
+          "max": 1390.385,
+          "mean": 8.566597500000098,
+          "jitterStdDev": 14.405489451805993
+        },
+        "cpuMs": 119.190229,
+        "wallMs": 122.080807,
+        "allocatedBytesPerOp": 357.1712
+      },
+      "JSONObject_1": {
+        "latencyUs": {
+          "count": 10000,
+          "p50": 15.692,
+          "p95": 22.077,
+          "p99": 34.731,
+          "max": 234.923,
+          "mean": 17.35260820000017,
+          "jitterStdDev": 6.917926229275132
+        },
+        "cpuMs": 210.061315,
+        "wallMs": 213.274038,
+        "allocatedBytesPerOp": 1248.4608
+      },
+      "JSONObject_2": {
+        "latencyUs": {
+          "count": 10000,
+          "p50": 15.385,
+          "p95": 22.77,
+          "p99": 37.5,
+          "max": 15320.539,
+          "mean": 19.333889300000017,
+          "jitterStdDev": 162.4331335843043
+        },
+        "cpuMs": 197.678727,
+        "wallMs": 223.098115,
+        "allocatedBytesPerOp": 598.4256
+      },
+      "direct_json_2": {
+        "latencyUs": {
+          "count": 10000,
+          "p50": 6.962,
+          "p95": 9.615,
+          "p99": 14.461,
+          "max": 305.423,
+          "mean": 7.62760069999971,
+          "jitterStdDev": 6.985896437541823
+        },
+        "cpuMs": 100.813424,
+        "wallMs": 103.416384,
+        "allocatedBytesPerOp": 357.1712
+      },
+      "direct_json_3": {
+        "latencyUs": {
+          "count": 10000,
+          "p50": 5.384,
+          "p95": 7.808,
+          "p99": 12.115,
+          "max": 10839.923,
+          "mean": 7.015768000000312,
+          "jitterStdDev": 108.44679214699518
+        },
+        "cpuMs": 85.564843,
+        "wallMs": 97.739615,
+        "allocatedBytesPerOp": 367.0016
+      },
+      "JSONObject_3": {
+        "latencyUs": {
+          "count": 10000,
+          "p50": 14.77,
+          "p95": 20.5,
+          "p99": 30.462,
+          "max": 13316.385,
+          "mean": 18.545763800000106,
+          "jitterStdDev": 143.59369099565902
+        },
+        "cpuMs": 172.525836,
+        "wallMs": 196.285538,
+        "allocatedBytesPerOp": 1261.568
+      }
+    },
+    "native-marshalling": {
+      "kind": "micro",
+      "utc": "2026-11-24T19:19:58.7865279+00:00",
+      "results": [
+        {
+          "name": "sendinput_zero_count_array_marshalling_only",
+          "count": 50000,
+          "latencyUs": {
+            "count": 50000,
+            "p50": 0.7,
+            "p95": 1.1,
+            "p99": 4.5,
+            "max": 385.40000000000003,
+            "mean": 0.9291480000001913,
+            "jitterStdDev": 3.9178681950897687
+          },
+          "allocatedBytesPerOperation": 64.00448,
+          "operationsPerSecond": 648151.989048824
+        },
+        {
+          "name": "sendinput_zero_count_in_marshalling_only",
+          "count": 50000,
+          "latencyUs": {
+            "count": 50000,
+            "p50": 0.5,
+            "p95": 0.7,
+            "p99": 0.8,
+            "max": 339.3,
+            "mean": 0.6561239999999942,
+            "jitterStdDev": 3.3538629811940717
+          },
+          "allocatedBytesPerOperation": 0.004,
+          "operationsPerSecond": 1151315.0320295843
+        },
+        {
+          "name": "protocol_parse_byte_array",
+          "count": 50000,
+          "latencyUs": {
+            "count": 50000,
+            "p50": 7.3,
+            "p95": 14.1,
+            "p99": 27.599999999999998,
+            "max": 3999.2000000000003,
+            "mean": 8.751757999999658,
+            "jitterStdDev": 21.74251981968594
+          },
+          "allocatedBytesPerOperation": 824.004,
+          "operationsPerSecond": 110328.39246015766
+        },
+        {
+          "name": "protocol_parse_span",
+          "count": 50000,
+          "latencyUs": {
+            "count": 50000,
+            "p50": 4.8999999999999995,
+            "p95": 7.3,
+            "p99": 12.7,
+            "max": 270.6,
+            "mean": 5.3373120000004945,
+            "jitterStdDev": 4.0876672338457505
+          },
+          "allocatedBytesPerOperation": 944.004,
+          "operationsPerSecond": 179806.63594370615
+        },
+        {
+          "name": "json_serialize_message",
+          "count": 50000,
+          "latencyUs": {
+            "count": 50000,
+            "p50": 1.4,
+            "p95": 2.6,
+            "p99": 3.1,
+            "max": 631.8000000000001,
+            "mean": 1.5887040000002197,
+            "jitterStdDev": 3.360948259105469
+          },
+          "allocatedBytesPerOperation": 152.004,
+          "operationsPerSecond": 568694.2892856859
+        }
+      ]
+    },
+    "transport-probes-final": {
+      "kind": "isolated transport floors; excludes production validation, pairing and input execution",
+      "raw_pinned_tls_binary_rttMs": {
+        "count": 300,
+        "p50": 4.773808,
+        "p95": 97.433307,
+        "p99": 117.253962,
+        "max": 257.541076,
+        "mean": 24.177894450000004,
+        "jitterStdDev": 36.94215019776154
+      },
+      "aes_gcm_udp_rttMs": {
+        "count": 300,
+        "p50": 3.395731,
+        "p95": 52.187961,
+        "p99": 99.0115,
+        "max": 108.233193,
+        "mean": 7.978779390000002,
+        "jitterStdDev": 18.09543125162894
+      },
+      "udpTimeouts": 0,
+      "udpStaleReplies": 0,
+      "staleExamples": []
+    },
+    "pointer-models": {
+      "kind": "synthetic model tradeoffs; adaptive intentionally changes gain; no human preference claim",
+      "results": [
+        {
+          "trace": "micro",
+          "model": "per_event_round",
+          "final_error_units": 37.5,
+          "max_position_error_units": 37.5,
+          "moving_samples_after_stop": 0
+        },
+        {
+          "trace": "micro",
+          "model": "fractional_linear",
+          "final_error_units": 0.5,
+          "max_position_error_units": 0.9375,
+          "moving_samples_after_stop": 0
+        },
+        {
+          "trace": "micro",
+          "model": "adaptive_exploratory",
+          "final_error_units": 0.5,
+          "max_position_error_units": 0.9375,
+          "moving_samples_after_stop": 0
+        },
+        {
+          "trace": "micro",
+          "model": "ema_0.35",
+          "final_error_units": 0.5,
+          "max_position_error_units": 1.3125,
+          "moving_samples_after_stop": 0
+        },
+        {
+          "trace": "micro",
+          "model": "predict_8ms",
+          "final_error_units": 0.5,
+          "max_position_error_units": 0.75,
+          "moving_samples_after_stop": 0
+        },
+        {
+          "trace": "slow",
+          "model": "per_event_round",
+          "final_error_units": 100.00000000000021,
+          "max_position_error_units": 100.00000000000021,
+          "moving_samples_after_stop": 0
+        },
+        {
+          "trace": "slow",
+          "model": "fractional_linear",
+          "final_error_units": 4.766465574234764e-13,
+          "max_position_error_units": 1.2041594578793373,
+          "moving_samples_after_stop": 0
+        },
+        {
+          "trace": "slow",
+          "model": "adaptive_exploratory",
+          "final_error_units": 5.385164807134979,
+          "max_position_error_units": 5.813776741499917,
+          "moving_samples_after_stop": 0
+        },
+        {
+          "trace": "slow",
+          "model": "ema_0.35",
+          "final_error_units": 2.236067977499313,
+          "max_position_error_units": 2.5000000000001172,
+          "moving_samples_after_stop": 0
+        },
+        {
+          "trace": "slow",
+          "model": "predict_8ms",
+          "final_error_units": 4.766465574234764e-13,
+          "max_position_error_units": 0.8062257748299462,
+          "moving_samples_after_stop": 0
+        },
+        {
+          "trace": "fast",
+          "model": "per_event_round",
+          "final_error_units": 100.0,
+          "max_position_error_units": 100.0,
+          "moving_samples_after_stop": 0
+        },
+        {
+          "trace": "fast",
+          "model": "fractional_linear",
+          "final_error_units": 0.0,
+          "max_position_error_units": 0.5,
+          "moving_samples_after_stop": 0
+        },
+        {
+          "trace": "fast",
+          "model": "adaptive_exploratory",
+          "final_error_units": 2563.2011235952596,
+          "max_position_error_units": 2563.2011235952596,
+          "moving_samples_after_stop": 0
+        },
+        {
+          "trace": "fast",
+          "model": "ema_0.35",
+          "final_error_units": 24.698178070456937,
+          "max_position_error_units": 24.698178070456937,
+          "moving_samples_after_stop": 0
+        },
+        {
+          "trace": "fast",
+          "model": "predict_8ms",
+          "final_error_units": 12.649110640673518,
+          "max_position_error_units": 12.816005617976296,
+          "moving_samples_after_stop": 0
+        },
+        {
+          "trace": "reversals",
+          "model": "per_event_round",
+          "final_error_units": 0.0,
+          "max_position_error_units": 0.0,
+          "moving_samples_after_stop": 0
+        },
+        {
+          "trace": "reversals",
+          "model": "fractional_linear",
+          "final_error_units": 0.0,
+          "max_position_error_units": 0.0,
+          "moving_samples_after_stop": 0
+        },
+        {
+          "trace": "reversals",
+          "model": "adaptive_exploratory",
+          "final_error_units": 0.0,
+          "max_position_error_units": 7.0,
+          "moving_samples_after_stop": 0
+        },
+        {
+          "trace": "reversals",
+          "model": "ema_0.35",
+          "final_error_units": 6.0,
+          "max_position_error_units": 6.0,
+          "moving_samples_after_stop": 0
+        },
+        {
+          "trace": "reversals",
+          "model": "predict_8ms",
+          "final_error_units": 3.0,
+          "max_position_error_units": 3.0,
+          "moving_samples_after_stop": 0
+        },
+        {
+          "trace": "circle",
+          "model": "per_event_round",
+          "final_error_units": 2.1851941943259728e-14,
+          "max_position_error_units": 7.6759808792194075,
+          "moving_samples_after_stop": 0
+        },
+        {
+          "trace": "circle",
+          "model": "fractional_linear",
+          "final_error_units": 0.9999999999999838,
+          "max_position_error_units": 1.4142135623731,
+          "moving_samples_after_stop": 0
+        },
+        {
+          "trace": "circle",
+          "model": "adaptive_exploratory",
+          "final_error_units": 1.414213562373094,
+          "max_position_error_units": 19.53871218221784,
+          "moving_samples_after_stop": 0
+        },
+        {
+          "trace": "circle",
+          "model": "ema_0.35",
+          "final_error_units": 4.123105625617648,
+          "max_position_error_units": 4.742676536553689,
+          "moving_samples_after_stop": 0
+        },
+        {
+          "trace": "circle",
+          "model": "predict_8ms",
+          "final_error_units": 1.0000000000000162,
+          "max_position_error_units": 1.8025815424847713,
+          "moving_samples_after_stop": 0
+        },
+        {
+          "trace": "stop",
+          "model": "per_event_round",
+          "final_error_units": 0.0,
+          "max_position_error_units": 0.0,
+          "moving_samples_after_stop": 0
+        },
+        {
+          "trace": "stop",
+          "model": "fractional_linear",
+          "final_error_units": 0.0,
+          "max_position_error_units": 0.0,
+          "moving_samples_after_stop": 0
+        },
+        {
+          "trace": "stop",
+          "model": "adaptive_exploratory",
+          "final_error_units": 75.0,
+          "max_position_error_units": 75.0,
+          "moving_samples_after_stop": 0
+        },
+        {
+          "trace": "stop",
+          "model": "ema_0.35",
+          "final_error_units": 1.0,
+          "max_position_error_units": 6.0,
+          "moving_samples_after_stop": 4
+        },
+        {
+          "trace": "stop",
+          "model": "predict_8ms",
+          "final_error_units": 0.0,
+          "max_position_error_units": 3.0,
+          "moving_samples_after_stop": 1
+        }
+      ]
+    }
+  }
+}
