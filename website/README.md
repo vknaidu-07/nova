@@ -23,7 +23,11 @@ Open the local URL printed by Vite, normally http://127.0.0.1:5173. The download
 
 ## Vercel deployment
 
+Public production site: https://nova-vknaidu-07s-projects.vercel.app/ . The Vercel project is `nova` under `vknaidu-07s-projects`, connected to `vknaidu-07/nova` with `master` as the production branch. Pushing a website change to that branch builds and deploys it automatically. The production domain is public; preview and unique deployment URLs retain Vercel Authentication.
+
 Set the project Root Directory to `website`. `vercel.json` selects Vite, `npm ci`, `npm run build` and `dist`. The build verifies the checked-in download files against their public metadata before compiling the page. No signing keys, native build tools or private environment variables are needed in Vercel. The Git repository remains private; only the built website and intended public downloads are served.
+
+The project uses Node.js 24.x. `.gitattributes` preserves the exact release-download bytes across Windows and Linux, including preset JSON line endings, so a Git checkout cannot invalidate the published checksums.
 
 Stable download URLs revalidate rather than using an immutable cache. APK and Windows installer responses include attachment filenames. Total public files currently fit within the verified Hobby upload limit; future large releases may need separate object storage. Publishing the website does not by itself activate Android's update-feed address or add a Windows updater.
 
@@ -32,7 +36,7 @@ npm run build
 npm run preview
 ```
 
-Upload the **contents of `website/dist`** to a static HTTPS host. Vite copies the public downloads and fonts into this folder. Deploy only the built website; do not upload the NOVA workspace. No hosting account, domain or public deployment was created by this change.
+For another static HTTPS host, upload the **contents of `website/dist`**. Vite copies the public downloads and fonts into this folder. Deploy only the built website; do not upload the NOVA workspace.
 
 ## Before public launch
 
