@@ -6,3 +6,5 @@
 *.yml text eol=lf
 android/gradlew text eol=lf
 *.jar binary
+# Release downloads must retain the exact bytes recorded in their checksums.
+website/public/downloads/** -text whitespace=cr-at-eol
