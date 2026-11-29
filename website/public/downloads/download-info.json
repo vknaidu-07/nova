@@ -1,0 +1,29 @@
+{
+  "name": "NOVA",
+  "version": "0.3.0-beta.2",
+  "versionCode": 4,
+  "package": "io.nova.controller",
+  "minimumAndroid": "8.0",
+  "channel": "beta",
+  "requiresWindowsCompanion": true,
+  "inputOutput": "keyboard and mouse",
+  "includedLayouts": [
+    "Touchpad + Keyboard",
+    "Joystick controller"
+  ],
+  "updateManifestUrl": null,
+  "files": {
+    "NOVA.apk": {
+      "bytes": 8142210,
+      "sha256": "66be57ef54ea787c56688d1621954b6242b2f43717e5fd06fd71aebcdf4c50e6"
+    },
+    "presets/minecraft.nova.json": {
+      "bytes": 5441,
+      "sha256": "0b9541fc67dd5845e99ee0c3fbe2b81b568aac8006cf1034497a43bd0a21d845"
+    },
+    "presets/ps5-style.nova.json": {
+      "bytes": 6710,
+      "sha256": "5a15247ef797a14cabbe53c67c69aad9047813491af9e8de7643881e20410350"
+    }
+  }
+}

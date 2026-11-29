@@ -1,0 +1,69 @@
+# NOVA landing page
+
+Standalone Vite + TypeScript website. It does not change or launch the Android input engine or Windows companion. GSAP controls text, SVG logo and scroll choreography. A lazily imported Three.js scene provides the procedural phone, independently modeled controls and Windows laptop. The playground uses semantic HTML buttons and direct pointer tracking.
+
+## Scroll-world adaptation
+
+The user-supplied scroll-world skill is retained with its license under `../vendor/scroll-world`. The user chose to adapt its continuous-camera storytelling to real-time 3D, rather than its original paid AI-video pipeline. No generated video, Monid/Higgsfield account or external rendering budget is required by this site.
+
+Six chapters share one world and camera: phone → floating controls → touchpad close-up → customization → Windows connection → both devices/downloads. `src/world-path.ts` defines shared-tangent cubic camera/target curves and matched pacing at chapter boundaries. `src/phone.ts` samples the path without per-frame component rendering. Accessible chapter buttons permit direct navigation. Reverse scrolling follows the identical deterministic path.
+
+Desktop uses a full-viewport world with off-axis composition and a text scrim. Mobile uses its own responsive framing and a numeric chapter rail. Short landscape viewports and reduced motion retain the simpler static hero. WebGL failure removes the long journey. The existing controller playground, setup steps and downloads remain separate and usable.
+
+## Local preview
+
+```powershell
+cd website
+npm ci
+npm run sync-downloads
+npm run dev
+```
+
+Open the local URL printed by Vite, normally http://127.0.0.1:5173. The download-sync command reads only the public release folder, checks SHA-256 hashes, and copies the APK, Windows installer, two optional presets and public metadata. It never reads signing keys. The stable public APK and Windows installer are explicitly tracked for Git-based deployment; other release binaries remain ignored. A fresh clone can build from these verified public copies without running the native release toolchains. Run sync-downloads only when updating the public release files from locally built artifacts.
+
+## Vercel deployment
+
+Set the project Root Directory to `website`. `vercel.json` selects Vite, `npm ci`, `npm run build` and `dist`. The build verifies the checked-in download files against their public metadata before compiling the page. No signing keys, native build tools or private environment variables are needed in Vercel. The Git repository remains private; only the built website and intended public downloads are served.
+
+Stable download URLs revalidate rather than using an immutable cache. APK and Windows installer responses include attachment filenames. Total public files currently fit within the verified Hobby upload limit; future large releases may need separate object storage. Publishing the website does not by itself activate Android's update-feed address or add a Windows updater.
+
+```powershell
+npm run build
+npm run preview
+```
+
+Upload the **contents of `website/dist`** to a static HTTPS host. Vite copies the public downloads and fonts into this folder. Deploy only the built website; do not upload the NOVA workspace. No hosting account, domain or public deployment was created by this change.
+
+## Before public launch
+
+- The verified Windows 11 x64 beta installer is available alongside Android. It includes the .NET runtime, installs per user, and is currently unsigned; installation details disclose that status. Build it with `../scripts/build-public-windows.ps1`, then run `npm run sync-downloads` to verify/copy the latest installer and metadata. This sync now requires both Android and Windows release artifacts. See `../docs/PUBLIC_WINDOWS_BETA.md` for packaging and QA details.
+- Select the permanent download host, then activate Android's update feed according to `../docs/ANDROID_ONLINE_UPDATES.md`. This website intentionally does not publish the placeholder latest.template.json as a live feed. The current Android APK has no default online-update address.
+- Supply actual contact/support and legal content appropriate for public distribution. No fictional details or boilerplate claims were inserted.
+- The empty crimson controller-outline logo is implemented as SVG in `public/logo.svg` and inline in the header for stroke animation. It is website branding; installed app icons were not changed.
+- Phone/laptop displays are concept illustrations. The on-page playground sends no input to a PC. The product uses keyboard/mouse output, not native console gamepad emulation.
+
+## Checks
+
+With the dev server running:
+
+```powershell
+npm test
+npm run test:world
+```
+
+The browser harness uses locally installed Chrome on Windows. Override `NOVA_CHROME_PATH` for another Chromium executable and `NOVA_SITE_URL` to test a production preview. Tests cover the 3D load/assembly button, pointer and keyboard controls, preview tabs, size/reset, setup steps, actual Windows installer download/checksum, Android APK checksum, optional presets, mobile layout, reduced motion and WebGL fallback. Axe checks A/AA rules on desktop and mobile. Screenshots/results are written to `../artifacts/evidence/landing-page` and are not committed.
+
+The world-specific harness additionally captures every interior chapter join in both desktop/mobile viewports and checks rapid reverse scrolling with 4× CPU throttling. Its artifacts are in `../artifacts/evidence/scroll-world`. The default world-harness URL is the production preview on port 4173; set `NOVA_SITE_URL` to use the dev server instead. The general site harness defaults to port 5173.
+
+Automated accessibility results do not replace assistive-technology or manual audits. The main suite uses browser emulation. A separate physical Android/Chrome check also confirmed WebGL initialization, touch-stick tracking/recentering and button feedback at a 384px viewport. A short idle requestAnimationFrame sample was recorded as evidence; it is not a full interaction/GPU benchmark. The scene renders on demand, caps pixel ratio (1.25 on narrow screens, 1.6 elsewhere), pauses when hidden/offscreen and disposes GPU resources. Broader device profiling remains to be done; no universal FPS claim is made.
+
+## Animation design
+
+- Initial content, navigation and downloads remain visible without WebGL. A CSS product poster is replaced only after the renderer initializes.
+- The product stage uses native CSS sticky positioning and a bounded GSAP ScrollTrigger timeline; scrolling is not hijacked. Desktop and portrait mobile receive the journey; short landscape viewports and reduced motion use the simpler unpinned hero.
+- Large reveals animate transform/opacity. The small logo animates SVG stroke. Gesture tracking writes the dragged element's transform directly, bypassing component renders and easing during contact.
+- Pointer capture, cancellation, focus loss and window blur reset input. Keyboard arrows provide joystick/touchpad alternatives; a range input provides non-drag customization.
+- OS reduced-motion preference and the visible motion toggle simplify decorative animation. GSAP contexts and media queries are reverted before rebuilding timelines.
+- No analytics, camera/microphone access, accounts or external font service is used by the website.
+
+See `ASSET_LICENSES.md` for asset provenance.

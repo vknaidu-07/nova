@@ -8,7 +8,17 @@ artifacts/
 **/local.properties
 *.user
 *.pfx
+*.p12
 *.jks
 *.keystore
 *.log
 .idea/
+website/node_modules/
+website/dist/
+website/test-results/
+website/public/downloads/*.apk
+website/public/downloads/*.exe
+website/public/downloads/*.zip
+.vercel/
+website/.vercel/
+website/.env*

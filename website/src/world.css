@@ -1,0 +1,40 @@
+/* scroll-world adaptation: one camera, one scene, reversible progress. */
+.world-copy{position:absolute;left:var(--page);top:clamp(58px,9vh,145px);z-index:2;max-width:480px;visibility:hidden;opacity:0}
+.world-copy h2{margin:28px 0;font-size:clamp(48px,5vw,78px)}.world-copy>p:last-of-type{font-size:14px}.world-copy .text-link{margin-top:20px}
+.world-route{display:none}
+.experience.scroll-world{height:520svh;min-height:0}
+.scroll-world .experience-stage{position:sticky;top:0;height:100svh;min-height:0;max-height:none}
+.scroll-world .phone-visual{height:100%;width:100%;top:0;left:0;right:0}
+.scroll-world .experience-stage:after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,#0b0b0e 0%,#0b0b0ef5 25%,#0b0b0e55 47%,transparent 65%)}
+.scroll-world .hero-bottom,.scroll-world .model-caption{z-index:3}
+.scroll-world .model-annotation{display:none}
+.scroll-world .hero-bottom{bottom:85px;height:55px}.scroll-world .compatibility{display:none}
+.scroll-world .model-caption{bottom:150px}
+.scroll-world .world-route{display:flex;position:absolute;z-index:5;bottom:24px;left:50%;transform:translateX(-50%);border:1px solid #554052;border-radius:8px;background:#15111ae8;padding:5px 10px;gap:8px;max-width:calc(100% - 48px)}
+.world-route button{display:flex;align-items:center;gap:9px;min-height:44px;white-space:nowrap;background:none;color:#afa3ba;font-size:9px;padding:10px 15px;border-radius:4px;transition:background-color .2s,color .2s}
+.world-route .route-short{display:none}.world-route button[aria-current=step]{background:#4a2035;color:#fff}
+.world-route-progress{position:absolute;left:10px;bottom:-1px;width:calc(100% - 20px);height:2px;background:#ee5379;transform:scaleX(0);transform-origin:left;border-radius:3px;pointer-events:none}
+.world-unavailable .world-route{display:none!important}
+@media(max-width:1100px) and (min-width:761px){.world-route button{font-size:8px;padding:10px;gap:6px}.world-route{gap:2px!important}.world-copy{max-width:43%}.world-copy h2{font-size:52px}}
+@media(max-width:760px){
+ .experience.scroll-world{height:500svh}
+ .scroll-world .experience-stage{height:100svh!important;min-height:650px}
+ .scroll-world .phone-visual{top:350px;height:calc(100% - 445px);min-height:225px;width:110%;left:-5%;mask-image:linear-gradient(transparent,#000 8%,#000 92%,transparent)}
+ .scroll-world .experience-stage:after{display:none}
+ .scroll-world .hero-copy{top:35px}.scroll-world h1{font-size:clamp(48px,10vw,68px)}
+ .scroll-world .hero-description{font-size:11px;line-height:1.65;margin:14px 0}
+ .scroll-world .hero-copy .eyebrow{margin-bottom:16px}
+ .scroll-world .assembly-copy,.scroll-world .world-copy{display:block;left:24px;right:24px;top:55px;max-width:none}
+ .scroll-world .assembly-copy h2,.scroll-world .world-copy h2{font-size:44px;line-height:1.08;margin:20px 0}
+ .scroll-world .assembly-copy>p:last-child,.scroll-world .world-copy>p:last-of-type{font-size:12px;line-height:1.8}
+ .scroll-world .model-caption{bottom:120px;font-size:6px}.scroll-world .model-caption .micro-button{font-size:8px}
+ .scroll-world .hero-bottom{bottom:72px;height:40px;font-size:6px}
+ .scroll-world .model-annotation{display:none}
+ .scroll-world .world-route{left:24px;right:24px;transform:none;bottom:18px;gap:2px;padding:3px 5px;max-width:none}
+ .world-route button{flex:1;justify-content:center;min-width:0;min-height:44px;padding:8px 0}.world-route .route-name{display:none}.world-route .route-short{display:inline;font-size:8px}
+ .world-copy .text-link{margin-top:12px}
+}
+@media(max-width:370px){.scroll-world .hero-copy{left:18px;right:18px}.scroll-world h1{font-size:45px}.scroll-world .phone-visual{top:365px;height:calc(100% - 465px)}.scroll-world .world-route{left:18px;right:18px}.scroll-world .assembly-copy h2,.scroll-world .world-copy h2{font-size:39px}}
+@media(max-height:600px){.world-route,.world-copy{display:none!important}}
+@media(prefers-reduced-motion:reduce){.experience.scroll-world{height:auto}.scroll-world .experience-stage{position:relative}.world-route,.world-copy{display:none!important}}
+html[data-motion=reduced] .world-route,html[data-motion=reduced] .world-copy{display:none!important}
