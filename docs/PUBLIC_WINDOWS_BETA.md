@@ -1,12 +1,12 @@
-# NOVA Windows Companion — 0.3.0-beta.5
+# NOVA Windows Companion — 0.3.0-beta.6
 
 The Windows app is now available as a **Windows 11 x64** beta download. The self-contained package includes .NET Runtime, Windows Desktop Runtime and ASP.NET Core Runtime 10.0.15, plus SQLite, QR generation dependencies, fonts and notices. Users do not need a separate .NET installation. Windows on ARM and older Windows releases are not supported targets for this beta.
 
 ## Public files
 
 - `artifacts/public/NOVA-Windows-Setup.exe`: stable installer download.
-- `NOVA-Windows-0.3.0-beta.5-x64-Setup.exe`: identical versioned installer.
-- `NOVA-Windows-0.3.0-beta.5-x64-Portable.zip`: portable program folder. Extract the entire folder and run `Nova.Desktop.exe`; keep its runtime DLLs/assets together. Layout data still uses the normal local application-data folder.
+- `NOVA-Windows-0.3.0-beta.6-x64-Setup.exe`: identical versioned installer.
+- `NOVA-Windows-0.3.0-beta.6-x64-Portable.zip`: portable program folder. Extract the entire folder and run `Nova.Desktop.exe`; keep its runtime DLLs/assets together. Layout data still uses the normal local application-data folder.
 - `windows-download-info.json` and `WINDOWS-SHA256SUMS.txt`: release metadata and hashes.
 
 The installer uses the exact controller outline and #ed4965 stroke from the landing page, installs for the current user into `%LOCALAPPDATA%\Programs\NOVA`, registers an uninstall entry, creates a Start-menu shortcut, and offers an optional desktop shortcut. It requests no administrator elevation, starts no background service and adds no automatic startup or firewall rules. Windows may ask about allowing the app on the private Wi-Fi network used for pairing.

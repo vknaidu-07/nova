@@ -301,7 +301,7 @@ await AsyncTest("remembered pairing survives host restart with fresh disarmed se
             if(launch==0){credential=welcome.RootElement.GetProperty("credentialId").GetString()!;token=welcome.RootElement.GetProperty("token").GetString()!;firstSession=id;}
             else Equal(false,firstSession==id);
             h.Arm(true);await Write(socket,new{v=1,seq=1,type="press",session=id,control="hold",action="key:87"});await Until(()=>e.HeldCount==1);
-            socket.Abort();await Until(()=>!h.Connected);Equal(false,e.Armed);Equal(0,e.HeldCount);
+            socket.Abort();await Until(()=>!h.Busy);Equal(false,e.Armed);Equal(0,e.HeldCount);
         }
         if(launch==1)
         {
@@ -310,7 +310,7 @@ await AsyncTest("remembered pairing survives host restart with fresh disarmed se
             {
                 await Write(socket,new{v=1,type="resume",name="Phone",clientId=client,credentialId=credential,token});
                 using var timeout=new CancellationTokenSource(3000);using var denied=JsonDocument.Parse(await ControllerHost.Receive(socket,timeout.Token));
-                Equal("paused",denied.RootElement.GetProperty("reason").GetString());await Until(()=>!h.Connected);
+                Equal("paused",denied.RootElement.GetProperty("reason").GetString());await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure,"",timeout.Token);await Until(()=>!h.Busy);
             }
             h.AllowReconnect();
             using(var socket=await Open())
@@ -318,14 +318,14 @@ await AsyncTest("remembered pairing survives host restart with fresh disarmed se
                 await Write(socket,new{v=1,type="resume",name="Phone",clientId=client,credentialId=credential,token});
                 using var timeout=new CancellationTokenSource(3000);using var welcome=JsonDocument.Parse(await ControllerHost.Receive(socket,timeout.Token));
                 Equal("welcome",welcome.RootElement.GetProperty("type").GetString());Equal(false,e.Armed);
-                h.ForgetPhones();await Until(()=>!h.Connected);Equal(0,h.RememberedPhones);
+                h.ForgetPhones();await Until(()=>!h.Busy);Equal(0,h.RememberedPhones);
             }
             h.AllowReconnect();
             using(var socket=await Open())
             {
                 await Write(socket,new{v=1,type="resume",name="Phone",clientId=client,credentialId=credential,token});
                 using var timeout=new CancellationTokenSource(3000);using var denied=JsonDocument.Parse(await ControllerHost.Receive(socket,timeout.Token));
-                Equal("pair-again",denied.RootElement.GetProperty("reason").GetString());Equal(false,e.Armed);
+                Equal("pair-again",denied.RootElement.GetProperty("reason").GetString());await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure,"",timeout.Token);await Until(()=>!h.Busy);Equal(false,e.Armed);
             }
         }
     }

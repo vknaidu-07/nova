@@ -37,6 +37,7 @@ public sealed class ControllerHost : IAsyncDisposable
     public string Fingerprint { get; }
     public string Address { get; private set; } = "";
     public bool Connected => connected;
+    public bool Busy => Volatile.Read(ref active) != 0;
     public bool ReconnectAllowed => reconnectAllowed;
     public int RememberedPhones => trusted.List().Count;
 
@@ -163,7 +164,11 @@ public sealed class ControllerHost : IAsyncDisposable
                 if (!accepted || !reconnectAllowed)
                 {
                     await Send(socket, new { v = 1, type = "reconnect-denied", reason = accepted ? "paused" : "pair-again" }, helloTimeout.Token);
-                    throw new FormatException("Reconnect denied");
+                    // Flush a real close handshake. Aborting immediately after
+                    // SendAsync can reset TCP before the denial reaches a phone.
+                    helloTimeout.CancelAfter(TimeSpan.FromSeconds(1));
+                    await socket.CloseAsync(WebSocketCloseStatus.PolicyViolation, "Reconnect denied", helloTimeout.Token);
+                    return;
                 }
             }
             else

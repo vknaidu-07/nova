@@ -11,3 +11,9 @@ PC Stop input / Ctrl+Alt+F12 pauses reconnect authorization in memory and releas
 Forget PC removes the phone's saved credential. Forget remembered phones on PC revokes all saved phone credentials and the active session. The next connection needs QR + approval. If the protected PC identity is unreadable/expired, the host fails closed; Connection exposes Reset saved connections, which requires confirmation and changes the identity without deleting layouts. A moved/reinstalled Windows user profile or Android Keystore loss may require pairing again. The certificate currently lasts two years, after which an explicit reset/re-pair is required.
 
 The normal touch encoder, ordered input packets, low-latency socket, relative mouse dispatch, five-second watchdog and emergency release path retain their existing behavior. Storage/crypto/discovery run during connection establishment, outside the established input loop.
+
+## Beta 6 validation (2026-12-01)
+
+49 C# core/storage/TLS/discovery/update checks, 53 Android JVM checks, three Windows DPAPI checks and 22 on-device tests passed. Physical Samsung tests: pair once with remember enabled; restart the companion completely and reconnect automatically; leave and return to the phone app; PC STOP produces the explicit paused reason; Allow reconnect + Reconnect resumes in diagnostic mode. Windows native Connection/Updates screens were checked through accessibility actions, with input off.
+
+CI exposed that immediately aborting after a denial could reset TCP before its message arrived. Beta 6 sends a bounded close handshake; the test acknowledges closure and waits for the exclusive connection slot to be released. Published beta 5 versioned binaries remain retained; beta 6 has new filenames rather than overwriting them.

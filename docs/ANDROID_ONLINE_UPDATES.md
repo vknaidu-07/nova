@@ -1,4 +1,4 @@
-# NOVA online updates — beta 5
+# NOVA online updates — beta 6
 
 The public Android APK now embeds `https://nova-vknaidu-07s-projects.vercel.app/downloads/latest.json`. An older blank saved source falls back to this compiled address. Library visits check at most once per 24 hours; Settings → App updates offers a manual check. Checks run off the UI/input thread. Offline failures do not prevent control.
 

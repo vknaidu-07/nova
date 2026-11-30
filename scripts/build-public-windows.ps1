@@ -1,4 +1,4 @@
-param([string]$Version='0.3.0-beta.5',[int]$ReleaseCode=7)
+param([string]$Version='0.3.0-beta.6',[int]$ReleaseCode=8)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/env.ps1"
 if($Version -notmatch '^\d+\.\d+\.\d+(?:-[A-Za-z0-9.]+)?$'){throw 'Invalid release version'}

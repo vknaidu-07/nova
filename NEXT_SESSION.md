@@ -2,9 +2,9 @@
 
 ## Latest checkpoint — 2026-12-01
 
-Beta 5 adds trusted-PC foreground auto reconnect and online updates. See the current section in BUILD_STATUS.md and docs/RECONNECTION.md / docs/ANDROID_ONLINE_UPDATES.md. Current artifacts: artifacts/windows/publish-win-x64/Nova.Desktop.exe (whole folder), artifacts/public/NOVA-Windows-Setup.exe and NOVA.apk. Release package io.nova.controller code7 / 0.3.0-beta.5. Design refinements are deferred. Never alter established input behavior for design work; no auto-arming on reconnect.
+Beta 5 adds trusted-PC foreground auto reconnect and online updates. See the current section in BUILD_STATUS.md and docs/RECONNECTION.md / docs/ANDROID_ONLINE_UPDATES.md. Current artifacts: artifacts/windows/publish-win-x64/Nova.Desktop.exe (whole folder), artifacts/public/NOVA-Windows-Setup.exe and NOVA.apk. Release package io.nova.controller code8 / 0.3.0-beta.6. Design refinements are deferred. Never alter established input behavior for design work; no auto-arming on reconnect.
 
-Read this checkpoint before historical notes below: the PC certificate now persists, so a normal restart no longer requires QR pairing. QR plus PC approval is still required once to establish remembered trust. USB/phone was absent during beta 5 build; final physical reconnect/Keystore checks require the user to reconnect. Preserve debug app data with adb install -r; public APK signing differs from the development install.
+Read this checkpoint before historical notes below: the PC certificate now persists, so a normal restart no longer requires QR pairing. QR plus PC approval is still required once to establish remembered trust. Samsung is connected over USB. All 22 device tests passed; automatic PC restart/app-return reconnection and STOP/Allow reconnect were verified on the physical phone. Final beta 6 debug code8 is installed and reconnected in diagnostic mode; user layouts are preserved. Preserve debug app data with adb install -r; public APK signing differs from the development install.
 
 ## Historical notes
 

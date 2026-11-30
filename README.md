@@ -2,7 +2,7 @@
 
 Your Phone. Your Controls. Your Game.
 
-NOVA turns an Android phone into a local Windows keyboard/mouse controller. Public beta **0.3.0-beta.5** includes a signed Android APK, a self-contained Windows installer, trusted-PC reconnection and online update checks. The Windows beta is currently unsigned. See [BUILD_STATUS.md](BUILD_STATUS.md) for verification and remaining product work.
+NOVA turns an Android phone into a local Windows keyboard/mouse controller. Public beta **0.3.0-beta.6** includes a signed Android APK, a self-contained Windows installer, trusted-PC reconnection and online update checks. The Windows beta is currently unsigned. See [BUILD_STATUS.md](BUILD_STATUS.md) for verification and remaining product work.
 
 ## Install and connect
 

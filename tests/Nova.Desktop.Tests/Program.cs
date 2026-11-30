@@ -28,7 +28,7 @@ try
     {
         using var updater=new Nova.Core.DesktopUpdates();
         var release=await updater.CheckAsync(6) ?? throw new Exception("Live feed didn't offer beta 5 to an older client");
-        if(release.ReleaseCode!=7)throw new Exception("Unexpected live release code");
+        if(release.ReleaseCode<7)throw new Exception("Unexpected live release code");
         var path=await updater.DownloadAsync(release,directory);
         if(new FileInfo(path).Length!=release.Bytes)throw new Exception("Live installer size mismatch");
         Console.WriteLine($"PASS Live Windows update {release.VersionName}: HTTPS download and SHA-256 verified; installer not executed");

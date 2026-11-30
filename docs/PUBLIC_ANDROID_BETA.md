@@ -1,11 +1,11 @@
-# Public Android APK — 0.3.0-beta.5
+# Public Android APK — 0.3.0-beta.6
 
 This is a signed, non-debuggable Android beta for direct download. It requires Android 8.0+ and the existing Windows NOVA companion on the same Wi-Fi network. It is not a standalone PC receiver and does not introduce native gamepad output.
 
 ## Download contents
 
 - `artifacts/public/NOVA.apk`: stable download filename for the landing page.
-- `artifacts/public/NOVA-0.3.0-beta.5.apk`: versioned copy of the same APK.
+- `artifacts/public/NOVA-0.3.0-beta.6.apk`: versioned copy of the same APK.
 - `artifacts/public/presets/minecraft.nova.json` and `ps5-style.nova.json`: optional separate layout downloads.
 - `artifacts/public/SHA256SUMS.txt`: checksums for the download files.
 
@@ -30,7 +30,7 @@ Example isolated QA build:
 & ./.tools/gradle-8.11.1/bin/gradle.bat -p android -PnovaApplicationId=io.nova.controller.installcheck assembleDebug assembleDebugAndroidTest
 ```
 
-This property is for QA only. The distributable build uses package ID `io.nova.controller`, versionCode 7, and versionName `0.3.0-beta.5`. Windows input operations are unchanged.
+This property is for QA only. The distributable build uses package ID `io.nova.controller`, versionCode 8, and versionName `0.3.0-beta.6`. Windows input operations are unchanged.
 
 Beta 2 added online update checks from the library and Settings. The website provides both public downloads and a live update feed embedded in beta 5. See [ANDROID_ONLINE_UPDATES.md](ANDROID_ONLINE_UPDATES.md) for feed activation and publishing. The APK can be shared and installed manually without USB.
 
