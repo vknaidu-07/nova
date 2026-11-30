@@ -1,4 +1,4 @@
-param([switch]$Clean,[string]$DownloadBaseUrl='',[string]$UpdateManifestUrl='')
+param([switch]$Clean,[string]$DownloadBaseUrl='https://nova-vknaidu-07s-projects.vercel.app/downloads',[string]$UpdateManifestUrl='')
 . "$PSScriptRoot/env.ps1"
 $ErrorActionPreference='Stop'
 if($DownloadBaseUrl) {

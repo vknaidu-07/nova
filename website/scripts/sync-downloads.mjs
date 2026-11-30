@@ -20,3 +20,22 @@ const siteWindows={...windows,files:{[winName]:windows.files[winName]}};delete s
 writeFileSync(resolve(target,'windows-download-info.json'),JSON.stringify(siteWindows,null,2)+'\n');
 writeFileSync(resolve(target,'WINDOWS-SHA256SUMS.txt'),`${windows.files[winName].sha256}  ${winName}\n`);
 console.log(`Synced verified Android ${info.version}, Windows ${windows.version} installer and optional presets. No signing files copied.`);
+
+const releasesPath=resolve(target,'releases.json');
+const releases=existsSync(releasesPath)?JSON.parse(readFileSync(releasesPath,'utf8')):{};
+for(const [feedName,urlField] of [['latest.json','apkUrl'],['windows-latest.json','installerUrl']]) {
+ const feed=JSON.parse(readFileSync(resolve(source,feedName),'utf8'));
+ const url=new URL(feed[urlField]);
+ if(url.origin!=='https://nova-vknaidu-07s-projects.vercel.app'||!url.pathname.startsWith('/downloads/')||url.search||url.hash)throw Error('Unexpected release URL');
+ const name=url.pathname.slice('/downloads/'.length);
+ if(!/^NOVA-(?:[0-9]+\.[0-9]+\.[0-9]+-[A-Za-z0-9.]+\.apk|Windows-[0-9]+\.[0-9]+\.[0-9]+-[A-Za-z0-9.]+-x64-Setup\.exe)$/.test(name))throw Error('Invalid versioned download name');
+ const bytes=readFileSync(resolve(source,name));
+ const hash=createHash('sha256').update(bytes).digest('hex');
+ if(hash!==feed.sha256 || (feed.bytes && feed.bytes!==bytes.length))throw Error('Update feed checksum mismatch');
+ if(releases[name] && releases[name].sha256!==hash)throw Error(`Never replace an already published version: ${name}. Increment the version.`);
+ releases[name]={bytes:bytes.length,sha256:hash};
+ copyFileSync(resolve(source,name),resolve(target,name));
+ copyFileSync(resolve(source,feedName),resolve(target,feedName));
+}
+writeFileSync(releasesPath,JSON.stringify(releases,null,2)+'\n');
+console.log('Synced online update feeds and immutable versioned installers.');

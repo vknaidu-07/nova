@@ -25,6 +25,16 @@ public sealed class CompanionForm : Form
     private readonly NovaButton approve = new() { Text = "Approve phone", Primary = true, Enabled = false, Width = 184, Height = 48, AccessibleName = "Approve phone connection" };
     private readonly NovaButton decline = new() { Text = "Decline", Enabled = false, Width = 112, Height = 48 };
     private bool closing;
+    private readonly Label trustState=NovaDesign.Label("No remembered phones",12,false,NovaDesign.Muted);
+    private readonly NovaButton allowReconnect=new(){Text="Allow reconnect",Width=172,Height=44};
+    private readonly NovaButton resetIdentity=new(){Text="Reset saved connections",Width=240,Height=44,Visible=false};
+    private readonly DesktopUpdates updates=new();
+    private readonly CancellationTokenSource lifetime=new();
+    private readonly Label updateState=NovaDesign.Label("Checking for updates…",14,false,NovaDesign.Muted);
+    private readonly NovaButton updateAction=new(){Text="Check for updates",Width=208,Height=44};
+    private DesktopRelease? availableUpdate;
+    private bool updating;
+    private static readonly int CurrentReleaseCode=int.Parse(typeof(CompanionForm).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute),false).Cast<System.Reflection.AssemblyMetadataAttribute>().Single(a=>a.Key=="NovaReleaseCode").Value!,System.Globalization.CultureInfo.InvariantCulture);
     private readonly PictureBox pairingQr = new() { Width = 288, Height = 288, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.White, AccessibleName = "Scan this QR in NOVA on your phone" };
     private readonly ComboBox networks = new() { Width = 300, DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly Label invitationState = new() { AutoSize = true, Text = "Preparing QR..." };
@@ -67,7 +77,7 @@ public sealed class CompanionForm : Form
         BuildApprovalBanner();
         var editor=new ProfileEditor {BeforeChange=()=>{host?.Arm(false);armed.Checked=false;},SendToPhone=p=>host?.PushProfileAsync(p)??Task.FromException(new InvalidOperationException("Receiver is unavailable"))};
         ApplyTheme(editor);ApplyTheme(test);test.StyleLog();
-        pages["Layouts"]=editor;pages["Connection"]=BuildConnection();pages["Input test"]=test;pages["Overview"]=BuildOverview();pages["Welcome"]=BuildWelcome();
+        pages["Layouts"]=editor;pages["Connection"]=BuildConnection();pages["Input test"]=test;pages["Overview"]=BuildOverview();pages["Welcome"]=BuildWelcome();pages["Updates"]=BuildUpdates();
         var back=NovaDesign.Button("← Back",()=>ShowOnboarding(Math.Max(0,onboardingStep-1)));back.Dock=DockStyle.Left;
         next.Dock=DockStyle.Right;next.Click+=(_,_)=>{if(onboardingStep==0)ShowOnboarding(1);else if(host?.Connected==true){workspace=true;Navigate("Overview");}};
         stepLabel.Font=NovaDesign.Font(15,true);stepLabel.Dock=DockStyle.Fill;stepLabel.TextAlign=ContentAlignment.MiddleCenter;stepLabel.AutoSize=false;
@@ -77,6 +87,8 @@ public sealed class CompanionForm : Form
         networks.SelectedIndexChanged+=(_,_)=>{if(host!=null)RefreshInvitation();};
         timer.Tick+=(_,_)=>{
             if(pairingQr.Image!=null){if(host?.Pairing.IsOpen(DateTimeOffset.UtcNow)!=true)ClearInvitation("Invitation closed · refresh to reconnect");else invitationState.Text=$"Ready to scan · {Math.Max(0,(int)(invitationExpires-DateTimeOffset.UtcNow).TotalSeconds)}s remaining";}
+            trustState.Text=$"{host?.RememberedPhones ?? 0} remembered phone(s) · reconnect {(host?.ReconnectAllowed==true ? "allowed" : "paused")}";
+            allowReconnect.Enabled=host!=null && !host.ReconnectAllowed;
             armed.Enabled=host?.Connected==true;if(!engine.Armed)armed.Checked=false;
             if(pending?.Task.IsCompleted==true){pending=null;approve.Enabled=decline.Enabled=false;request.Text="No pending phone";}
             approvalBanner.Visible=pending!=null && !pending.Task.IsCompleted;
@@ -110,9 +122,9 @@ public sealed class CompanionForm : Form
         FormClosing += async (_, e) =>
         {
             if (closing) return;
-            e.Cancel = true; closing = true; timer.Stop(); pending?.TrySetResult(false);
+            e.Cancel = true; closing = true; timer.Stop(); lifetime.Cancel(); pending?.TrySetResult(false);
             try { if (host != null) await host.DisposeAsync(); } catch (Exception error) { MessageBox.Show(error.Message, "NOVA shutdown"); }
-            UnregisterHotKey(Handle, 1); BeginInvoke(Close);
+            updates.Dispose(); UnregisterHotKey(Handle, 1); BeginInvoke(Close);
         };
 
     }
@@ -155,6 +167,7 @@ public sealed class CompanionForm : Form
             ["Input test"] = (g, pen) =>
                 g.DrawLines(pen, [new Point(0, 8), new Point(4, 8), new Point(7, 2), new Point(10, 14), new Point(13, 8), new Point(16, 8)])
         };
+        icons["Updates"]=(g,pen)=>{g.DrawArc(pen,1,1,14,14,30,290);g.DrawLine(pen,15,1,15,6);};
         foreach (var (title, icon) in icons)
         {
             var button = NovaDesign.Button(title, () => Navigate(title));
@@ -209,7 +222,22 @@ public sealed class CompanionForm : Form
                 Clipboard.SetText(invitation);
                 copyStatus.Text = "Invitation copied";
             }}));instructions.Controls.Add(actions);instructions.Controls.Add(copyStatus);
-        var approvalHint=NovaDesign.Label("When your phone asks to connect, approve it in the request banner above.",14,false,NovaDesign.Muted);approvalHint.MaximumSize=new Size(400,0);approvalHint.Margin=new Padding(0,24,0,8);instructions.Controls.Add(approvalHint);
+        instructions.Controls.Add(trustState);
+        allowReconnect.Click+=(_,_)=>{host?.AllowReconnect();Report("Remembered phones may reconnect. Input stays off.");};
+        instructions.Controls.Add(allowReconnect);
+        resetIdentity.Click+=async (_,_)=>{
+            if(MessageBox.Show(this,"Reset NOVA's saved PC identity and remembered phones? Scan a new QR afterwards. Your layouts stay saved.","Reset connections",MessageBoxButtons.OKCancel,MessageBoxIcon.Question)!=DialogResult.OK)return;
+            resetIdentity.Enabled=false;
+            try {if(host!=null)await host.DisposeAsync();host=null;new ConnectionVault().Reset();networks.Items.Clear();await Start();}
+            catch(Exception) {Report("Couldn't reset saved connections. Close and reopen NOVA, then try again.");}
+            finally {resetIdentity.Enabled=true;}
+        };
+        instructions.Controls.Add(resetIdentity);
+        instructions.Controls.Add(NovaDesign.Button("Forget remembered phones",()=>{
+            if(MessageBox.Show(this,"Disconnect and forget all remembered phones? Your layouts will stay saved.","Forget phones",MessageBoxButtons.OKCancel,MessageBoxIcon.Question)==DialogResult.OK)
+                try {host?.ForgetPhones();armed.Checked=false;} catch(Exception e){Report("Could not forget phones: "+e.Message);}
+        }));
+        var approvalHint=NovaDesign.Label("Approve a new phone in the banner above. Remembered phones reconnect automatically with real input off.",14,false,NovaDesign.Muted);approvalHint.MaximumSize=new Size(400,0);approvalHint.Margin=new Padding(0,24,0,8);instructions.Controls.Add(approvalHint);
         var details=new FlowLayoutPanel{AutoSize=true,FlowDirection=FlowDirection.TopDown,Visible=false,WrapContents=false};address.Width=fingerprint.Width=360;details.Controls.Add(address);details.Controls.Add(fingerprint);details.Controls.Add(code);
         connectionDetail.Font = new Font(FontFamily.GenericMonospace, 12, GraphicsUnit.Pixel);
         connectionDetail.BackColor = NovaDesign.Surface;
@@ -245,7 +273,47 @@ public sealed class CompanionForm : Form
         Control Feature(string title,string description,string action,string destination){var p=new SurfacePanel{Dock=DockStyle.Fill,Margin=new Padding(0,0,16,0)};var flow=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false};flow.Controls.Add(NovaDesign.Label(title,24,true));flow.Controls.Add(new Label{Text=description,Dock=DockStyle.None,Width=240,Height=78,ForeColor=NovaDesign.Muted});flow.Controls.Add(NovaDesign.Button(action,()=>Navigate(destination),true));p.Controls.Add(flow);return p;}
         cards.Controls.Add(Feature("Layout studio","Build, import and customize layouts. Send a saved layout directly to your connected phone.","Open layouts  →","Layouts"),0,0);
         cards.Controls.Add(Feature("Input test","Check presses and releases before starting a game. Diagnostic mode keeps real input off.","Open test pad  →","Input test"),1,0);column.Controls.Add(cards,0,1);
-        column.Controls.Add(NovaDesign.Label("Local by design  ·  Keyboard and mouse controller  ·  Preview 0.2",12,false,NovaDesign.Muted),0,2);return column;
+        column.Controls.Add(NovaDesign.Label("Local by design  ·  Keyboard and mouse controller  ·  Beta 0.3",12,false,NovaDesign.Muted),0,2);return column;
+    }
+    private Control BuildUpdates()
+    {
+        var flow=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoScroll=true,Padding=new Padding(20)};
+        flow.Controls.Add(NovaDesign.Label("Keep NOVA up to date",30,true));
+        var version=System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(CompanionForm).Assembly)?.InformationalVersion.Split('+')[0] ?? "NOVA";
+        flow.Controls.Add(NovaDesign.Label($"Windows companion · {version}",16,true));
+        var help=NovaDesign.Label("Updates download over the internet. Choose Install when you are ready. NOVA releases all input before the installer opens.",14,false,NovaDesign.Muted);help.MaximumSize=new Size(640,0);flow.Controls.Add(help);
+        updateState.MaximumSize=new Size(640,0);flow.Controls.Add(updateState);
+        updateAction.Click+=async (_,_)=>{if(availableUpdate==null)await CheckForUpdates();else await InstallUpdate();};flow.Controls.Add(updateAction);
+        flow.Controls.Add(NovaDesign.Label("On Android, open NOVA Settings → App updates. No USB cable needed.",14,false,NovaDesign.Muted));
+        return flow;
+    }
+    private async Task CheckForUpdates()
+    {
+        if(updating || closing)return;
+        updating=true;updateAction.Enabled=false;updateState.Text="Checking for updates…";
+        try {
+            availableUpdate=await updates.CheckAsync(CurrentReleaseCode,lifetime.Token);
+            updateState.Text=availableUpdate==null ? "You have the latest version." : $"{availableUpdate.VersionName} is available.\n{availableUpdate.Notes}";
+            updateAction.Text=availableUpdate==null ? "Check for updates" : "Download and install";
+            links["Updates"].Text=availableUpdate==null ? "Updates" : "Updates  •";
+        }catch(OperationCanceledException) {if(!closing)updateState.Text="Check timed out. Try again.";}
+        catch(Exception) {updateState.Text="Couldn't check for updates. Check your internet connection and try again.";}
+        finally {updating=false;if(!closing)updateAction.Enabled=true;}
+    }
+    private async Task InstallUpdate()
+    {
+        var release=availableUpdate;if(release==null || updating || closing)return;
+        if(MessageBox.Show(this,$"Download and install NOVA {release.VersionName}?\n\nNOVA will disconnect your phone and close before installation. The beta Windows installer is currently unsigned; Windows may ask you to confirm it.","Update NOVA",MessageBoxButtons.OKCancel,MessageBoxIcon.Question)!=DialogResult.OK)return;
+        updating=true;updateAction.Enabled=false;updateState.Text="Downloading and verifying the installer…";
+        try {
+            var directory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NOVA","updates");
+            var installer=await updates.DownloadAsync(release,directory,lifetime.Token);
+            Stop();
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(installer){UseShellExecute=true});
+            Close();
+        }catch(OperationCanceledException) {if(!closing)updateState.Text="Update cancelled.";}
+        catch(Exception) {updateState.Text="Update wasn't installed. Verification or download failed. You can try again.";}
+        finally {updating=false;if(!closing)updateAction.Enabled=true;}
     }
     private void ShowOnboarding(int step){workspace=false;onboardingStep=step;stopInput.Visible=connectionBadge.Visible=step!=0||engine.Armed;navigation.Visible=false;onboardingFooter.Visible=true;pageTitle.Text=step==0?"Welcome to NOVA":"Connect your PC";stepLabel.Text=step==0?"[01 Welcome]     02 Connect     03 Play":"01 Welcome     [02 Connect]     03 Play";next.Enabled=step==0||host?.Connected==true;ShowContent(step==0?"Welcome":"Connection");}
     private void Navigate(string key){workspace=true;stopInput.Visible=connectionBadge.Visible=true;navigation.Visible=true;onboardingFooter.Visible=false;pageTitle.Text=key;foreach(var (name,button) in links){button.Selected=name==key;button.Invalidate();}ShowContent(key);}
@@ -254,7 +322,8 @@ public sealed class CompanionForm : Form
     {
         try
         {
-            host = new ControllerHost(engine, ApprovePhone, Report);
+            var vault=new ConnectionVault();
+            host = new ControllerHost(engine, ApprovePhone, Report,vault.LoadIdentity(),vault.LoadDevices());
             await host.StartAsync();
             fingerprint.Text = host.Fingerprint;
             var ips = Dns.GetHostAddresses(Dns.GetHostName()).Where(x => x.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(x));
@@ -264,8 +333,11 @@ public sealed class CompanionForm : Form
             else invitationState.Text = "No network address. Connect to Wi-Fi first.";
             if (!RegisterHotKey(Handle, 1, 0x0001 | 0x0002 | 0x4000, 0x7B)) Report("Global stop shortcut unavailable; use Stop input.");
             timer.Start();
+            resetIdentity.Visible=false;
+            if(host.RememberedPhones>0)Navigate("Overview");
+            _=CheckForUpdates();
         }
-        catch (Exception e) { Report($"Could not start receiver: {e.Message}"); }
+        catch (Exception e) { resetIdentity.Visible=true;Report($"Could not start receiver: {e.Message}"); }
     }
     private void ClearInvitation(string text)
     {
@@ -299,7 +371,7 @@ public sealed class CompanionForm : Form
     private void Stop()
     {
         pending?.TrySetResult(false);
-        ClearInvitation("Stopped - refresh QR to reconnect");
+        ClearInvitation("Stopped · choose Allow reconnect or refresh QR");
         try { host?.EmergencyStop(); } catch (Exception e) { Report($"Release error: {e.Message}"); }
         armed.Checked = false;
     }
@@ -312,7 +384,7 @@ public sealed class CompanionForm : Form
         connectionDetail.Text = message;
         state.Text = message switch
         {
-            var text when text.StartsWith("Session ended:", StringComparison.Ordinal) => "The phone session ended. Refresh the QR code to reconnect.",
+            var text when text.StartsWith("Session ended:", StringComparison.Ordinal) => "The phone session ended. Remembered phones reconnect automatically with input off.",
             var text when text.StartsWith("Could not start receiver:", StringComparison.Ordinal) => "The receiver could not start. Check Connection details and restart NOVA.",
             var text when text.StartsWith("Release error:", StringComparison.Ordinal) => "NOVA could not release input. Check Connection details.",
             _ => message

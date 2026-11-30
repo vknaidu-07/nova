@@ -1,7 +1,7 @@
 {
   "name": "NOVA",
-  "version": "0.3.0-beta.4",
-  "versionCode": 6,
+  "version": "0.3.0-beta.5",
+  "versionCode": 7,
   "package": "io.nova.controller",
   "minimumAndroid": "8.0",
   "channel": "beta",
@@ -11,11 +11,11 @@
     "Touchpad + Keyboard",
     "Joystick controller"
   ],
-  "updateManifestUrl": null,
+  "updateManifestUrl": "https://nova-vknaidu-07s-projects.vercel.app/downloads/latest.json",
   "files": {
     "NOVA.apk": {
       "bytes": 8193462,
-      "sha256": "ea20e507da161f0f69ee9c9a3c52214c55e6ba6b9491817ccba2ad3107952b5e"
+      "sha256": "64413dbd1584e20ad2a5225ca1807747aaee7f876a86c6c57e18b4bfa8724f05"
     },
     "presets/minecraft.nova.json": {
       "bytes": 5441,

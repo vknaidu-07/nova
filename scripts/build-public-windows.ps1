@@ -1,15 +1,16 @@
-param([string]$Version='0.3.0-beta.4')
+param([string]$Version='0.3.0-beta.5',[int]$ReleaseCode=7)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/env.ps1"
 if($Version -notmatch '^\d+\.\d+\.\d+(?:-[A-Za-z0-9.]+)?$'){throw 'Invalid release version'}
+if($ReleaseCode -lt 1 -or $ReleaseCode -gt 65534){throw 'ReleaseCode must be between 1 and 65534'}
 $novaPublish=Join-Path $repo 'artifacts/windows/publish-win-x64'
 $novaPublic=Join-Path $repo 'artifacts/public'
 $novaCompiler=Join-Path $repo '.tools/innosetup-7/ISCC.exe'
 if(!(Test-Path -LiteralPath $novaCompiler)){& "$PSScriptRoot/setup-windows-packaging.ps1" | Out-Host}
-$novaNumericVersion=($Version -split '-')[0]+'.0'
+$novaNumericVersion=($Version -split '-')[0]+'.'+$ReleaseCode
 Push-Location $repo
 try {
-    dotnet publish src/Nova.Desktop/Nova.Desktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -p:PublishTrimmed=false "-p:Version=$Version" "-p:AssemblyVersion=$novaNumericVersion" "-p:FileVersion=$novaNumericVersion" -p:DebugType=None -p:DebugSymbols=false -o $novaPublish --configfile NuGet.Config
+    dotnet publish src/Nova.Desktop/Nova.Desktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -p:PublishTrimmed=false "-p:Version=$Version" "-p:AssemblyVersion=$novaNumericVersion" "-p:FileVersion=$novaNumericVersion" "-p:NovaReleaseCode=$ReleaseCode" -p:DebugType=None -p:DebugSymbols=false -o $novaPublish --configfile NuGet.Config
     if($LASTEXITCODE -ne 0){throw 'Self-contained Windows publish failed'}
     foreach($novaRequired in @('Nova.Desktop.exe','coreclr.dll','hostfxr.dll','Microsoft.AspNetCore.dll','System.Windows.Forms.dll','e_sqlite3.dll','assets/fonts/Manrope-Bold.ttf')) {
         if(!(Test-Path -LiteralPath (Join-Path $novaPublish $novaRequired))){throw "Release is missing $novaRequired"}
@@ -43,6 +44,9 @@ try {
         $novaItem=Get-Item -LiteralPath "$novaPublic/$novaName"
         $novaFiles[$novaName]=[ordered]@{bytes=$novaItem.Length;sha256=(Get-FileHash -LiteralPath $novaItem.FullName -Algorithm SHA256).Hash.ToLowerInvariant()}
     }
+    $novaUpdateFile=$novaFiles[$novaVersioned]
+    $novaFeed=[ordered]@{schemaVersion=1;packageId='io.nova.companion.windows';architecture='x64';releaseCode=$ReleaseCode;versionName=$Version;installerUrl="https://nova-vknaidu-07s-projects.vercel.app/downloads/$novaVersioned";bytes=$novaUpdateFile.bytes;sha256=$novaUpdateFile.sha256;notes='Remember approved phones, reconnect on Wi-Fi, and check for updates inside NOVA. Reconnected sessions always start with real input off.'}
+    $novaFeed | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$novaPublic/windows-latest.json" -Encoding utf8NoBOM
     $novaInfo=[ordered]@{name='NOVA Windows Companion';version=$Version;architecture='x64';minimumWindows='Windows 11';selfContained=$true;codeSigned=$false;installer='NOVA-Windows-Setup.exe';portable="NOVA-Windows-$Version-x64-Portable.zip";requiresAndroidApp=$true;files=$novaFiles}
     $novaInfo | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$novaPublic/windows-download-info.json" -Encoding utf8NoBOM
     Copy-Item -LiteralPath "$repo/packaging/windows/WINDOWS_README.txt" -Destination "$novaPublic/WINDOWS-READ-ME.txt" -Force

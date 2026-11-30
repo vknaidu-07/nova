@@ -30,14 +30,27 @@ public sealed class ControllerHost : IAsyncDisposable
     private int active;
     private int authorizationGeneration;
     private volatile bool connected;
+    private volatile bool reconnectAllowed = true;
+    private readonly TrustedDevices trusted;
+    private LanDiscovery? discovery;
     public PairingGate Pairing { get; } = new();
     public string Fingerprint { get; }
     public string Address { get; private set; } = "";
     public bool Connected => connected;
+    public bool ReconnectAllowed => reconnectAllowed;
+    public int RememberedPhones => trusted.List().Count;
 
-    public ControllerHost(InputEngine engine, Func<string, Task<bool>> approve, Action<string> status)
+    public ControllerHost(InputEngine engine, Func<string, Task<bool>> approve, Action<string> status,
+        X509Certificate2? identity = null, TrustedDevices? trustedDevices = null)
     {
         this.engine = engine; this.approve = approve; this.status = status;
+        certificate = identity ?? CreateCertificate();
+        trusted = trustedDevices ?? new TrustedDevices();
+        Fingerprint = certificate.GetCertHashString(HashAlgorithmName.SHA256);
+    }
+
+    public static X509Certificate2 CreateCertificate()
+    {
         using var rsa = RSA.Create(2048);
         var request = new CertificateRequest("CN=NOVA Local Controller", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         var san = new SubjectAlternativeNameBuilder(); san.AddDnsName("localhost"); san.AddIpAddress(IPAddress.Loopback);
@@ -46,13 +59,12 @@ public sealed class ControllerHost : IAsyncDisposable
         request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment, true));
         var usages = new OidCollection { new Oid("1.3.6.1.5.5.7.3.1") };
         request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension(usages, false));
-        using var generated = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddDays(30));
+        using var generated = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddYears(2));
         // Schannel on Windows requires an OS-backed key handle. DefaultKeySet is
         // temporary (not PersistKeySet); disposal removes the imported container.
         var pfx = generated.Export(X509ContentType.Pfx);
-        try { certificate = X509CertificateLoader.LoadPkcs12(pfx, null, X509KeyStorageFlags.DefaultKeySet); }
+        try { return X509CertificateLoader.LoadPkcs12(pfx, null, X509KeyStorageFlags.DefaultKeySet | X509KeyStorageFlags.Exportable); }
         finally { CryptographicOperations.ZeroMemory(pfx); }
-        Fingerprint = certificate.GetCertHashString(HashAlgorithmName.SHA256);
     }
 
     public async Task StartAsync(int port = 47777, bool loopback = false)
@@ -76,6 +88,11 @@ public sealed class ControllerHost : IAsyncDisposable
         app.Map("/controller", Handle);
         await app.StartAsync();
         Address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
+        if (!loopback)
+        {
+            try { discovery = new LanDiscovery(Fingerprint, new Uri(Address).Port); }
+            catch (System.Net.Sockets.SocketException) { status("LAN discovery unavailable. Saved PC address and QR still work."); }
+        }
         status("Listening. Generate a pairing code to connect your phone.");
     }
 
@@ -88,11 +105,18 @@ public sealed class ControllerHost : IAsyncDisposable
         lock (sessionGate)
         {
             authorizationGeneration++;
+            reconnectAllowed = false;
             Pairing.Close();
             sessionStop?.Cancel();
             engine.Arm(false);
         }
         status("Emergency stop. Session revoked; all inputs released.");
+    }
+    public void AllowReconnect() { lock (sessionGate) reconnectAllowed = true; }
+    public void ForgetPhones()
+    {
+        lock (sessionGate) { trusted.ForgetAll(); EmergencyStop(); }
+        status("Remembered phones forgotten. Scan a new QR to pair again.");
     }
 
     public async Task PushProfileAsync(Profile profile)
@@ -124,22 +148,39 @@ public sealed class ControllerHost : IAsyncDisposable
             using var hello = JsonDocument.Parse(helloBytes, new JsonDocumentOptions { MaxDepth = 4 });
             var h = hello.RootElement;
             var helloNames = new HashSet<string>(); foreach (var p in h.EnumerateObject()) if (!helloNames.Add(p.Name)) throw new FormatException("Duplicate pairing field");
-            if (h.GetProperty("v").GetInt32() != 1 || h.GetProperty("type").GetString() != "pair") throw new FormatException("Pair first");
+            var kind = h.GetProperty("type").GetString();
+            if (h.GetProperty("v").GetInt32() != 1 || kind is not ("pair" or "resume")) throw new FormatException("Pair first");
             var name = h.GetProperty("name").GetString();
-            if (string.IsNullOrWhiteSpace(name) || name.Length > 64 || name.Any(char.IsControl)) throw new FormatException("Device name");
+            if (!TrustedDevices.ValidName(name)) throw new FormatException("Device name");
             if (Interlocked.CompareExchange(ref active, 1, 0) != 0) throw new FormatException("Companion already in use");
             ownsSession = true;
             int generation; lock (sessionGate) generation = authorizationGeneration;
-            if (!Pairing.Consume(h.GetProperty("code").GetString(), DateTimeOffset.UtcNow)) throw new FormatException("Pairing code invalid or expired");
-            if (!await approve(name).WaitAsync(TimeSpan.FromSeconds(30), context.RequestAborted)) throw new FormatException("Pairing declined");
+            TrustGrant? grant = null;
+            string? clientId = h.TryGetProperty("clientId", out var client) ? client.GetString() : null;
+            if (kind == "resume")
+            {
+                var accepted = trusted.Validate(h.GetProperty("credentialId").GetString(), h.GetProperty("token").GetString(), clientId);
+                if (!accepted || !reconnectAllowed)
+                {
+                    await Send(socket, new { v = 1, type = "reconnect-denied", reason = accepted ? "paused" : "pair-again" }, helloTimeout.Token);
+                    throw new FormatException("Reconnect denied");
+                }
+            }
+            else
+            {
+                if (!Pairing.Consume(h.GetProperty("code").GetString(), DateTimeOffset.UtcNow)) throw new FormatException("Pairing code invalid or expired");
+                if (!await approve(name!).WaitAsync(TimeSpan.FromSeconds(30), context.RequestAborted)) throw new FormatException("Pairing declined");
+            }
             stop = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
             var id = Guid.NewGuid().ToString("N");
             lock (sessionGate)
             {
                 if (generation != authorizationGeneration) throw new FormatException("Authorization revoked");
+                if (kind == "resume" && !reconnectAllowed) throw new FormatException("Reconnect paused");
+                if (kind == "pair" && h.TryGetProperty("remember", out var remember) && remember.GetBoolean()) grant = trusted.Grant(clientId!, name!);
                 engine.Arm(false); sessionStop = stop; activeId = id; connected = true;
             }
-            await Send(socket, new { v = 1, type = "welcome", session = id }, stop.Token);
+            await Send(socket, new { v = 1, type = "welcome", session = id, pcName = Environment.MachineName, credentialId = grant?.Id, token = grant?.Token }, stop.Token);
             lock (sessionGate)
             {
                 if (stop.IsCancellationRequested) throw new OperationCanceledException();
@@ -176,8 +217,8 @@ public sealed class ControllerHost : IAsyncDisposable
                 else if (now - lastReport >= 50) { lastReport = now; status($"{(engine.Armed ? "LIVE" : "TEST")} · {message.Type} {message.Control} {message.Action} ({message.Dx}, {message.Dy}) · held {engine.HeldCount}"); }
             }
         }
-        catch (Exception e) when (e is WebSocketException or OperationCanceledException or FormatException or JsonException or KeyNotFoundException or InvalidOperationException or TimeoutException or System.ComponentModel.Win32Exception or AggregateException)
-        { status($"Session ended: {e.GetType().Name}. Generate a new code to pair again."); }
+        catch (Exception e) when (e is WebSocketException or OperationCanceledException or FormatException or JsonException or KeyNotFoundException or InvalidOperationException or TimeoutException or System.ComponentModel.Win32Exception or AggregateException or IOException or CryptographicException)
+        { status($"Session ended: {e.GetType().Name}. Remembered phones can reconnect; new phones scan the QR."); }
         finally
         {
             if (ownsSession)
@@ -224,7 +265,7 @@ public sealed class ControllerHost : IAsyncDisposable
         finally
         {
             if (app != null) { await app.StopAsync(); await app.DisposeAsync(); }
-            certificate.Dispose(); handshakes.Dispose();
+            discovery?.Dispose(); certificate.Dispose(); handshakes.Dispose();
         }
     }
 }

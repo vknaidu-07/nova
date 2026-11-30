@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "packageId": "io.nova.companion.windows",
+  "architecture": "x64",
+  "releaseCode": 7,
+  "versionName": "0.3.0-beta.5",
+  "installerUrl": "https://nova-vknaidu-07s-projects.vercel.app/downloads/NOVA-Windows-0.3.0-beta.5-x64-Setup.exe",
+  "bytes": 46853452,
+  "sha256": "06970be054f5217a979890ee33141761030b411288b906bc4740a19ff8f90739",
+  "notes": "Remember approved phones, reconnect on Wi-Fi, and check for updates inside NOVA. Reconnected sessions always start with real input off."
+}

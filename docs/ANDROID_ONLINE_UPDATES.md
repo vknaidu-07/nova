@@ -1,39 +1,19 @@
-# Android online updates
+# NOVA online updates — beta 5
 
-NOVA can check an HTTPS JSON feed from the library and offer a newer compatible APK. Settings includes a manual check and an update-source field. The first library visit checks when the last successful check was over 24 hours ago; known updates remain visible from a local cache. Checks run off the UI/input thread and never run while the controller screen is active. Offline failures do not prevent normal use.
+The public Android APK now embeds `https://nova-vknaidu-07s-projects.vercel.app/downloads/latest.json`. An older blank saved source falls back to this compiled address. Library visits check at most once per 24 hours; Settings → App updates offers a manual check. Checks run off the UI/input thread. Offline failures do not prevent control.
 
-Download opens the system browser. The user downloads the APK, opens it and approves Android's Update prompt (and may need to allow installations from that browser). This does not silently install or require USB. Android verifies the installed app's signing identity. The app does not download or verify APK hashes itself; the feed's SHA-256 is provided for publisher/manual verification.
+Android opens the system browser to download the versioned APK. The user opens it and approves Android's Update prompt, possibly enabling installation from that browser. Android verifies the signing identity. NOVA does not silently install or itself verify the downloaded APK hash; its publisher SHA-256 is included for manual verification. A release APK updates an earlier release APK signed with the same key. The existing developer debug installation uses a different key: do not uninstall it or clear user data to test the public release.
 
-## Activate when hosting is chosen
+The Windows companion's Updates page checks the public `windows-latest.json` on startup and on request. It offers only a higher integer release code, accepts only the NOVA HTTPS download origin, refuses redirects, limits manifest/download size, and verifies the installer byte count and SHA-256 before offering it to Windows. Installation requires confirmation, disconnects the phone, releases all input and closes NOVA. The unsigned beta installer runs interactively per user and preserves layouts and remembered credentials.
 
-Before sharing the first public APK, ideally rebuild with the final address:
+## Publish a release
 
-```powershell
-./scripts/build-public-apk.ps1 -DownloadBaseUrl 'https://your-domain.example/downloads'
-```
+1. Increase Android versionCode/versionName, Directory.Build.props version/release code, and the Windows build script defaults. Never reuse a published versioned filename for different bytes.
+2. Run `./scripts/build-public-apk.ps1` using the existing private release key, then `./scripts/build-public-windows.ps1 -Version VERSION -ReleaseCode CODE`.
+3. Run `npm run sync-downloads` and `npm run build` from `website`. Sync copies both live feeds, stable files and versioned files; `releases.json` preserves prior versioned hashes and rejects replacements. Build verifies every retained file against its metadata.
+4. Commit the public release files and source. Include ignored new versioned APK/EXE files explicitly with `git add -f` after review. Never add signing material or the whole artifacts directory.
+5. Push to the connected Git repository. Vercel deploys both binaries and feeds atomically from `website`. Verify production is READY for the exact commit, feeds return public HTTP 200/JSON/no-store, and streamed APK/EXE hashes match.
 
-This embeds `https://your-domain.example/downloads/latest.json` in the APK, creates a live `latest.json`, and prepares the versioned APK and metadata in `artifacts/public`. An optional `-UpdateManifestUrl` supports a different feed address. Serve the feed directly with HTTP 200 (no redirects), JSON content type and no-cache headers. APK downloads can use normal browser redirects.
+The canonical download base is `https://nova-vknaidu-07s-projects.vercel.app/downloads`. Keep versioned binaries available for older clients. Feeds are mutable/no-store; versioned binaries are immutable. The landing page's stable download URLs remain unchanged.
 
-The current build has no hosted address. Its `latest.template.json` contains a placeholder. Do not publish it as a live feed. If an APK has already been shared without a feed address, users can set the final HTTPS feed URL through Settings → App updates → Update source. They only do this once. Prefer embedding the address before public launch so ordinary users need no setup.
-
-To prepare a feed for the already-built APK without rebuilding it:
-
-```powershell
-python scripts/prepare-public-downloads.py --directory artifacts/public --version 0.3.0-beta.2 --code 4 --base-url https://your-domain.example/downloads
-```
-
-## Publish each subsequent release
-
-1. Increase Android `versionCode` and `versionName` in `android/app/build.gradle.kts`.
-2. Build using the same private release signing key and download/feed address.
-3. Upload the versioned APK first. Confirm it is downloadable.
-4. Upload `NOVA.apk`, optional presets and download metadata.
-5. Publish `latest.json` last, ideally with an atomic replacement. Keep prior versioned APK URLs intact.
-
-The feed uses schemaVersion 1, packageId `io.nova.controller`, versionCode, versionName, minSdk, an HTTPS apkUrl, optional notes and a publisher SHA-256. Clients only offer higher version codes compatible with their Android version. The parser rejects other packages, unsupported schemas, oversized content and non-HTTPS or credential-bearing links. Redirects for the feed are rejected to keep its configured origin explicit. HTTPS hosting and access to its publishing account must be maintained securely.
-
-Changing source code or pushing Git commits alone does not publish an update. Hosting remains the only pending activation step. No Windows updater or landing page is included.
-
-## Local validation
-
-Beta 2 has 36 passing Android JVM tests, including release comparison, Android compatibility, URL/package/schema validation, response-size limits and JSON depth rejection. Publisher checks exercised unconfigured templates, configured feeds, versioned download URLs, checksums and HTTP rejection in a temporary directory. No live hosted feed or browser-to-installer flow has been tested because a hosting address has not been chosen. The earlier beta's device tests remain recorded separately in PUBLIC_ANDROID_BETA.md; they are not evidence of end-to-end online update testing.
+The APK script accepts `-DownloadBaseUrl` / `-UpdateManifestUrl` for a future domain change. Windows intentionally restricts updates to its compiled public origin, so changing that origin requires a new trusted companion release. HTTPS hosting and publisher accounts must remain secure. Binary SHA-256 from an HTTPS feed is integrity checking, not an independent Windows publisher signature; Windows code signing remains pending.

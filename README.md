@@ -2,28 +2,30 @@
 
 Your Phone. Your Controls. Your Game.
 
-NOVA turns an Android phone into a local Windows keyboard/mouse controller. This is a development build, with an installed and physically tested Android application and a self-contained Windows companion. See BUILD_STATUS.md for evidence and remaining release gates.
+NOVA turns an Android phone into a local Windows keyboard/mouse controller. Public beta **0.3.0-beta.5** includes a signed Android APK, a self-contained Windows installer, trusted-PC reconnection and online update checks. The Windows beta is currently unsigned. See [BUILD_STATUS.md](BUILD_STATUS.md) for verification and remaining product work.
 
-## Run
+## Install and connect
 
-1. Start `artifacts/windows-ui-preview/Nova.Desktop.exe` (keep the whole folder together). Close the earlier companion first so only one receiver uses port 47777.
-2. Install `artifacts/android/NOVA-debug.apk` on an Android 8+ phone. This APK is debug-signed, not a store release.
-3. Connect both devices to the same private Wi-Fi network. On the phone choose Connect → Scan PC QR and scan the companion. Allow camera access when asked. No fingerprint or code typing. Alternatively, copy the single pairing invitation on PC and paste it into Connect on the phone.
-4. Approve the phone on the PC. The QR invitation expires after two minutes and can be used once; Refresh QR creates a new invitation. Restarting the companion changes its certificate: pair again.
-5. Start in diagnostic mode. To test real input, enable input on the Connection tab, open Input test, and click its test area before pressing controller buttons. Every held key should have matching DOWN/UP events.
-6. Use the red emergency stop or Ctrl+Alt+F12 on the PC to revoke the connection and release inputs. The phone STOP button disconnects; the host also releases on timeout/disconnect.
+Download both apps at [the NOVA website](https://nova-vknaidu-07s-projects.vercel.app/). Android 8+ and Windows 11 x64 are supported targets.
 
-Windows may request a firewall decision. Permit local access only on the private network you intend to use. NOVA does not change firewall settings or require administrator privileges. Some games, elevated applications, and anti-cheat systems do not accept SendInput; no compatibility bypass is provided.
+1. Install the Windows companion and the Android APK. Keep both devices on the same private Wi-Fi.
+2. On the phone, choose Connect PC → Scan PC QR. Leave **Remember this PC** enabled for automatic reconnection. Pasting the single PC invitation is the camera-free alternative.
+3. Approve the phone in the prominent PC banner, then choose Next. Invitations expire after two minutes and are single-use.
+4. Future companion restarts and returning to the phone app reconnect without another QR or approval. Local discovery finds a changed PC address when the LAN allows it. Every new session starts with real input **off**; enable it on PC when ready to play.
+5. PC Stop input / Ctrl+Alt+F12 releases input and pauses remembered reconnections until **Allow reconnect** is chosen. The phone's STOP pauses its retries until **Reconnect** is chosen. Connection offers **Forget remembered phones**; the phone offers **Forget PC**.
+6. Android Settings → App updates and the PC **Updates** page check online for new releases. Downloads/installations require the user's approval; no USB is needed for public release updates. Keep the same Android signing key for future releases.
 
-## UI preview
+Windows may request a firewall decision. Permit NOVA on your intended private network. It does not change firewall rules or require administrator privileges. If discovery is blocked, the saved address and QR remain available. Some games, elevated apps and anti-cheat systems reject synthetic keyboard/mouse input; compatibility is not universal.
 
-The desktop opens Welcome → Connect → Next → workspace. Once approved, Next opens Overview, Connection, Layouts and Input test. Layout studio is also available offline. The phone opens its layout library; use Play or Edit on a saved layout. Fullscreen Menu and STOP have a separate left rail and do not cover controls. Both native apps use the shared charcoal theme and Poppins typeface. See docs/UI_REFRESH.md for scope and verification.
+## Workspace
+
+Welcome → Connect → Next opens Overview, Connection, Layouts, Input test and Updates. With remembered phones, later PC launches open Overview directly. The phone has a layout library, a separate fullscreen Menu/STOP rail, editable controls and optional calibrated gyro steering. Both apps share the NOVA theme and red controller-outline logo. Design refinements are a separate follow-up.
 
 ## Customize
 
-Phone: tap the profile name → + DualSense-style preset for the new controller. Edit → drag a button, choose Circle or Rounded, change its label/binding, resize, adjust opacity, add/copy/delete, undo/redo, then Save. On foot and Driving are manually selected contexts with separate bindings. Labels can be hidden. Full enters immersive play.
+Fresh installs include Touchpad + Keyboard and Joystick controller. Optional Minecraft and PS5-style layouts are separate website downloads; import their JSON from Library → Import preset. Edit → drag a button, choose Circle or Rounded, change its label/binding, resize, adjust opacity, add/copy/delete, undo/redo, then Save. On foot and Driving are manually selected contexts with separate bindings. Labels can be hidden. Full enters immersive play.
 
-For a no-install browser test: open https://gabrielecirulli.github.io/2048/ (currently redirects to play2048.co) on the PC, tap the profile name → + Browser 2048 preset on the phone, pair and enable input, then click the game page and use the four arrows. Physical phone gameplay was verified. Refocus the game after any desktop approval prompt; keyboard input goes to the active application.
+Browser 2048 and Minecraft were used for earlier physical keyboard/mouse acceptance checks. Refocus the game after using PC controls; input goes to the active application. These checks do not establish compatibility with every game.
 
 PC: Profiles & layouts → edit the canvas and numeric properties → Save. Import/export uses the same versioned JSON on both platforms. Send layout to phone transfers a validated profile over the active encrypted connection and disarms input. The phone stores it as a new profile to preserve existing layouts.
 
@@ -33,7 +35,7 @@ Bindings use Windows virtual-key values (`key:87` = W, `key:32` = Space) or `mou
 
 Circular face buttons, D-pad, left WASD movement stick with dead zone/diagonals, right camera stick, touchpad, L1/L2/R1/R2, L3/R3, Create, Options, Home and M-position controls. L2 is right click; R2 is left click. Open Bindings on the phone for the complete keyboard/mouse mapping. These are editable PC bindings, not native PS5 gamepad output. Adaptive triggers, controller audio, microphone/mute integration and native analog axes are not implemented. M sends the map key; it does not mute the microphone.
 
-QR decoding stays on-device; scanning imports the trusted PC certificate pin rather than removing certificate verification. Scanning pauses an existing session and reconnects with a fresh invitation. Neither persistent trust/reconnect nor USB controller transport is introduced in this preview.
+QR decoding stays on-device; scanning imports the trusted PC certificate pin and starts a fresh session. Remembered credentials are encrypted with Android Keystore and Windows current-user DPAPI. PC identity persists across normal restarts. Discovery never replaces the saved certificate pin. USB controller transport is not implemented.
 
 ## Build and verify (PowerShell)
 

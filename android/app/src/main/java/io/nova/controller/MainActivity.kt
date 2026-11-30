@@ -43,6 +43,7 @@ class MainActivity: ComponentActivity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         store=ProfileStore(this)
+        connection.configure(this)
         setContent {NovaTheme {
             Surface(color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground) {NovaApp()}
         }}
@@ -51,9 +52,10 @@ class MainActivity: ComponentActivity() {
         super.onWindowFocusChanged(hasFocus);controllerFocused=hasFocus
         if(!hasFocus) {steeringEnabled=false;steering.setMode(SteeringMode.OFF)}
     }
+    override fun onStart() {super.onStart();connection.setForeground(true)}
     override fun onPause() {steeringEnabled=false;steering.setMode(SteeringMode.OFF);super.onPause()}
     override fun onConfigurationChanged(newConfig: Configuration) {super.onConfigurationChanged(newConfig);resetController()}
-    override fun onStop() {steering.setMode(SteeringMode.OFF);connection.disconnect("App paused · reconnect to resume");super.onStop()}
+    override fun onStop() {steering.setMode(SteeringMode.OFF);connection.setForeground(false);super.onStop()}
     override fun onDestroy() {steering.close();connection.disconnect();work.cancel();store.close();super.onDestroy()}
     private fun resetController(keepSteering: Boolean=false) {
         if(!keepSteering)steeringEnabled=false
@@ -62,6 +64,9 @@ class MainActivity: ComponentActivity() {
 
     @Composable private fun NovaApp() {
         val net by connection.state.collectAsState()
+        val savedPc by connection.trustedPc.collectAsState()
+        var rememberPc by remember {mutableStateOf(true)}
+        var forgetPc by remember {mutableStateOf(false)}
         var profiles by remember {mutableStateOf(listOf(defaultProfile()))}
         var profile by remember {mutableStateOf(defaultProfile())}
         var layerIndex by remember {mutableIntStateOf(0)}
@@ -70,6 +75,7 @@ class MainActivity: ComponentActivity() {
         var library by remember {mutableStateOf(true)}
         var labels by remember {mutableStateOf(true)}
         var pairing by remember {mutableStateOf(false)}
+        DisposableEffect(pairing) {connection.pairingScreen(pairing);onDispose {}}
         var presetMenu by remember {mutableStateOf(false)}
         var mappingHelp by remember {mutableStateOf(false)}
         var deletionCandidate by remember {mutableStateOf<Profile?>(null)}
@@ -137,7 +143,7 @@ class MainActivity: ComponentActivity() {
                 val invite=PairingInvitation.decode(text)
                 host=invite.host;fingerprint=invite.fingerprint;code=invite.code
                 preferences.edit().putString("host",host).putString("fingerprint",fingerprint).apply()
-                connection.connect(host,fingerprint,code)
+                connection.connect(host,fingerprint,code,rememberPc)
                 code="";invitationText="";pairingError="";pairing=false
             } catch(e: Exception) {pairingError=e.message ?: "This QR is not a NOVA invitation"}
         }
@@ -323,6 +329,7 @@ class MainActivity: ComponentActivity() {
                 Text("The joystick layout sends keyboard and mouse input. It is not a native gamepad. Hold Shift, Ctrl or Alt with another finger while pressing a keyboard key to use a modifier.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },confirmButton={TextButton(shape=MaterialTheme.shapes.small,onClick={mappingHelp=false}) {Text("Play")}})
+        if(forgetPc) AlertDialog(onDismissRequest={forgetPc=false},title={Text("Forget this PC?")},text={Text("NOVA will stop connecting to this PC automatically. Scan its QR to pair again.")},confirmButton={TextButton(onClick={try {connection.forgetPc();forgetPc=false} catch(_: Exception) {pairingError="Could not forget this PC. Try again.";forgetPc=false}}) {Text("Forget")}},dismissButton={TextButton(onClick={forgetPc=false}) {Text("Cancel")}})
         if(pairing) Dialog(onDismissRequest={pairing=false},properties=DialogProperties(usePlatformDefaultWidth=false)) {
             Surface(Modifier.fillMaxSize().safeDrawingPadding(),color=MaterialTheme.colorScheme.surface) {
                 Column(Modifier.padding(20.dp)) {
@@ -332,11 +339,24 @@ class MainActivity: ComponentActivity() {
                     }
                     Row(Modifier.weight(1f).padding(top=12.dp),horizontalArrangement=Arrangement.spacedBy(28.dp)) {
                         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                            savedPc?.let {pc->
+                                Text(pc.name,style=MaterialTheme.typography.titleLarge)
+                                Text("Remembered PC · reconnects automatically when NOVA is open on both devices.",style=MaterialTheme.typography.bodySmall)
+                                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                    Button(enabled=!net.connected,onClick={connection.reconnect();pairing=false}) {Text("Reconnect")}
+                                    TextButton(onClick={forgetPc=true}) {Text("Forget PC")}
+                                }
+                                HorizontalDivider()
+                            }
                             Text("01  Same Wi-Fi",color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.titleMedium)
                             Text("Open the NOVA companion on your trusted PC.")
                             Text("02  Scan its QR",color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.titleMedium)
                             Text("Your camera reads the connection details. Nothing to type.")
                             Button(shape=MaterialTheme.shapes.small,colors=novaButtonColors(),onClick={pairingError="";resetController();scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("Scan the QR in your NOVA PC companion").setBeepEnabled(false).setOrientationLocked(false))},modifier=Modifier.fillMaxWidth()) {Text("Scan PC QR")}
+                            Row(verticalAlignment=Alignment.CenterVertically) {
+                                Checkbox(checked=rememberPc,onCheckedChange={rememberPc=it})
+                                Text("Remember this PC for next time",style=MaterialTheme.typography.bodyMedium)
+                            }
                             Text("03  Approve on PC",color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.titleMedium)
                             Text("Then enable real input on the PC when you're ready to play.")
                         }

@@ -1,11 +1,11 @@
-# Public Android APK — 0.3.0-beta.4
+# Public Android APK — 0.3.0-beta.5
 
 This is a signed, non-debuggable Android beta for direct download. It requires Android 8.0+ and the existing Windows NOVA companion on the same Wi-Fi network. It is not a standalone PC receiver and does not introduce native gamepad output.
 
 ## Download contents
 
 - `artifacts/public/NOVA.apk`: stable download filename for the landing page.
-- `artifacts/public/NOVA-0.3.0-beta.4.apk`: versioned copy of the same APK.
+- `artifacts/public/NOVA-0.3.0-beta.5.apk`: versioned copy of the same APK.
 - `artifacts/public/presets/minecraft.nova.json` and `ps5-style.nova.json`: optional separate layout downloads.
 - `artifacts/public/SHA256SUMS.txt`: checksums for the download files.
 
@@ -30,9 +30,9 @@ Example isolated QA build:
 & ./.tools/gradle-8.11.1/bin/gradle.bat -p android -PnovaApplicationId=io.nova.controller.installcheck assembleDebug assembleDebugAndroidTest
 ```
 
-This property is for QA only. The distributable build uses package ID `io.nova.controller`, versionCode 6, and versionName `0.3.0-beta.4`. Windows input operations are unchanged.
+This property is for QA only. The distributable build uses package ID `io.nova.controller`, versionCode 7, and versionName `0.3.0-beta.5`. Windows input operations are unchanged.
 
-Beta 2 added online update checks from the library and Settings. The website now provides a public download, while the APK's update-feed address is still unset. See [ANDROID_ONLINE_UPDATES.md](ANDROID_ONLINE_UPDATES.md) for feed activation and publishing. The APK can be shared and installed manually without USB.
+Beta 2 added online update checks from the library and Settings. The website provides both public downloads and a live update feed embedded in beta 5. See [ANDROID_ONLINE_UPDATES.md](ANDROID_ONLINE_UPDATES.md) for feed activation and publishing. The APK can be shared and installed manually without USB.
 
 Beta 3 adds optional motion steering with calibration, a live preview, A/D or arrow-key bindings, configurable turn/center angles and reversal. It starts disabled and uses the existing keyboard protocol; no Windows update or analog gamepad driver is required. See [GYRO_STEERING.md](GYRO_STEERING.md). Verification: 48 JVM tests, 10 device tests, zero lint errors, and a user-confirmed physical left/right preview on the Samsung SM-M176B. The public release signature and absence of bundled game presets were verified.
 

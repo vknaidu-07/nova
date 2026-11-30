@@ -1,0 +1,13 @@
+# Remembered PC reconnection
+
+Beta 5 adds an optional remembered pairing. Scan a QR once with Remember this PC enabled and approve it on PC. That approval issues a random 256-bit credential over pinned TLS. Windows stores only its hash, device ID and name, encrypted with current-user DPAPI; the private PC certificate is separately protected by DPAPI. Android encrypts its saved credential with an AES-GCM key in Android Keystore. Backups remain disabled.
+
+Opening both apps on the same Wi-Fi reconnects the last remembered PC. Returning from the background also reconnects. Network failures retry at 1/2/4/8/15-second intervals, capped at 15 seconds, only while foregrounded. A fresh session ID and sequence start are used every time. Input is always disarmed on connection; a previously held button/gyro direction is not restored.
+
+Local UDP discovery on port 47778 asks only for the already saved certificate fingerprint with a fresh nonce. Replies contain address/port information, no credentials. The endpoint must still complete TLS with the saved pin before the credential is sent. Bounded messages/rate/candidates/timeouts limit discovery work. Discovery is an optional locator, never a trust source. TCP 47777 remains the encrypted input transport. Private-network firewall/AP isolation or blocked broadcasts can prevent address discovery; reconnect at the cached address or scan the new QR.
+
+PC Stop input / Ctrl+Alt+F12 pauses reconnect authorization in memory and releases input. Choose Allow reconnect on PC and Reconnect on the phone to resume after a denial. Phone STOP suppresses automatic retries until Reconnect is chosen (or a fresh app launch). Backgrounding closes the session; no background control is enabled. Opening the pairing screen pauses automatic attempts while the user scans/pastes another invitation.
+
+Forget PC removes the phone's saved credential. Forget remembered phones on PC revokes all saved phone credentials and the active session. The next connection needs QR + approval. If the protected PC identity is unreadable/expired, the host fails closed; Connection exposes Reset saved connections, which requires confirmation and changes the identity without deleting layouts. A moved/reinstalled Windows user profile or Android Keystore loss may require pairing again. The certificate currently lasts two years, after which an explicit reset/re-pair is required.
+
+The normal touch encoder, ordered input packets, low-latency socket, relative mouse dispatch, five-second watchdog and emergency release path retain their existing behavior. Storage/crypto/discovery run during connection establishment, outside the established input loop.

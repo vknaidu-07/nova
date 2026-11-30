@@ -7,3 +7,16 @@ for(const [metadata,name] of files){
  if(!expected||bytes.length!==expected.bytes||createHash('sha256').update(bytes).digest('hex')!==expected.sha256)throw Error(`Public download verification failed: ${name}`);
 }
 console.log('Verified Android, Windows and optional preset release downloads.');
+
+const releases=JSON.parse(readFileSync('public/downloads/releases.json','utf8'));
+for(const [name,expected] of Object.entries(releases)) {
+ if(!/^NOVA-[A-Za-z0-9.\-]+\.(apk|exe)$/.test(name))throw Error('Invalid release filename');
+ const bytes=readFileSync(`public/downloads/${name}`);
+ if(bytes.length!==expected.bytes || createHash('sha256').update(bytes).digest('hex')!==expected.sha256)throw Error(`Immutable release verification failed: ${name}`);
+}
+for(const [feedName,urlField] of [['latest.json','apkUrl'],['windows-latest.json','installerUrl']]) {
+ const feed=JSON.parse(readFileSync(`public/downloads/${feedName}`,'utf8'));
+ const url=new URL(feed[urlField]),name=url.pathname.slice('/downloads/'.length);
+ if(url.origin!=='https://nova-vknaidu-07s-projects.vercel.app'||!url.pathname.startsWith('/downloads/')||!releases[name]||releases[name].sha256!==feed.sha256)throw Error(`Update feed verification failed: ${feedName}`);
+}
+console.log('Verified online update feeds and retained versioned release files.');

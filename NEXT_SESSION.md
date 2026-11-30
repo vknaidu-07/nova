@@ -1,5 +1,14 @@
 # Resume NOVA here
 
+## Latest checkpoint — 2026-12-01
+
+Beta 5 adds trusted-PC foreground auto reconnect and online updates. See the current section in BUILD_STATUS.md and docs/RECONNECTION.md / docs/ANDROID_ONLINE_UPDATES.md. Current artifacts: artifacts/windows/publish-win-x64/Nova.Desktop.exe (whole folder), artifacts/public/NOVA-Windows-Setup.exe and NOVA.apk. Release package io.nova.controller code7 / 0.3.0-beta.5. Design refinements are deferred. Never alter established input behavior for design work; no auto-arming on reconnect.
+
+Read this checkpoint before historical notes below: the PC certificate now persists, so a normal restart no longer requires QR pairing. QR plus PC approval is still required once to establish remembered trust. USB/phone was absent during beta 5 build; final physical reconnect/Keystore checks require the user to reconnect. Preserve debug app data with adb install -r; public APK signing differs from the development install.
+
+## Historical notes
+
+
 ## Current checkpoint
 
 **Newest: UI-only refresh.** User explicitly said not to disturb operations/architecture. Applied their local design skills (Downloads/ai-design-skills-main (1)), shared charcoal/warm-accent/Poppins theme, mobile layout library and separate fullscreen safety rail, desktop welcome → connect → Next → workspace. User confirmed Next opened the workspace; fullscreen and gallery inspected on Samsung. Existing editor/test features retained. All 11 operational files and Android touch-dispatch/release suffix unchanged; companion operational methods unchanged. 40 C# + 14 JVM + five device checks passed. See docs/UI_REFRESH.md.

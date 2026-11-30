@@ -255,6 +255,125 @@ await AsyncTest("emergency stop cancels a pending pairing approval", async () =>
     try { await ControllerHost.Receive(ws, timeout.Token); throw new Exception("Revoked approval accepted"); } catch (Exception e) when (e is WebSocketException or FormatException) { }
     Equal(false, h.Connected);
 });
+Test("trusted credentials persist as hashes and can be revoked", () =>
+{
+    byte[]? saved=null;var registry=new TrustedDevices(persist:b=>saved=b);
+    var client=Guid.NewGuid().ToString("N");var grant=registry.Grant(client,"My phone");
+    Equal(false,System.Text.Encoding.UTF8.GetString(saved!).Contains(grant.Token,StringComparison.Ordinal));
+    var restored=new TrustedDevices(saved);Equal(true,restored.Validate(grant.Id,grant.Token,client));
+    Equal(false,restored.Validate(grant.Id,new string('0',64),client));
+    Equal(false,restored.Validate(grant.Id,grant.Token,Guid.NewGuid().ToString("N")));
+    var replacement=restored.Grant(client,"My phone");Equal(false,restored.Validate(grant.Id,grant.Token,client));
+    Equal(true,restored.Validate(replacement.Id,replacement.Token,client));
+    restored.ForgetAll();Equal(false,restored.Validate(replacement.Id,replacement.Token,client));
+});
+Test("failed trusted credential persistence never grants access", () =>
+{
+    var registry=new TrustedDevices(persist:_=>throw new IOException("disk full"));
+    try {registry.Grant(Guid.NewGuid().ToString("N"),"Phone");throw new Exception("Accepted unsaved grant");}catch(IOException){}
+    Equal(0,registry.List().Count);
+});
+await AsyncTest("remembered pairing survives host restart with fresh disarmed sessions",async ()=>
+{
+    byte[]? database=null;byte[] identity;
+    using(var cert=ControllerHost.CreateCertificate())identity=cert.Export(System.Security.Cryptography.X509Certificates.X509ContentType.Pfx);
+    var client=Guid.NewGuid().ToString("N");string credential="",token="",firstSession="",fingerprint="";
+    var approvals=0;
+    for(var launch=0;launch<2;launch++)
+    {
+        var e=new InputEngine(new Recording());
+        var certificate=System.Security.Cryptography.X509Certificates.X509CertificateLoader.LoadPkcs12(identity,null);
+        await using var h=new ControllerHost(e,_=>{approvals++;return Task.FromResult(true);},_=>{},certificate,new TrustedDevices(database,b=>database=b));
+        await h.StartAsync(0,true);
+        if(launch==0)fingerprint=h.Fingerprint;else Equal(fingerprint,h.Fingerprint);
+        async Task<ClientWebSocket> Open()
+        {
+            var socket=new ClientWebSocket();socket.Options.RemoteCertificateValidationCallback=(_,cert,_,_)=>cert?.GetCertHashString(HashAlgorithmName.SHA256)==fingerprint;
+            await socket.ConnectAsync(new Uri(h.Address.Replace("https:","wss:")+"/controller"),CancellationToken.None);return socket;
+        }
+        using(var socket=await Open())
+        {
+            if(launch==0)await Write(socket,new{v=1,type="pair",code=h.Pairing.Open(DateTimeOffset.UtcNow),name="Remembered phone",remember=true,clientId=client});
+            else await Write(socket,new{v=1,type="resume",name="Remembered phone",clientId=client,credentialId=credential,token});
+            using var timeout=new CancellationTokenSource(3000);using var welcome=JsonDocument.Parse(await ControllerHost.Receive(socket,timeout.Token));
+            var id=welcome.RootElement.GetProperty("session").GetString()!;
+            Equal("welcome",welcome.RootElement.GetProperty("type").GetString());Equal(false,e.Armed);
+            if(launch==0){credential=welcome.RootElement.GetProperty("credentialId").GetString()!;token=welcome.RootElement.GetProperty("token").GetString()!;firstSession=id;}
+            else Equal(false,firstSession==id);
+            h.Arm(true);await Write(socket,new{v=1,seq=1,type="press",session=id,control="hold",action="key:87"});await Until(()=>e.HeldCount==1);
+            socket.Abort();await Until(()=>!h.Connected);Equal(false,e.Armed);Equal(0,e.HeldCount);
+        }
+        if(launch==1)
+        {
+            h.EmergencyStop();
+            using(var socket=await Open())
+            {
+                await Write(socket,new{v=1,type="resume",name="Phone",clientId=client,credentialId=credential,token});
+                using var timeout=new CancellationTokenSource(3000);using var denied=JsonDocument.Parse(await ControllerHost.Receive(socket,timeout.Token));
+                Equal("paused",denied.RootElement.GetProperty("reason").GetString());await Until(()=>!h.Connected);
+            }
+            h.AllowReconnect();
+            using(var socket=await Open())
+            {
+                await Write(socket,new{v=1,type="resume",name="Phone",clientId=client,credentialId=credential,token});
+                using var timeout=new CancellationTokenSource(3000);using var welcome=JsonDocument.Parse(await ControllerHost.Receive(socket,timeout.Token));
+                Equal("welcome",welcome.RootElement.GetProperty("type").GetString());Equal(false,e.Armed);
+                h.ForgetPhones();await Until(()=>!h.Connected);Equal(0,h.RememberedPhones);
+            }
+            h.AllowReconnect();
+            using(var socket=await Open())
+            {
+                await Write(socket,new{v=1,type="resume",name="Phone",clientId=client,credentialId=credential,token});
+                using var timeout=new CancellationTokenSource(3000);using var denied=JsonDocument.Parse(await ControllerHost.Receive(socket,timeout.Token));
+                Equal("pair-again",denied.RootElement.GetProperty("reason").GetString());Equal(false,e.Armed);
+            }
+        }
+    }
+    Equal(1,approvals);CryptographicOperations.ZeroMemory(identity);
+});
+await AsyncTest("LAN discovery answers only a matching saved identity with a bounded reply",async ()=>
+{
+    await using var h=new ControllerHost(new InputEngine(new Recording()),_=>Task.FromResult(false),_=>{});
+    await h.StartAsync(0,false);
+    using var udp=new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback,0));
+    var destination=new System.Net.IPEndPoint(System.Net.IPAddress.Loopback,47778);var nonce=Guid.NewGuid().ToString("N");
+    await udp.SendAsync(new byte[513],destination);
+    await udp.SendAsync(JsonSerializer.SerializeToUtf8Bytes(new{v=1,type="nova-discover",pin=new string('0',64),nonce}),destination);
+    await udp.SendAsync(JsonSerializer.SerializeToUtf8Bytes(new{v=1,type="nova-discover",pin=h.Fingerprint,nonce}),destination);
+    using var timeout=new CancellationTokenSource(3000);var reply=await udp.ReceiveAsync(timeout.Token);
+    Equal(true,reply.Buffer.Length<=512);using var json=JsonDocument.Parse(reply.Buffer);
+    Equal(h.Fingerprint,json.RootElement.GetProperty("pin").GetString());Equal(nonce,json.RootElement.GetProperty("nonce").GetString());
+    Equal(new Uri(h.Address).Port,json.RootElement.GetProperty("port").GetInt32());Equal(false,h.Connected);
+});
+byte[] UpdateManifest(string? url=null,int code=8,string? sha=null,long size=2048) => JsonSerializer.SerializeToUtf8Bytes(new{schemaVersion=1,packageId="io.nova.companion.windows",architecture="x64",releaseCode=code,versionName="0.3.0-beta.6",installerUrl=url??"https://nova-vknaidu-07s-projects.vercel.app/downloads/NOVA-Windows-0.3.0-beta.6-x64-Setup.exe",bytes=size,sha256=sha??new string('a',64),notes="Update"});
+Test("update manifest rejects untrusted URLs and malformed metadata",()=>
+{
+    foreach(var url in new[]{"http://nova-vknaidu-07s-projects.vercel.app/downloads/NOVA-Windows-x-x64-Setup.exe","https://evil.example/downloads/NOVA-Windows-x-x64-Setup.exe","https://user@nova-vknaidu-07s-projects.vercel.app/downloads/NOVA-Windows-x-x64-Setup.exe","https://nova-vknaidu-07s-projects.vercel.app/downloads/NOVA-Windows-x-x64-Setup.exe#x"})
+        try{DesktopUpdates.Parse(UpdateManifest(url));throw new Exception("Untrusted URL accepted");}catch(FormatException){}
+    foreach(var bytes in new[]{UpdateManifest(code:0),UpdateManifest(size:long.MaxValue),UpdateManifest(sha:"bad"),new byte[32769]})
+        try{DesktopUpdates.Parse(bytes);throw new Exception("Invalid update accepted");}catch(FormatException){}
+});
+await AsyncTest("updater refuses redirects and downgrades",async ()=>
+{
+    using(var updater=new DesktopUpdates(new FakeHttp(_=>new(System.Net.HttpStatusCode.Found))))
+        try{await updater.CheckAsync(7);throw new Exception("Redirect accepted");}catch(HttpRequestException){}
+    using(var updater=new DesktopUpdates(new FakeHttp(_=>new(System.Net.HttpStatusCode.OK){Content=new ByteArrayContent(UpdateManifest(code:7))})))Equal<DesktopRelease?>(null,await updater.CheckAsync(7));
+});
+await AsyncTest("updater verifies downloaded size and hash and removes corrupt files",async ()=>
+{
+    var bytes=Enumerable.Range(0,2048).Select(x=>(byte)x).ToArray();var hash=Convert.ToHexString(SHA256.HashData(bytes));
+    var release=DesktopUpdates.Parse(UpdateManifest(sha:hash));var folder=Path.Combine(Path.GetTempPath(),"nova-update-test-"+Guid.NewGuid().ToString("N"));
+    try
+    {
+        using var updater=new DesktopUpdates(new FakeHttp(_=>new(System.Net.HttpStatusCode.OK){Content=new ByteArrayContent(bytes)}));
+        var path=await updater.DownloadAsync(release,folder);Equal(hash,Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))));File.Delete(path);
+        var wrong=release with{Sha256=new string('0',64)};
+        try{await updater.DownloadAsync(wrong,folder);throw new Exception("Wrong hash accepted");}catch(FormatException){}
+        Equal(0,Directory.GetFiles(folder).Length);
+    }
+    finally {if(Directory.Exists(folder))Directory.Delete(folder,true);}
+});
+
 Console.WriteLine($"RESULT {passed} passed; {failures} failed");
 return failures == 0 ? 0 : 1;
 
@@ -272,4 +391,9 @@ sealed class FailingRelease : IInputBackend
     public void Set(string action, bool down) { if (!down && action == "key:87" && Fail) throw new InvalidOperationException("Simulated failure"); }
     public void Move(int x, int y) { }
     public void Scroll(int x) { }
+}
+
+sealed class FakeHttp(Func<HttpRequestMessage,HttpResponseMessage> respond) : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken cancellationToken) => Task.FromResult(respond(request));
 }

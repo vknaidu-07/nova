@@ -1,5 +1,5 @@
 #ifndef NovaVersion
-  #define NovaVersion "0.3.0-beta.4"
+  #define NovaVersion "0.3.0-beta.5"
 #endif
 #ifndef PublishDirectory
   #error PublishDirectory is required

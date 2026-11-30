@@ -9,4 +9,5 @@
     <EmbeddedResource Include="../../assets/nova-controller.ico" LogicalName="Nova.AppIcon"/>
     <EmbeddedResource Include="../../assets/nova-controller.png" LogicalName="Nova.BrandLogo"/>
   </ItemGroup>
+  <ItemGroup><AssemblyMetadata Include="NovaReleaseCode" Value="$(NovaReleaseCode)"/></ItemGroup>
 </Project>

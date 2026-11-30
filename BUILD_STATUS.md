@@ -1,5 +1,18 @@
 # NOVA build status
 
+## Current — 0.3.0-beta.5 (2026-12-01)
+
+Public beta now includes trusted PC reconnection and online update support. See [docs/RECONNECTION.md](docs/RECONNECTION.md) and [docs/ANDROID_ONLINE_UPDATES.md](docs/ANDROID_ONLINE_UPDATES.md). Android versionCode 7 uses the existing release signing key; Windows is a self-contained, per-user, unsigned x64 installer. Both public downloads and live feeds are hosted with the landing page.
+
+New reconnects always start disarmed, with fresh sessions. PC identity and remembered-phone metadata are protected with Windows DPAPI; Android credentials use Keystore AES-GCM. Automatic foreground retry, changed-address LAN discovery, explicit STOP pause, forget/revoke and corrupt-identity recovery are implemented. No native analog gamepad or USB input transport has been added. The touch/mouse input path and UI theme remain as before.
+
+Validation: 49 C# core/storage/TLS/discovery/update integration tests, 53 Android JVM tests, three Windows DPAPI persistence/recovery checks; debug APK, instrumentation APK and Windows build succeed. Android debug lint has zero errors and 22 warnings (including existing dependency and legacy icon warnings). Beta 5 physical phone/reconnect testing is pending because ADB currently reports no device; two new isolated Keystore device tests are compiled, not yet run. Earlier physical Minecraft/2048/gyro evidence below belongs to those earlier builds.
+
+Remaining product work: physical Wi-Fi recovery/device-matrix and sustained play QA, real racing-game gyro acceptance, Windows publisher code signing, wider game compatibility, final support/privacy/download guidance and subsequent design refinements. True analog gamepad output remains a future architecture feature.
+
+## Historical checkpoints
+
+
 Development version 0.2.0 — QR pairing and DualSense-style keyboard/mouse preset installed and checked. The full universal platform is NOT release complete.
 
 Milestone recorded on 2026-11-23. Development resumed for Minecraft hardware testing; basic keyboard/mouse acceptance and user-confirmed manual play are recorded in docs/compatibility/minecraft-26.3.md. Resume guidance is in NEXT_SESSION.md; milestone history is in docs/MILESTONES.md.
