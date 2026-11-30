@@ -1,4 +1,4 @@
-﻿using System.Drawing.Drawing2D;
+using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using System.Runtime.InteropServices;
 
@@ -7,6 +7,7 @@ namespace Nova.Desktop;
 internal static class NovaDesign
 {
     internal static readonly Color Background=Color.FromArgb(11,11,12), Surface=Color.FromArgb(20,20,22), Raised=Color.FromArgb(28,28,31), Border=Color.FromArgb(42,42,46), Text=Color.FromArgb(236,236,238), Muted=Color.FromArgb(160,160,168), Disabled=Color.FromArgb(107,107,115), Accent=Color.FromArgb(215,38,61), AccentHover=Color.FromArgb(230,57,80), AccentActive=Color.FromArgb(176,30,49), AccentSoft=Color.FromArgb(31,215,38,61), Danger=Color.FromArgb(224,90,103);
+    internal static readonly Color Connected = Color.FromArgb(61, 220, 151), Waiting = Color.FromArgb(245, 185, 74);
     private static readonly PrivateFontCollection Fonts=new();
     private static FontFamily Family=FontFamily.GenericSansSerif;
     private static FontFamily HeadingFamily=FontFamily.GenericSansSerif;
@@ -60,7 +61,8 @@ internal static class NovaDesign
 // rounded corners. It retains Click, tab focus, Space/Enter and IButtonControl.
 internal sealed class NovaButton: Control, IButtonControl
 {
-    internal bool Primary,Selected,Danger,Ghost;
+    internal bool Primary,Selected,Danger,Ghost,Leading;
+    internal Action<Graphics, Pen>? DrawIcon;
     private bool hovered,pressed,keyboardPressed,isDefault;
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public DialogResult DialogResult {get;set;}
@@ -99,7 +101,24 @@ internal sealed class NovaButton: Control, IButtonControl
         if(!Primary && !Ghost){using var border=new Pen(hovered?NovaDesign.Outline:NovaDesign.Border);e.Graphics.DrawPath(border,path);}
         if(Focused||isDefault){using var ring=NovaDesign.Rounded(new RectangleF(1,1,Width-3,Height-3),9);using var pen=new Pen(NovaDesign.Accent,2);e.Graphics.DrawPath(pen,ring);}
         var color=!Enabled?NovaDesign.Disabled:Danger?NovaDesign.Danger:Selected?NovaDesign.AccentHover:NovaDesign.Text;
-        TextRenderer.DrawText(e.Graphics,Text,Font,ClientRectangle,color,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine|TextFormatFlags.PreserveGraphicsClipping);
+        if (Leading && Selected)
+        {
+            using var indicator = new SolidBrush(NovaDesign.Accent);
+            e.Graphics.FillRectangle(indicator, 2, 12, 3, Math.Max(0, Height - 24));
+        }
+        var textBounds = Leading ? Rectangle.Inflate(ClientRectangle, -14, 0) : ClientRectangle;
+        if (DrawIcon != null)
+        {
+            var saved = e.Graphics.Save();
+            e.Graphics.TranslateTransform(14, (Height - 16) / 2f);
+            using var iconPen = new Pen(color, 1.4f);
+            DrawIcon(e.Graphics, iconPen);
+            e.Graphics.Restore(saved);
+            textBounds.X += 24;
+            textBounds.Width -= 24;
+        }
+        var alignment = Leading ? TextFormatFlags.Left : TextFormatFlags.HorizontalCenter;
+        TextRenderer.DrawText(e.Graphics,Text,Font,textBounds,color,alignment|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine|TextFormatFlags.PreserveGraphicsClipping);
     }
     protected override AccessibleObject CreateAccessibilityInstance()=>new ButtonAccessibility(this);
     private sealed class ButtonAccessibility(NovaButton owner):ControlAccessibleObject(owner) {
@@ -161,16 +180,29 @@ internal sealed class LayoutPreview: Panel
 // Keep the disabled input switch legible on dark surfaces without changing its state rules.
 internal sealed class NovaCheckBox: CheckBox
 {
-    internal NovaCheckBox(){SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,true);}
+    internal readonly bool Switch;
+    internal NovaCheckBox(bool asSwitch = false){Switch = asSwitch;SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,true);}
     protected override void OnPaint(PaintEventArgs e){
         e.Graphics.Clear(Parent?.BackColor??NovaDesign.Surface);
         e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
-        var box=new RectangleF(1,(Height-16)/2f,16,16);
-        using var path=NovaDesign.Rounded(box,3);
-        using var fill=new SolidBrush(Checked?NovaDesign.ActionFill:NovaDesign.Raised);e.Graphics.FillPath(fill,path);
-        using var edge=new Pen(Enabled?NovaDesign.Outline:NovaDesign.Border);e.Graphics.DrawPath(edge,path);
-        if(Checked){using var tick=new Pen(NovaDesign.Text,2);e.Graphics.DrawLines(tick,[new PointF(box.X+4,box.Y+8),new PointF(box.X+7,box.Y+11),new PointF(box.X+12,box.Y+5)]);}
-        TextRenderer.DrawText(e.Graphics,Text,Font,new Rectangle(25,0,Math.Max(0,Width-25),Height),Enabled?NovaDesign.Text:NovaDesign.Muted,TextFormatFlags.VerticalCenter|TextFormatFlags.WordBreak);
+        var box = new RectangleF(1, (Height - 18) / 2f, Switch ? 34 : 16, 18);
+        using var path = NovaDesign.Rounded(box, Switch ? 9 : 3);
+        using var fill = new SolidBrush(Checked ? NovaDesign.ActionFill : NovaDesign.Raised);
+        using var edge = new Pen(Enabled ? NovaDesign.Outline : NovaDesign.Border);
+        e.Graphics.FillPath(fill, path);
+        e.Graphics.DrawPath(edge, path);
+        if (Switch)
+        {
+            using var knob = new SolidBrush(Enabled ? NovaDesign.Text : NovaDesign.Muted);
+            e.Graphics.FillEllipse(knob, Checked ? 19 : 4, box.Y + 3, 12, 12);
+        }
+        else if (Checked)
+        {
+            using var tick = new Pen(NovaDesign.Text, 2);
+            e.Graphics.DrawLines(tick, [new PointF(4, box.Y + 9), new PointF(7, box.Y + 12), new PointF(13, box.Y + 5)]);
+        }
+        var inset = Switch ? 43 : 25;
+        TextRenderer.DrawText(e.Graphics,Text,Font,new Rectangle(inset,0,Math.Max(0,Width-inset),Height),Enabled?NovaDesign.Text:NovaDesign.Muted,TextFormatFlags.VerticalCenter|TextFormatFlags.WordBreak);
         if(Focused)ControlPaint.DrawFocusRectangle(e.Graphics,ClientRectangle,NovaDesign.Accent,Parent?.BackColor??BackColor);
     }
 }

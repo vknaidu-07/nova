@@ -42,5 +42,13 @@ class ProfileStore(context: Context,databaseName: String="nova.db"): SQLiteOpenH
         } finally {db.endTransaction()}
     }
     fun list(): List<Profile> = readableDatabase.rawQuery("SELECT json FROM profiles ORDER BY id",null).use { cursor -> buildList {while(cursor.moveToNext()) add(ProfileJson.decode(cursor.getString(0)))} }
-    fun delete(id: String) { writableDatabase.delete("profiles","id = ?",arrayOf(id)) }
+    fun delete(id: String): List<Profile> {
+        require(canDeleteLayout(id)) {"Starter layouts cannot be deleted"}
+        val db=writableDatabase;db.beginTransaction()
+        return try {
+            check(db.delete("profiles","id = ?",arrayOf(id))==1) {"This layout is no longer saved"}
+            val remaining=list().ifEmpty {listOf(defaultProfile().also {save(it)})}
+            db.setTransactionSuccessful();remaining
+        } finally {db.endTransaction()}
+    }
 }

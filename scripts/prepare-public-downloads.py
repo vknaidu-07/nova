@@ -22,7 +22,7 @@ digest = hashlib.sha256(apk.read_bytes()).hexdigest()
 manifest = dict(schemaVersion=1, packageId='io.nova.controller', versionCode=args.code,
                 versionName=args.version, minSdk=26,
                 apkUrl=f'{base or "https://YOUR-DOMAIN/downloads"}/{apk.name}',
-                sha256=digest, notes='Motion steering with calibration, A/D or arrow keys, and adjustable turn and center dead-zone angles.')
+                sha256=digest, notes='Delete custom layouts with confirmation. Matching NOVA controller branding, plus calibrated motion steering.')
 feed = directory / ('latest.json' if base else 'latest.template.json')
 feed.write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
 # Never leave a stale live feed next to a new unconfigured release.

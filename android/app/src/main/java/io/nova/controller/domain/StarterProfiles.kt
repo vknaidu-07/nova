@@ -3,6 +3,9 @@ package io.nova.controller.domain
 /** The only layouts seeded on a fresh public installation. No game-specific assets. */
 fun starterProfiles(): List<Profile> = listOf(defaultProfile(),joystickProfile())
 
+/** Starter layouts stay available; created, duplicated and imported layouts can be removed. */
+fun canDeleteLayout(id: String): Boolean = id != "default" && id != "nova-joystick"
+
 fun touchpadKeyboardProfile(): Profile {
     val mouse=Layer("touchpad","Touchpad",listOf(
         Control("touchpad","TOUCHPAD","mouse:left",.02f,.02f,.96f,.72f,kind="trackpad"),

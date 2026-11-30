@@ -72,6 +72,9 @@ class MainActivity: ComponentActivity() {
         var pairing by remember {mutableStateOf(false)}
         var presetMenu by remember {mutableStateOf(false)}
         var mappingHelp by remember {mutableStateOf(false)}
+        var deletionCandidate by remember {mutableStateOf<Profile?>(null)}
+        var deleting by remember {mutableStateOf(false)}
+        var deletionError by remember {mutableStateOf("")}
         var steeringPanel by remember {mutableStateOf(false)}
         var steeringSettings by remember {mutableStateOf(preferences.readSteeringSettings())}
         var invitationText by remember {mutableStateOf("")}
@@ -173,7 +176,8 @@ class MainActivity: ComponentActivity() {
             onSelect={p,edit->resetController();replace(p);layerIndex=0;editing=edit;library=false;fullscreen=false;selected=null},
             onCreate={createLayout()},
             onSensitivity={sensitivity=it},onLabels={labels=!labels},labels=labels,
-            onImport={importer.launch(arrayOf("application/json","text/plain","application/octet-stream"))},onSteering={openSteering()})
+            onImport={importer.launch(arrayOf("application/json","text/plain","application/octet-stream"))},onSteering={openSteering()},
+            onDelete={deletionError="";deletionCandidate=it})
         else Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().padding(if(fullscreen)0.dp else 8.dp)) {
             if(!fullscreen) {
             Row(Modifier.fillMaxWidth().heightIn(min=48.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)) {
@@ -238,7 +242,7 @@ class MainActivity: ComponentActivity() {
                     OutlinedTextField(value=profile.name,onValueChange={if(it.length<=80)replace(profile.copy(name=it))},label={Text("Profile name")})
                     Row {
                         TextButton(shape=MaterialTheme.shapes.small,onClick={work.launch {val copy=profile.copy(id=UUID.randomUUID().toString(),name=(profile.name+" copy").take(80));replace(copy);persist(copy)}}) {Text("Duplicate")}
-                        TextButton(shape=MaterialTheme.shapes.small,enabled=profiles.size>1,onClick={work.launch {withContext(Dispatchers.IO){store.delete(profile.id)};profiles=profiles.filterNot {it.id==profile.id};replace(profiles.first());layerIndex=0}}) {Text("Delete profile")}
+                        if(canDeleteLayout(profile.id))TextButton(shape=MaterialTheme.shapes.small,onClick={deletionError="";deletionCandidate=profile}) {Text("Delete layout",color=NovaPalette.Danger)}
                     }
                     val c=layer.controls.firstOrNull {it.id==selected}
                     if(c!=null) {
@@ -284,6 +288,31 @@ class MainActivity: ComponentActivity() {
                 if(layer.controls.any {it.kind=="moveStick"}) TextButton(shape=MaterialTheme.shapes.small,onClick={mappingHelp=true}) {Text("Bindings",style=MaterialTheme.typography.labelSmall)}
             }
         }
+        }
+        deletionCandidate?.let {candidate ->
+            AlertDialog(onDismissRequest={if(!deleting)deletionCandidate=null},title={Text("Delete layout?")},text={
+                Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                    Text("Delete “${candidate.name}” from this phone? Export a copy first if you want to keep it.")
+                    if(deletionError.isNotEmpty())Text(deletionError,color=MaterialTheme.colorScheme.error)
+                }
+            },confirmButton={TextButton(enabled=!deleting,onClick={work.launch {
+                if(deleting)return@launch
+                deleting=true;deletionError=""
+                try {
+                    if(profile.id==candidate.id)resetController()
+                    val remaining=withContext(Dispatchers.IO){store.delete(candidate.id)}
+                    profiles=remaining.sortedBy {it.name}
+                    undo.removeAll {it.id==candidate.id};redo.removeAll {it.id==candidate.id}
+                    if(profile.id==candidate.id) {
+                        replace(remaining.firstOrNull {it.id=="default"} ?: remaining.first(),false)
+                        layerIndex=0;selected=null;editing=false;fullscreen=false;library=true;undo.clear();redo.clear()
+                    }
+                    message="Layout deleted";deletionCandidate=null
+                } catch(e: CancellationException) {throw e}
+                catch(e: Exception) {deletionError="Could not delete layout: ${e.message ?: "Try again"}"}
+                finally {deleting=false}
+            }}) {Text(if(deleting)"Deleting…" else "Delete",color=NovaPalette.Danger)}},
+                dismissButton={TextButton(enabled=!deleting,onClick={deletionCandidate=null}) {Text("Cancel")}})
         }
         if(mappingHelp) AlertDialog(onDismissRequest={mappingHelp=false},title={Text("Controller bindings")},text={
             Column(Modifier.verticalScroll(rememberScrollState())) {

@@ -8,6 +8,45 @@ import org.junit.Test
 import java.util.UUID
 
 class PublicInstallTest {
+    @Test fun deletingCustomLayoutPersistsAndLeavesOtherLayoutsUntouched() {
+        val context=InstrumentationRegistry.getInstrumentation().targetContext
+        val database="nova-delete-test-${UUID.randomUUID()}.db"
+        try {
+            ProfileStore(context,database).use {store->
+                store.initializeIfEmpty(starterProfiles())
+                store.save(newCustomProfile("remove-me"));store.save(newCustomProfile("keep-me"))
+                val remaining=store.delete("remove-me")
+                assertFalse(remaining.any {it.id=="remove-me"})
+                assertTrue(remaining.any {it.id=="keep-me"})
+                assertEquals(3,remaining.size)
+            }
+            ProfileStore(context,database).use {store->
+                assertFalse(store.initializeIfEmpty(starterProfiles()).any {it.id=="remove-me"})
+                assertTrue(store.list().any {it.id=="keep-me"})
+            }
+        } finally {context.deleteDatabase(database)}
+    }
+    @Test fun starterLayoutsAreProtectedEvenWhenRenamed() {
+        val context=InstrumentationRegistry.getInstrumentation().targetContext
+        val database="nova-delete-starter-${UUID.randomUUID()}.db"
+        try {ProfileStore(context,database).use {store->
+            store.initializeIfEmpty(starterProfiles())
+            store.save(defaultProfile().copy(name="My renamed starter"))
+            for(id in listOf("default","nova-joystick"))assertTrue(runCatching {store.delete(id)}.isFailure)
+            assertEquals(2,store.list().size)
+        }} finally {context.deleteDatabase(database)}
+    }
+    @Test fun deletingLastLegacyCustomLayoutCreatesAUsableFallbackAtomically() {
+        val context=InstrumentationRegistry.getInstrumentation().targetContext
+        val database="nova-delete-last-${UUID.randomUUID()}.db"
+        try {ProfileStore(context,database).use {store->
+            store.save(newCustomProfile("last-custom"))
+            assertEquals(listOf("default"),store.delete("last-custom").map {it.id})
+            assertEquals(listOf("default"),store.initializeIfEmpty(starterProfiles()).map {it.id})
+            assertTrue(runCatching {store.delete("missing")}.isFailure)
+            assertEquals(listOf("default"),store.list().map {it.id})
+        }} finally {context.deleteDatabase(database)}
+    }
     @Test fun firstRunSeedsOnlyGenericLayoutsAndPreservesUserChangesOnNextRun() {
         val context=InstrumentationRegistry.getInstrumentation().targetContext
         val database="nova-install-test-${UUID.randomUUID()}.db"

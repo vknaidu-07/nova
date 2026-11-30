@@ -32,4 +32,4 @@ Android references: [game rotation vector](https://developer.android.com/develop
 
 Verified on the connected Samsung SM-M176B: 48 JVM tests, 10 on-device tests (two steering/sensor/preference checks plus eight touch regressions), and zero Android lint errors. The user also tested the live preview and confirmed that its wheel and Left/Right labels follow the correct physical direction. End-to-end behavior in a particular racing game has not yet been confirmed.
 
-Version: Android `0.3.0-beta.3`, code `5`. The APK update must use the same signing key as the existing installation. The development phone's debug installation is updated with the debug key; public downloads use the existing private release key.
+Introduced in Android `0.3.0-beta.3`, code `5`. The APK update must use the same signing key as the existing installation. The development phone's debug installation is updated with the debug key; public downloads use the existing private release key.

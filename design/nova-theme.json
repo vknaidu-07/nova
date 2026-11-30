@@ -7,6 +7,8 @@
   "accent": "#D7263D",
   "text": "#ECECEE",
   "muted": "#A0A0A8",
+  "connected": "#3DDC97",
+  "waiting": "#F5B94A",
   "danger": "#E05A67",
   "font": "Inter",
   "spacing": [

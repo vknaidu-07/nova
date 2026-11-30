@@ -1,0 +1,27 @@
+NOVA Windows Companion - dependency notices
+
+Microsoft .NET Runtime, Windows Desktop Runtime and ASP.NET Core Runtime:
+Copyright Microsoft Corporation and .NET contributors. Their original licenses
+and third-party notices are included in the licenses subdirectories.
+
+Microsoft.Data.Sqlite / Microsoft.Data.Sqlite.Core:
+Copyright Microsoft Corporation. All rights reserved. MIT license; the .NET
+license text is included with the runtime notices.
+
+QRCoder 1.7.0:
+Copyright 2013-2025 Raffael Herrmann. Copyright 2024-2025 Shane Krueger.
+MIT license. See licenses/QRCoder-LICENSE.txt.
+
+SQLitePCLRaw 2.1.13 (managed/provider/bundle/native packaging):
+Copyright 2014-2024 SourceGear, LLC. Apache License 2.0.
+See licenses/Apache-2.0.txt. Original NuGet package metadata is also included.
+The SQLite database engine is provided upstream as public-domain software.
+
+Inter, Manrope and Poppins fonts: SIL Open Font License. Their original notices
+are included with the files in assets/fonts.
+
+Installer engine: Inno Setup, copyright Jordan Russell and Martijn Laan.
+The upstream license is included in licenses/Inno-Setup-LICENSE.txt.
+
+The NOVA controller outline is original project artwork based on the user's
+specified empty crimson controller silhouette.

@@ -1,6 +1,7 @@
 package io.nova.controller
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -15,6 +16,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.nova.controller.domain.*
@@ -23,12 +27,15 @@ import io.nova.controller.data.*
 @Composable fun LibraryScreen(
     profiles: List<Profile>,selected: String,net: ConnectionState,sensitivity: Float,
     onConnect: ()->Unit,onSelect: (Profile,Boolean)->Unit,onCreate: ()->Unit,
-    onSensitivity: (Float)->Unit,onLabels: ()->Unit,labels: Boolean,onImport: ()->Unit,onSteering: ()->Unit
+    onSensitivity: (Float)->Unit,onLabels: ()->Unit,labels: Boolean,onImport: ()->Unit,onSteering: ()->Unit,onDelete: (Profile)->Unit
 ) {
     var settings by remember {mutableStateOf(false)}
     Row(Modifier.fillMaxSize().safeDrawingPadding()) {
         Column(Modifier.width(112.dp).fillMaxHeight().background(NovaPalette.Surface).padding(8.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-            Text("NOVA",style=MaterialTheme.typography.headlineSmall,color=NovaPalette.AccentHover)
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                Image(painterResource(R.drawable.ic_nova_mark),contentDescription="NOVA controller logo",modifier=Modifier.width(30.dp).height(22.dp))
+                Text("NOVA",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge,maxLines=1)
+            }
             Spacer(Modifier.height(16.dp))
             FilledTonalButton(onClick={settings=false},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(8.dp),colors=ButtonDefaults.filledTonalButtonColors(containerColor=if(!settings)NovaPalette.Selection else NovaPalette.Surface,contentColor=if(!settings)NovaPalette.AccentHover else NovaPalette.Muted)) {Text("Layouts")}
             TextButton(shape=MaterialTheme.shapes.small,onClick={settings=true},modifier=Modifier.fillMaxWidth()) {Text("Settings",color=if(settings)NovaPalette.AccentHover else NovaPalette.Muted)}
@@ -70,21 +77,22 @@ import io.nova.controller.data.*
                     TextButton(shape=MaterialTheme.shapes.small,onClick=onCreate) {Text("+ New layout")}
                     TextButton(shape=MaterialTheme.shapes.small,onClick=onImport) {Text("Import preset")}
                 }}
-                items(profiles,key={it.id}) {p->LayoutCard(p,p.name,"${p.layers.size} context${if(p.layers.size==1)"" else "s"} · ${p.layers.sumOf {it.controls.size}} controls",p.id==selected,{onSelect(p,false)},{onSelect(p,true)})}
+                items(profiles,key={it.id}) {p->LayoutCard(p,p.name,"${p.layers.size} context${if(p.layers.size==1)"" else "s"} · ${p.layers.sumOf {it.controls.size}} controls",p.id==selected,{onSelect(p,false)},{onSelect(p,true)},if(canDeleteLayout(p.id))({onDelete(p)})else null)}
             }
         }
     }
 }
 
-@Composable private fun LayoutCard(profile: Profile,title: String,description: String,selected: Boolean,onPlay: ()->Unit,onEdit: (()->Unit)?=null) {
+@Composable private fun LayoutCard(profile: Profile,title: String,description: String,selected: Boolean,onPlay: ()->Unit,onEdit: (()->Unit)?=null,onDelete: (()->Unit)?=null) {
     OutlinedCard(onClick=onPlay,shape=RoundedCornerShape(16.dp),colors=CardDefaults.outlinedCardColors(containerColor=NovaPalette.Surface),border=androidx.compose.foundation.BorderStroke(1.dp,if(selected)NovaPalette.Accent else NovaPalette.Border)) {
         LayoutThumbnail(profile,Modifier.fillMaxWidth().height(112.dp).padding(12.dp))
         Column(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=12.dp)) {
             Text(title,maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.titleMedium)
             Text(if(selected) "Active · $description" else description,style=MaterialTheme.typography.bodySmall,color=NovaPalette.Muted)
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
-                if(onEdit!=null)TextButton(shape=MaterialTheme.shapes.small,onClick=onEdit) {Text("Edit")}
-                TextButton(shape=MaterialTheme.shapes.small,onClick=onPlay) {Text("Play  →")}
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+                if(onDelete!=null)TextButton(onClick=onDelete,contentPadding=PaddingValues(horizontal=8.dp),modifier=Modifier.semantics {contentDescription="Delete layout $title"}) {Text("Delete",color=NovaPalette.Danger)}
+                if(onEdit!=null)TextButton(shape=MaterialTheme.shapes.small,onClick=onEdit,contentPadding=PaddingValues(horizontal=8.dp)) {Text("Edit")}
+                TextButton(shape=MaterialTheme.shapes.small,onClick=onPlay,contentPadding=PaddingValues(horizontal=8.dp)) {Text("Play  →")}
             }
         }
     }
