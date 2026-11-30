@@ -1,0 +1,71 @@
+/* The setup is a single native-scroll journey. Its controls work without pinning. */
+.setup.setup-story{position:relative;max-width:none;padding:0;border-top:1px solid var(--border)}
+.setup-stage{max-width:1680px;margin:auto;padding:clamp(30px,5svh,64px) var(--page) 32px;display:flex;flex-direction:column;gap:12px;min-height:780px}
+.setup-story.is-scroll-story{height:370svh}
+.is-scroll-story .setup-stage{position:sticky;top:0;height:100svh;min-height:640px}
+.setup-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:28px}
+.setup-heading h2{font-size:clamp(36px,4.8vw,68px);margin-top:12px;letter-spacing:-.06em}
+.setup-heading>p{font-size:12px;line-height:1.9;padding-bottom:5px}
+.setup-device-scene{position:relative;display:flex;align-items:center;justify-content:center;flex:1;min-height:0;width:min(100%,1080px);margin:0 auto;padding-bottom:30px}
+.setup-illustration{display:block;width:100%;height:100%;max-height:520px;overflow:visible}
+.setup-illustration text{font-family:Manrope,Arial,sans-serif;fill:#f3edf5;letter-spacing:0}
+.setup-illustration .setup-svg-label{font-size:10px;font-weight:700;letter-spacing:.04em}
+.setup-illustration .setup-svg-secondary{font-size:9px;fill:#b9acbf;font-weight:400}
+.setup-illustration .setup-svg-micro{font-size:7px;fill:#c9a8bc;font-weight:700;letter-spacing:.08em}
+.setup-illustration .setup-svg-title{font-size:14px;font-weight:700;letter-spacing:-.035em}
+.setup-illustration .setup-phone-brand{font-size:25px;font-weight:700;letter-spacing:-.06em}
+.setup-illustration .setup-pc-title{font-size:20px;font-weight:700;letter-spacing:-.04em}
+.setup-illustration .setup-approve-label{font-size:11px;font-weight:700;fill:white}
+.setup-coral{color:#f47797}
+.setup-ui-card{fill:#2c2231;stroke:#665164;stroke-width:1}
+.setup-scan-brackets{fill:none;stroke:#eb7596;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.setup-router>rect{fill:#1b1821;stroke:#715563;stroke-width:1}
+.setup-router use{color:#f499b3}.setup-router circle{fill:#f4a4be}
+.setup-network-path{fill:none;stroke:#bd6383;stroke-width:1.5;stroke-linecap:round}
+[data-setup-network],.setup-stream,.setup-pair-check,[data-setup-screen]:not([data-setup-screen="0"]){opacity:0}
+.setup-scene-status{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;white-space:nowrap;color:#cdb5c4;font-size:10px}
+.setup-scene-status i{width:5px;height:5px;background:#f48ba8;border-radius:50%}
+.setup-story-controls{position:relative;flex-shrink:0;width:min(100%,1000px);margin:0 auto}
+.setup-story .setup-steps{position:relative;z-index:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;padding:0;margin:6px 0 22px;list-style:none}
+.setup-story .setup-steps li{min-width:0}
+.setup-story .setup-steps li:after{display:none}
+.setup-story .setup-steps button{display:flex;flex-direction:column;align-items:center;justify-content:start;gap:12px;padding:0 4px;min-height:80px;width:100%;color:#a8a0b2;background:none;font-size:11px;line-height:1.3}
+.setup-story .setup-steps button>span{width:48px;height:48px;display:grid;place-items:center;border:1px solid #51414e;border-radius:50%;background:#0b0b0e;color:#aaa1b2}
+.setup-steps button>span svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.setup-story .setup-steps .is-complete button>span{background:#211821;border-color:#96546d;color:#e693b0}
+.setup-story .setup-steps button[aria-pressed=true]{color:#fff}
+.setup-story .setup-steps button[aria-pressed=true]>span{background:#4f2537;border-color:#ef7d9d;color:#ffb8cf}
+.setup-story .setup-steps button:focus-visible{outline-offset:4px;border-radius:5px}
+.setup-rail-track{position:absolute;top:30px;left:10%;width:80%;height:1px;background:#3e303e;pointer-events:none}
+.setup-rail-fill{display:block;background:#d76c8e;height:100%;transform:scaleX(0);transform-origin:left center}
+.setup-story-copy{text-align:center;max-width:660px;margin:0 auto;min-height:94px}
+.setup-story-copy h3{font-size:22px;line-height:1.3;letter-spacing:-.04em;margin:0 0 10px}
+.setup-story .setup-description{font-size:12px;line-height:1.8;text-align:center;min-height:44px;margin:0;color:#aaa4b4;max-width:none}
+.setup-scroll-hint{display:none;text-align:center;font-size:9px;color:#aaa0b2;letter-spacing:.06em;margin-top:12px}
+.is-scroll-story .setup-scroll-hint{display:block}.setup-scroll-hint span{margin-left:8px;color:#f197b4;font-size:13px}
+@media (hover:hover) and (pointer:fine){.setup-story .setup-steps button:hover{color:#fff}.setup-story .setup-steps button:hover>span{border-color:#e09ab3}}
+@media(min-height:640px) and (max-height:780px){.is-scroll-story .setup-stage{padding-top:25px;padding-bottom:18px;gap:4px}.setup-heading h2{font-size:clamp(32px,4vw,48px)}.setup-story-copy{min-height:88px}.setup-scroll-hint{margin-top:0}.setup-story .setup-steps{margin-bottom:12px}.setup-heading .eyebrow{font-size:9px}}
+@media(max-width:760px){
+ .setup-stage{padding:45px 24px 30px;min-height:650px;gap:12px}
+ .setup-story.is-scroll-story{height:350svh}
+ .is-scroll-story .setup-stage{padding-top:34px;padding-bottom:24px}
+ .setup-heading{display:block}.setup-heading .eyebrow{font-size:8px}
+ .setup-heading h2{font-size:clamp(30px,6.8vw,46px);margin-top:14px;white-space:nowrap}
+ .setup-heading>p{font-size:11px;margin-top:12px;line-height:1.7}.setup-heading>p br{display:none}
+ .setup-device-scene{padding-bottom:38px;min-height:240px}
+ .setup-illustration{width:112%;max-width:none;flex-shrink:0;max-height:380px}
+ .setup-scene-status{bottom:14px;font-size:9px;gap:7px}
+ .setup-story .setup-steps{gap:3px;margin:4px 0 18px}
+ .setup-story .setup-steps button{font-size:9px;gap:10px;min-height:71px;padding:0 1px}
+ .setup-story .setup-steps button>span{width:40px;height:40px}.setup-steps button>span svg{width:18px;height:18px}
+ .setup-rail-track{top:24px}.setup-story-copy{min-height:118px}
+ .setup-story-copy h3{font-size:20px;max-width:330px;margin:0 auto 10px}
+ .setup-story .setup-description{font-size:11px;min-height:60px}
+ .setup-scroll-hint{margin-top:2px;font-size:8px}
+}
+@media(max-width:370px){.setup-stage,.is-scroll-story .setup-stage{padding-left:18px;padding-right:18px}.setup-heading h2{font-size:29px}.setup-heading>p{font-size:10px}.setup-story .setup-steps button{font-size:8px}.setup-story-copy h3{font-size:18px}.setup-story .setup-description{font-size:10px}.setup-scene-status{font-size:8px}}
+@media(max-width:760px) and (min-height:640px) and (max-height:740px){.is-scroll-story .setup-stage{padding-top:24px;padding-bottom:16px;gap:4px}.setup-heading>p{display:none}.setup-device-scene{min-height:225px}.setup-story-copy{min-height:112px}.setup-story .setup-steps{margin-bottom:10px}}
+@media(max-height:639px){.setup-stage{min-height:0;padding-top:48px;padding-bottom:48px}.setup-device-scene{height:350px;flex:auto}.setup-heading h2{font-size:clamp(28px,4.8vw,40px)}}
+html[data-motion=reduced] .setup-stage{min-height:0}
+html[data-motion=reduced] .setup-device-scene{height:400px;flex:auto}
+@media(max-width:760px){html[data-motion=reduced] .setup-device-scene{height:275px}}

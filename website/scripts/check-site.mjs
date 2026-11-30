@@ -53,7 +53,7 @@ try {
  await page.getByRole('tab',{name:'Touchpad + keys'}).focus();await page.keyboard.press('ArrowLeft');assert.equal(await page.getByRole('tab',{name:'Joystick',exact:true}).getAttribute('aria-selected'),'true');
  results.push('Pointer drag/release, keyboard joystick, buttons, size/reset, keyboard preview and tab navigation');
  await page.screenshot({path:resolve(output,'desktop-playground.png')});
- await page.locator('[data-step="3"]').click();assert.match(await page.locator('#setup-description').textContent(),/Approve the phone/);
+ await page.locator('[data-step="3"]').click();await page.waitForFunction(()=>document.querySelector('#setup')?.getAttribute('data-setup-step')==='3');assert.match(await page.locator('#setup-description').textContent(),/Approve the phone/);
  await page.getByRole('link',{name:/Get NOVA/}).click();await page.waitForTimeout(800);
  const windowsInfo=JSON.parse(readFileSync('public/downloads/windows-download-info.json','utf8'));
  const [windowsDownload]=await Promise.all([page.waitForEvent('download'),page.getByRole('link',{name:'Download for Windows',exact:false}).click()]);

@@ -10,6 +10,7 @@
   <link rel="preload" href="/fonts/Manrope-Bold.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="stylesheet" href="/src/style.css" />
   <link rel="stylesheet" href="/src/world.css" />
+  <link rel="stylesheet" href="/src/setup-story.css" />
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -67,7 +68,156 @@
     </div>
   </section>
   <section class="customization section-wrap" aria-labelledby="custom-title"><div class="custom-copy reveal"><p class="eyebrow">NO TWO PLAYERS ALIKE</p><h2 id="custom-title">Move it.<br>Shape it.<br><em>Make it yours.</em></h2><p>A circle here. A shortcut there.<br>Build a layout around your hands,<br>your game, your way of playing.</p><a href="#playground" class="text-link">Try the playground <span aria-hidden="true">↗</span></a></div><div class="layout-blueprint reveal" aria-label="Concept of moving a controller button to a new position"><span class="blueprint-corner tl"></span><span class="blueprint-corner br"></span><div class="blueprint-label">LAYOUT STUDIO </div><div class="blueprint-ghost ghost-one">A</div><div class="blueprint-ghost ghost-two">A</div><svg class="blueprint-line" viewBox="0 0 400 260" aria-hidden="true"><path d="M100 170 C190 170 180 70 300 70"/></svg><div class="blueprint-control">A</div><div class="blueprint-tags"><span>Custom bindings</span><span>Multiple layers</span><span>Local saves</span></div></div></section>
-  <section id="setup" class="setup section-wrap" aria-labelledby="setup-title"><div class="section-heading reveal"><div><p class="eyebrow">TWO DEVICES. ONE CONNECTION.</p><h2 id="setup-title">Scan. Approve.<br><em>Play.</em></h2></div><p>A few simple steps.<br>Then you're in control.</p></div><div class="connection-scene reveal" aria-hidden="true"><div class="connection-phone"><img src="/logo.svg" alt=""/><strong>NOVA</strong><span>Ready to connect</span><i>⌁</i></div><div class="connection-beam"><span></span><span></span><span></span><small>WI-FI</small></div><div class="connection-laptop"><div class="laptop-screen"><div class="laptop-nav"><img src="/logo.svg" alt=""/> NOVA <span>PC COMPANION</span></div><div class="demo-qr"><i></i><strong>Demo QR</strong><span>Scan with NOVA</span></div><span class="laptop-footer">YOUR PHONE IS YOUR CONTROLLER.</span></div><div class="laptop-base"></div></div></div><ol class="setup-steps reveal"><li><button data-step="0" aria-pressed="true"><span>01</span>Install both</button></li><li><button data-step="1" aria-pressed="false"><span>02</span>Same Wi-Fi</button></li><li><button data-step="2" aria-pressed="false"><span>03</span>Scan QR</button></li><li><button data-step="3" aria-pressed="false"><span>04</span>Approve</button></li><li><button data-step="4" aria-pressed="false"><span>05</span>Play</button></li></ol><p id="setup-description" class="setup-description" role="status">Install the Android app on your phone and the Windows companion on your PC. You need both.</p></section>
+  <section id="setup" class="setup setup-story" aria-labelledby="setup-title" data-setup-step="0">
+    <div class="setup-stage">
+      <div class="setup-heading">
+        <div><p class="eyebrow">TWO DEVICES. ONE CONNECTION.</p><h2 id="setup-title">Scan. Approve. <em>Play.</em></h2></div>
+        <p>From the first connection<br>to your next move.</p>
+      </div>
+      <div class="setup-device-scene">
+        <svg class="setup-illustration" viewBox="60 0 970 520" role="img" aria-label="NOVA installed on an Android phone and Windows laptop.">
+          <defs>
+            <linearGradient id="setup-metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#77717e"/><stop offset=".3" stop-color="#2c2932"/><stop offset=".75" stop-color="#524751"/><stop offset="1" stop-color="#c2b6bb"/></linearGradient>
+            <linearGradient id="setup-glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#24212b"/><stop offset=".5" stop-color="#131218"/><stop offset="1" stop-color="#20141e"/></linearGradient>
+            <linearGradient id="setup-button" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ef5578"/><stop offset="1" stop-color="#b91e42"/></linearGradient>
+            <radialGradient id="setup-floor"><stop stop-color="#93374e" stop-opacity=".16"/><stop offset="1" stop-color="#93374e" stop-opacity="0"/></radialGradient>
+            <linearGradient id="setup-game-sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#271b32"/><stop offset="1" stop-color="#11131d"/></linearGradient>
+            <clipPath id="setup-phone-clip"><rect x="-74" y="-145" width="148" height="290" rx="22"/></clipPath>
+            <clipPath id="setup-pc-clip"><rect x="478" y="148" width="464" height="270" rx="8"/></clipPath>
+            <symbol id="setup-controller" viewBox="0 0 64 44"><path d="M20 7c-5-4-11-1-13 5L2 34c-1 6 5 9 9 5l10-9h22l10 9c4 4 10 1 9-5l-5-22c-2-6-8-9-13-5H20Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+            <symbol id="setup-wifi" viewBox="0 0 40 32"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M3 9Q20-5 37 9M9 16Q20 6 31 16M15 23q5-5 10 0"/><circle cx="20" cy="29" r="1.5" fill="currentColor" stroke="none"/></g></symbol>
+            <symbol id="setup-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+            <symbol id="setup-qr" viewBox="0 0 100 100">
+              <g fill="none" stroke="currentColor" stroke-width="5"><path d="M3 3h25v25H3zM72 3h25v25H72zM3 72h25v25H3z"/></g>
+              <g fill="currentColor"><path d="M10 10h11v11H10zM79 10h11v11H79zM10 79h11v11H10zM38 1h9v9h-9zM55 5h9v17h-9zM35 20h14v9H35zM42 35h8v15h-8zM55 30h13v8H55zM75 36h10v10H75zM91 38h8v19h-8zM1 38h10v9H1zM16 35h16v8H16zM22 49h12v16H22zM2 55h13v8H2zM42 58h19v8H42zM58 44h14v10H58zM72 57h12v17H72zM90 67h9v9h-9zM38 74h9v17h-9zM52 75h11v9H52zM52 92h22v7H52zM73 82h10v10H73zM89 86h10v13H89z"/></g>
+            </symbol>
+          </defs>
+          <g aria-hidden="true">
+            <ellipse cx="545" cy="448" rx="470" ry="69" fill="url(#setup-floor)"/>
+            <g data-setup-network>
+              <path class="setup-network-path setup-network-phone" d="M442 100C330 100 250 102 210 128" pathLength="1"/>
+              <path class="setup-network-path" d="M548 100C640 100 690 110 710 139" pathLength="1"/>
+              <g class="setup-router"><rect x="409" y="30" width="172" height="73" rx="25"/><use href="#setup-wifi" x="428" y="49" width="34" height="28"/><text x="474" y="59" class="setup-svg-label">SAME WI-FI</text><text x="474" y="79" class="setup-svg-secondary">Both connected</text><circle cx="565" cy="48" r="3"/></g>
+              <circle class="setup-phone-anchor" cx="210" cy="128" r="3" fill="#ef7190"/><circle cx="710" cy="139" r="3" fill="#ef7190"/>
+            </g>
+            <g transform="translate(210 285)">
+              <g class="setup-phone-position">
+                <g class="setup-phone-tilt">
+                  <rect x="-83" y="-155" width="166" height="314" rx="30" fill="#050507" stroke="#121116" stroke-width="4"/>
+                  <rect x="-82" y="-158" width="164" height="314" rx="29" fill="url(#setup-metal)"/>
+                  <rect x="-79" y="-155" width="158" height="308" rx="27" fill="#07080b"/>
+                  <path d="M83-90v35m0 13v18M-83-75v39" stroke="#6f6571" stroke-width="3" stroke-linecap="round"/>
+                  <g clip-path="url(#setup-phone-clip)">
+                    <rect x="-74" y="-145" width="148" height="290" rx="22" fill="url(#setup-glass)"/>
+                    <g data-setup-screen="0">
+                      <use href="#setup-controller" x="-25" y="-62" width="50" height="36" class="setup-coral"/>
+                      <text x="0" y="1" text-anchor="middle" class="setup-phone-brand">NOVA</text>
+                      <text x="0" y="26" text-anchor="middle" class="setup-svg-secondary">Your next controller.</text>
+                      <rect x="-45" y="55" width="90" height="3" rx="1.5" fill="#3b303c"/>
+                      <rect class="setup-install-fill" x="-45" y="55" width="90" height="3" rx="1.5" fill="#ed6385"/>
+                      <text x="0" y="84" text-anchor="middle" class="setup-svg-secondary">Android app</text>
+                    </g>
+                    <g data-setup-screen="1">
+                      <use href="#setup-wifi" x="-22" y="-74" width="44" height="35" class="setup-coral"/>
+                      <text x="0" y="-11" text-anchor="middle" class="setup-svg-title">You're online.</text>
+                      <rect x="-59" y="14" width="118" height="55" rx="11" class="setup-ui-card"/>
+                      <circle cx="-42" cy="34" r="3" fill="#ed7190"/><text x="-31" y="37" class="setup-svg-label">Home Wi-Fi</text>
+                      <text x="-31" y="55" class="setup-svg-secondary">Connected</text>
+                    </g>
+                    <g data-setup-screen="2">
+                      <text x="0" y="-90" text-anchor="middle" class="setup-svg-label">SCAN PC QR</text>
+                      <rect x="-53" y="-62" width="106" height="118" rx="12" fill="#0b0c11"/>
+                      <use href="#setup-qr" x="-34" y="-39" width="68" height="68" color="#9b859b"/>
+                      <path d="M-52-36v-24h24M28-60h24v24M52 30v24H28M-28 54h-24V30" class="setup-scan-brackets"/>
+                      <path class="setup-scan-line" d="M-47-48H47" stroke="#ff789a" stroke-width="2"/>
+                      <text x="0" y="88" text-anchor="middle" class="setup-svg-secondary">Invitation found</text>
+                    </g>
+                    <g data-setup-screen="3">
+                      <circle cx="0" cy="-33" r="29" class="setup-ui-card"/>
+                      <path d="M-10-37v-7a10 10 0 0 1 20 0v7m-24 0h28v23h-28z" fill="none" stroke="#ed7190" stroke-width="2"/>
+                      <text x="0" y="24" text-anchor="middle" class="setup-svg-title">Almost there.</text>
+                      <text x="0" y="48" text-anchor="middle" class="setup-svg-secondary">Approve on your PC.</text>
+                      <g class="setup-pair-check"><circle cx="0" cy="84" r="13" fill="#553042"/><use href="#setup-check" x="-10" y="74" width="20" height="20" color="#ffbfd0"/></g>
+                    </g>
+                    <g data-setup-screen="4" transform="rotate(-90)">
+                      <rect x="-140" y="-70" width="280" height="140" fill="#131219"/>
+                      <text x="-119" y="-48" class="setup-svg-label">NOVA</text><text x="116" y="-48" text-anchor="end" class="setup-svg-micro">CONNECTED</text>
+                      <rect x="-30" y="-26" width="61" height="38" rx="7" class="setup-ui-card"/>
+                      <path d="M-102-7v-15m-8 8h16" stroke="#aaa0b2" stroke-width="6" stroke-linecap="round"/>
+                      <circle cx="-70" cy="26" r="25" fill="#19191f" stroke="#746173"/><circle class="setup-game-stick" cx="-70" cy="26" r="13" fill="#4d384c" stroke="#c56a89"/>
+                      <circle cx="35" cy="32" r="20" fill="#19191f" stroke="#746173"/><circle cx="35" cy="32" r="11" fill="#433144"/>
+                      <g fill="#502539" stroke="#b45b7a"><circle cx="106" cy="-4" r="10"/><circle cx="89" cy="14" r="10"/><circle cx="123" cy="14" r="10"/><circle cx="106" cy="32" r="10"/></g>
+                      <g class="setup-svg-micro" text-anchor="middle"><text x="106" y="-1">Y</text><text x="89" y="17">X</text><text x="123" y="17">B</text><text x="106" y="35">A</text></g>
+                    </g>
+                  </g>
+                  <rect x="-22" y="-141" width="44" height="8" rx="4" fill="#08090b"/>
+                  <rect x="-22" y="139" width="44" height="3" rx="1.5" fill="#736b79"/>
+                </g>
+              </g>
+            </g>
+            <g class="setup-stream"><path d="M375 282H458" stroke="#bc546f" stroke-width="1"/><g fill="#f47e9d"><circle class="setup-input-packet" cx="377" cy="282" r="3"/><circle class="setup-input-packet" cx="385" cy="282" r="3"/><circle class="setup-input-packet" cx="393" cy="282" r="3"/></g><text x="415" y="307" text-anchor="middle" class="setup-svg-micro">LIVE INPUT</text></g>
+            <g class="setup-laptop-tilt">
+              <rect x="466" y="137" width="488" height="292" rx="15" fill="url(#setup-metal)"/>
+              <rect x="470" y="141" width="480" height="284" rx="12" fill="#08090c"/>
+              <g clip-path="url(#setup-pc-clip)">
+                <rect x="478" y="148" width="464" height="270" fill="url(#setup-glass)"/>
+                <use href="#setup-controller" x="494" y="165" width="20" height="14" class="setup-coral"/><text x="520" y="177" class="setup-svg-label">NOVA</text><text x="923" y="176" text-anchor="end" class="setup-svg-micro">WINDOWS COMPANION</text>
+                <path d="M494 191H926" stroke="#302833"/>
+                <g data-setup-screen="0">
+                  <use href="#setup-controller" x="682" y="222" width="56" height="40" class="setup-coral"/>
+                  <text x="710" y="290" text-anchor="middle" class="setup-pc-title">Meet your other half.</text><text x="710" y="315" text-anchor="middle" class="setup-svg-secondary">The Windows companion</text>
+                  <rect x="633" y="339" width="154" height="4" rx="2" fill="#3b303c"/><rect class="setup-install-fill" x="633" y="339" width="154" height="4" rx="2" fill="#ed6385"/>
+                  <text x="710" y="373" text-anchor="middle" class="setup-svg-label">READY TO CONNECT</text>
+                </g>
+                <g data-setup-screen="1">
+                  <use href="#setup-wifi" x="689" y="215" width="42" height="35" class="setup-coral"/>
+                  <text x="710" y="281" text-anchor="middle" class="setup-pc-title">Found common ground.</text>
+                  <rect x="596" y="302" width="228" height="56" rx="10" class="setup-ui-card"/><circle cx="618" cy="326" r="4" fill="#ed7190"/><text x="635" y="326" class="setup-svg-label">Home Wi-Fi</text><text x="635" y="344" class="setup-svg-secondary">Same network as your phone</text>
+                </g>
+                <g data-setup-screen="2">
+                  <text x="710" y="220" text-anchor="middle" class="setup-svg-label">YOUR INVITATION TO PLAY</text>
+                  <rect x="650" y="234" width="120" height="120" rx="10" fill="#f2eaf0"/><use href="#setup-qr" x="664" y="248" width="92" height="92" color="#302230"/>
+                  <path d="M640 258v-28h28m84 0h28v28m0 72v28h-28m-84 0h-28v-28" class="setup-scan-brackets"/>
+                  <text x="710" y="383" text-anchor="middle" class="setup-svg-secondary">Scan this in NOVA on your phone</text>
+                </g>
+                <g data-setup-screen="3">
+                  <rect x="559" y="209" width="302" height="183" rx="13" fill="#241b27" stroke="#976379"/>
+                  <circle cx="590" cy="242" r="14" fill="#4c293c"/><use href="#setup-controller" x="580" y="235" width="20" height="14" class="setup-coral"/>
+                  <text x="614" y="239" class="setup-svg-label">YOUR PHONE WANTS TO CONNECT</text><text x="614" y="257" class="setup-svg-secondary">Android · NOVA</text>
+                  <text x="581" y="291" class="setup-pc-title">Let’s pair up.</text><text x="581" y="315" class="setup-svg-secondary">Allow this phone to control your PC?</text>
+                  <g class="setup-approve-button"><rect x="581" y="333" width="258" height="38" rx="7" fill="url(#setup-button)"/><use href="#setup-check" x="657" y="343" width="18" height="18" color="#fff"/><text x="685" y="357" class="setup-approve-label">Approve phone</text></g>
+                  <path class="setup-pair-cursor" d="m789 351 2 25 6-9 10-2Z" fill="#f6eef4" stroke="#17131b" stroke-width="1.5"/>
+                </g>
+                <g data-setup-screen="4">
+                  <rect x="494" y="205" width="432" height="192" rx="8" fill="url(#setup-game-sky)"/>
+                  <path d="m494 346 97-102 88 73 71-51 86 69 90-53v115H494Z" fill="#382635"/><path d="m494 379 126-68 89 53 110-56 107 54v35H494Z" fill="#563043"/>
+                  <path d="M494 369H926M494 383H926m-340 14 90-75m34 75v-75m124 75-90-75" stroke="#d25c7d" stroke-opacity=".28"/>
+                  <circle class="setup-game-orb" cx="724" cy="306" r="17" fill="#ed6487"/><circle cx="724" cy="306" r="36" fill="none" stroke="#d091a8" stroke-opacity=".3"/>
+                  <rect x="511" y="219" width="135" height="24" rx="12" fill="#211a26"/><circle cx="524" cy="231" r="3" fill="#f0a8bb"/><text x="535" y="235" class="setup-svg-micro">PHONE CONNECTED</text>
+                  <path d="M885 357v20m-10-10h20" stroke="#d9b4c7" stroke-width="1.5"/>
+                </g>
+              </g>
+              <circle cx="710" cy="144" r="1.5" fill="#ab9ba7"/>
+              <path d="M445 429H975L1002 440Q1002 449 990 449H430Q418 449 418 440Z" fill="url(#setup-metal)"/><path d="M664 430H756l-5 5h-82Z" fill="#28232c"/>
+            </g>
+          </g>
+        </svg>
+        <div class="setup-scene-status" aria-hidden="true"><i></i><span>Both apps. Ready when you are.</span></div>
+      </div>
+      <div class="setup-story-controls">
+        <ol class="setup-steps" aria-label="Connection steps">
+          <li><button type="button" data-step="0" aria-pressed="true" aria-current="step"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 16h6m-3-9v6m-3-3 3 3 3-3"/></svg></span>Install both</button></li>
+          <li><button type="button" data-step="1" aria-pressed="false"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8q9-8 18 0M6 12q6-5 12 0m-9 4q3-3 6 0"/><circle cx="12" cy="20" r=".8"/></svg></span>Same Wi-Fi</button></li>
+          <li><button type="button" data-step="2" aria-pressed="false"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6M8 8h8v8H8z"/></svg></span>Scan QR</button></li>
+          <li><button type="button" data-step="3" aria-pressed="false"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 4v6c0 5-8 10-8 10S4 17 4 12V6Zm-4 10 3 3 5-6"/></svg></span>Approve</button></li>
+          <li><button type="button" data-step="4" aria-pressed="false"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 11 7-11 7Z"/></svg></span>Play</button></li>
+        </ol>
+        <div class="setup-rail-track" aria-hidden="true"><span class="setup-rail-fill"></span></div>
+        <div class="setup-story-copy" role="status" aria-live="polite" aria-atomic="true"><h3 id="setup-current-title">A little setup. A whole new way to play.</h3><p id="setup-description" class="setup-description">Install the Android app on your phone and the Windows companion on your PC. You need both.</p></div>
+        <p class="setup-scroll-hint" aria-hidden="true">Scroll to connect <span>↓</span></p>
+      </div>
+    </div>
+  </section>
   <section id="presets" class="presets section-wrap" aria-labelledby="presets-title"><div class="section-heading reveal"><div><p class="eyebrow">A HEAD START</p><h2 id="presets-title">Pick a starting point.</h2></div><p>Optional layouts. Download, import,<br>and put your own spin on them.</p></div><div class="preset-grid"><a href="/downloads/presets/minecraft.nova.json" download class="preset-card reveal"><div class="preset-art minecraft-art" aria-hidden="true"><div class="voxel v-one"></div><div class="voxel v-two"></div><div class="voxel v-three"></div><span>BUILD. EXPLORE. PLAY.</span></div><div class="preset-info"><div><span class="eyebrow">OPTIONAL PRESET</span><h3>Minecraft</h3><p>Movement, camera, actions and hotbar.</p></div><span class="circle-arrow" aria-hidden="true">↓</span></div></a><a href="/downloads/presets/ps5-style.nova.json" download class="preset-card reveal"><div class="preset-art console-art" aria-hidden="true"><span class="art-face art-y">Y</span><span class="art-face art-x">X</span><span class="art-face art-b">B</span><span class="art-face art-a">A</span><small>A FAMILIAR FEEL. YOUR WAY.</small></div><div class="preset-info"><div><span class="eyebrow">OPTIONAL PRESET</span><h3>PS5-style</h3><p>A familiar layout. Keyboard + mouse mappings.</p></div><span class="circle-arrow" aria-hidden="true">↓</span></div></a></div><p class="preset-note">Import in NOVA: Library → Import preset → Play. Independent layouts; no official game or console affiliation.</p></section>
   <section id="download" class="downloads section-wrap" aria-labelledby="download-title"><p class="eyebrow reveal">YOUR NEXT CONTROLLER IS ALREADY IN YOUR POCKET.</p><h2 id="download-title" class="reveal">Install both.<br><em>Start playing.</em></h2><p class="download-intro reveal">One app for your phone. One companion for your PC.<br>You need both to use NOVA.</p><div class="download-grid"><article id="android-download" class="download-card reveal" data-platform="android"><div class="download-card-top"><span class="platform-icon" aria-hidden="true">↗</span><span class="platform-badge">ANDROID</span></div><h3>Your phone.<br>Your controls.</h3><p>The NOVA Android app</p><dl><div><dt>Requires</dt><dd>Android 8.0+</dd></div><div><dt>Release</dt><dd id="android-version">Beta</dd></div><div><dt>Format</dt><dd>Signed APK · <span id="apk-size">Android</span></dd></div></dl><a class="button download-android" href="/downloads/NOVA.apk" download="NOVA.apk">Download APK <span aria-hidden="true">↓</span></a><details><summary>Installation &amp; verification</summary><p>Open the downloaded APK on your phone. If Android asks, allow your browser to install this app, then approve installation.</p><p>Future release APKs use the same signing key. Open a newer APK and approve Update to keep your saved layouts. Older debug builds require a separate migration.</p><a href="/downloads/SHA256SUMS.txt">View SHA-256 checksums ↗</a><p id="release-notes">Beta: generic layouts, custom presets and an online update checker. The update service awaits hosting.</p></details></article><article id="windows-download" class="download-card reveal" data-platform="windows"><div class="download-card-top"><span class="platform-icon windows-icon" aria-hidden="true">⊞</span><span class="platform-badge">WINDOWS</span></div><h3>Your PC.<br>Ready to listen.</h3><p>The NOVA Windows companion. Receives your phone's input.</p><dl><div><dt>Requires</dt><dd>Windows 11 · x64</dd></div><div><dt>Release</dt><dd id="windows-version">Beta</dd></div><div><dt>Format</dt><dd>EXE installer · <span id="windows-size">Runtime included</span></dd></div></dl><a class="button download-windows" href="/downloads/NOVA-Windows-Setup.exe" download="NOVA-Windows-Setup.exe">Download for Windows <span aria-hidden="true">↓</span></a><details><summary>Installation &amp; verification</summary><p>Open the installer and follow the setup steps. NOVA installs for your Windows user. The required .NET runtime is included.</p><p>This is an unsigned beta. Windows may show a publisher or SmartScreen notice. Review the source and supplied checksum before deciding whether to install.</p><p>Connect your PC and phone to the same trusted private Wi-Fi. If Windows Firewall asks, allow NOVA on that private network. Pair using QR, approve the phone, then enable PC input.</p><a href="/downloads/WINDOWS-SHA256SUMS.txt">View Windows SHA-256 checksum ↗</a><p>Future Windows releases can be installed over this version. The Windows companion does not yet have an automatic updater.</p></details><a href="#setup" class="text-link">See how setup works ↗</a></article></div><p class="download-footnote">No cable for normal use. Keyboard and mouse output. Compatibility depends on your game.</p></section>
   <section class="faq section-wrap" aria-labelledby="faq-title"><div><p class="eyebrow">A FEW THINGS TO KNOW</p><h2 id="faq-title">Good questions.</h2></div><div class="faq-list"><details><summary>Do I really need both apps?</summary><p>Yes. Your Android phone displays the controls and sends your input. The Windows companion receives it and applies keyboard and mouse input to your PC.</p></details><details><summary>Do I need a USB cable?</summary><p>No. For normal use, connect your Android phone and Windows PC to the same Wi-Fi network and pair them using the PC's QR invitation.</p></details><details><summary>Is this a native Xbox or PlayStation controller?</summary><p>Currently, NOVA sends keyboard and mouse input. Joystick and PS5-style layouts map touch controls to those actions. Compatibility depends on the game or cloud service accepting that input.</p></details><details><summary>Can I make my own layout?</summary><p>Yes. Start with the generic layouts or create your own. Edit controls, bindings, shapes and geometry, then save locally or import and export JSON presets.</p></details><details><summary>How will updates work?</summary><p>Download a newer signed APK and approve Update on your phone. NOVA also includes an update checker, ready to be connected to our future HTTPS download service.</p></details><details><summary>Does this website connect to my PC?</summary><p>No. The playground is a local visual demonstration. It sends no controller input to a PC and does not request camera or microphone access. The downloadable apps handle pairing and input.</p></details></div></section>

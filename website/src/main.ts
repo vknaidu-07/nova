@@ -2,6 +2,7 @@ import gsap from 'gsap';
 import {ScrollTrigger} from 'gsap/ScrollTrigger';
 import type {PhoneScene} from './phone';
 import {WORLD_BEATS,clamp01} from './world-path';
+import {createSetupStory} from './setup-story';
 gsap.registerPlugin(ScrollTrigger);
 const $=<T extends Element=HTMLElement>(selector:string)=>document.querySelector<T>(selector)!;
 const $$=<T extends Element=HTMLElement>(selector:string)=>[...document.querySelectorAll<T>(selector)];
@@ -33,6 +34,7 @@ function syncAssembly(){
   if(!button.disabled&&assembled!==assembledLabel){assembledLabel=assembled;button.setAttribute('aria-pressed',String(assembled));button.textContent=assembled?'Explode controls ↗':'Assemble controls ↗'}
 }
 let experienceTween:gsap.core.Timeline|undefined;
+const setupStory=createSetupStory();
 function animatePage(){
   mediaContext?.revert();
   animationContext?.revert();
@@ -41,7 +43,7 @@ function animatePage(){
   experience.classList.remove('scroll-world');
   modelState.journey=0;activeBeat=-1;syncWorld();
   modelState.assembly=reduced?0:.85;syncAssembly();
-  if(reduced){gsap.set('.reveal,.headline-line,.hero-description,.hero-actions,.requirements',{clearProps:'all'});return}
+  if(reduced){gsap.set('.reveal,.headline-line,.hero-description,.hero-actions,.requirements',{clearProps:'all'});setupStory.rebuild(true);return}
   animationContext=gsap.context(()=>{
     gsap.from('.logo-line',{strokeDasharray:1,strokeDashoffset:1,duration:.95,ease:'power2.inOut'});
     gsap.from('.headline-line',{y:45,opacity:0,stagger:.09,duration:.9,ease:'power3.out',clearProps:'transform,opacity'});
@@ -57,9 +59,9 @@ function animatePage(){
     });
     $$('.reveal').forEach(el=>gsap.from(el,{y:30,opacity:0,duration:.75,ease:'power2.out',scrollTrigger:{trigger:el,start:'top 92%',once:true},clearProps:'transform,opacity'}));
     gsap.to('.blueprint-control',{x:()=>$('.layout-blueprint').clientWidth*.55,y:-120,ease:'none',scrollTrigger:{trigger:'.layout-blueprint',start:'top 80%',end:'bottom 45%',scrub:.6}});
-    gsap.fromTo('.connection-beam span',{opacity:.2},{opacity:1,stagger:.12,duration:.5,scrollTrigger:{trigger:'.connection-scene',start:'top 75%',toggleActions:'play none none reverse'}});
     document.fonts.ready.then(()=>ScrollTrigger.refresh());
   });
+  setupStory.rebuild(false);
 }
 animatePage();
 motionButton.addEventListener('click',()=>{reduced=!reduced;animatePage()});
@@ -123,10 +125,8 @@ const sizeInput=$<HTMLInputElement>('#button-size');sizeInput.addEventListener('
 $('#reset-preview').addEventListener('click',()=>{gestureCleanups.forEach(fn=>fn());sizeInput.value='100';sizeInput.dispatchEvent(new Event('input'));$$('.pressed').forEach(e=>e.classList.remove('pressed'));announce('Preview reset. Make it yours again.')});
 window.addEventListener('blur',()=>{gestureCleanups.forEach(fn=>fn());$$('.pressed').forEach(e=>e.classList.remove('pressed'))});
 
-const steps=["Install the Android app on your phone and the Windows companion on your PC. You need both.","Connect your phone and Windows PC to the same Wi-Fi network. No USB cable is needed for normal use.","Open Connect in NOVA on your phone, then scan the QR invitation displayed by your Windows companion.","Approve the phone's pairing request in the Windows companion. You decide which device can connect.","Choose a layout on your phone, enable input on the PC, then focus your game. You're ready to play."];
-$$<HTMLButtonElement>('[data-step]').forEach(button=>button.addEventListener('click',()=>{$$('[data-step]').forEach(el=>el.setAttribute('aria-pressed',String(el===button)));$('#setup-description').textContent=steps[Number(button.dataset.step)]}));
 const platform=/android/i.test(navigator.userAgent)?'android':/windows/i.test(navigator.userAgent)?'windows':null;
 if(platform)$(`[data-platform=${platform}]`).classList.add('is-platform');
 fetch('/downloads/download-info.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(info=>{$('#android-version').textContent=info.version;$('#apk-size').textContent=`${(info.files['NOVA.apk'].bytes/1e6).toFixed(1)} MB`}).catch(()=>{$('#android-version').textContent='See release metadata'});
 fetch('/downloads/windows-download-info.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(info=>{$('#windows-version').textContent=info.version;$('#windows-size').textContent=`${(info.files[info.installer].bytes/1e6).toFixed(1)} MB`}).catch(()=>{$('#windows-version').textContent='See release metadata'});
-if(import.meta.hot)import.meta.hot.dispose(()=>{phone?.dispose();mediaContext?.revert();animationContext?.revert();ScrollTrigger.getAll().forEach(trigger=>trigger.kill())});
+if(import.meta.hot)import.meta.hot.dispose(()=>{phone?.dispose();setupStory.dispose();mediaContext?.revert();animationContext?.revert();ScrollTrigger.getAll().forEach(trigger=>trigger.kill())});

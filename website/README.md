@@ -10,6 +10,14 @@ Six chapters share one world and camera: phone → floating controls → touchpa
 
 Desktop uses a full-viewport world with off-axis composition and a text scrim. Mobile uses its own responsive framing and a numeric chapter rail. Short landscape viewports and reduced motion retain the simpler static hero. WebGL failure removes the long journey. The existing controller playground, setup steps and downloads remain separate and usable.
 
+## Connection scroll story
+
+The setup section follows one reversible GSAP timeline: install both apps → join the same Wi-Fi → scan the PC invitation → approve the phone on Windows → use the phone as a landscape controller. The shared network remains visible during scanning, approval and play. A lightweight SVG scene provides device screens, the network links, QR scan line, approval cursor and live input illustration without another WebGL renderer or an idle animation loop.
+
+On screens at least 640px tall, native CSS sticky positioning keeps the devices and step controls in view while scrolling advances the timeline. The buttons scroll directly to each step and preserve keyboard focus. Reduced-motion mode and short landscape screens use immediate, selectable story frames without pinning. The website scene is illustrative and never pairs devices or sends real PC input.
+
+Run `npm run test:setup` against a production preview (`NOVA_SITE_URL` can override the URL). It checks every step at desktop and narrow mobile sizes, continued network visibility, scrolling in both directions, direct button/keyboard navigation, reduced motion, short landscape, motion-mode rebuilding, reflow and accessibility. Screenshots and results are local under `../artifacts/evidence/setup-story`.
+
 ## Local preview
 
 ```powershell
