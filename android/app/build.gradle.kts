@@ -1,14 +1,39 @@
 plugins { id("com.android.application"); id("org.jetbrains.kotlin.android"); id("org.jetbrains.kotlin.plugin.compose") }
+val releaseStore=System.getenv("NOVA_ANDROID_KEYSTORE")
+val releasePassword=System.getenv("NOVA_ANDROID_SIGNING_PASSWORD")
 android {
     namespace = "io.nova.controller"
     compileSdk = 35
-    defaultConfig { applicationId = "io.nova.controller"; minSdk = 26; targetSdk = 35; versionCode = 2; versionName = "0.2.0"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
-    buildFeatures { compose = true }
+    defaultConfig {
+        applicationId = providers.gradleProperty("novaApplicationId").getOrElse("io.nova.controller")
+        minSdk = 26; targetSdk = 35; versionCode = 5; versionName = "0.3.0-beta.3"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        val updateUrl=providers.gradleProperty("novaUpdateManifestUrl").getOrElse("")
+        require(updateUrl.isEmpty() || (updateUrl.startsWith("https://") && updateUrl.none {it=='\"' || it=='\\' || it.isWhitespace()})) {"Update manifest must be an HTTPS URL"}
+        buildConfigField("String","UPDATE_MANIFEST_URL","\"$updateUrl\"")
+    }
+    signingConfigs {
+        if(!releaseStore.isNullOrBlank() && !releasePassword.isNullOrBlank())create("publicRelease") {
+            storeFile=file(releaseStore);storePassword=releasePassword;keyAlias="nova-release";keyPassword=releasePassword
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            isDebuggable=false
+            isMinifyEnabled=false
+            if(signingConfigs.findByName("publicRelease")!=null)signingConfig=signingConfigs.getByName("publicRelease")
+        }
+    }
+    buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     sourceSets.getByName("test").resources.srcDir("../../contracts")
-    sourceSets.getByName("main").assets.srcDir("../../contracts")
+    sourceSets.getByName("test").resources.srcDir("../../presets")
 }
+val verifyReleaseSigning=tasks.register("verifyPublicReleaseSigning") {
+    doLast {check(!releaseStore.isNullOrBlank() && !releasePassword.isNullOrBlank()) {"Use scripts/build-public-apk.ps1 to build a signed distributable APK."}}
+}
+tasks.matching {it.name=="preReleaseBuild"}.configureEach {dependsOn(verifyReleaseSigning)}
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2025.04.01"))
     implementation("androidx.activity:activity-compose:1.10.1")

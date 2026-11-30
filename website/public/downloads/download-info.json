@@ -1,7 +1,7 @@
 {
   "name": "NOVA",
-  "version": "0.3.0-beta.2",
-  "versionCode": 4,
+  "version": "0.3.0-beta.3",
+  "versionCode": 5,
   "package": "io.nova.controller",
   "minimumAndroid": "8.0",
   "channel": "beta",
@@ -14,8 +14,8 @@
   "updateManifestUrl": null,
   "files": {
     "NOVA.apk": {
-      "bytes": 8142210,
-      "sha256": "66be57ef54ea787c56688d1621954b6242b2f43717e5fd06fd71aebcdf4c50e6"
+      "bytes": 8175010,
+      "sha256": "9ac7f807c40dd87ceeb5d5b550972f9c53cac5ac83f843a31c9d30f76c309744"
     },
     "presets/minecraft.nova.json": {
       "bytes": 5441,

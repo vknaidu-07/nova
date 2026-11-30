@@ -1,6 +1,7 @@
 package io.nova.controller
 
 import android.os.Bundle
+import android.content.res.Configuration
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -33,6 +34,9 @@ import java.util.UUID
 class MainActivity: ComponentActivity() {
     private val work=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
     private val connection=ControllerConnection(work)
+    private val steering by lazy {GyroSteering(this) {type,control,action->connection.send(type,control,action)}}
+    private var steeringEnabled by mutableStateOf(false)
+    private var controllerFocused by mutableStateOf(false)
     private lateinit var store: ProfileStore
     private val preferences by lazy {getSharedPreferences("nova-preferences",MODE_PRIVATE)}
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -43,8 +47,18 @@ class MainActivity: ComponentActivity() {
             Surface(color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground) {NovaApp()}
         }}
     }
-    override fun onStop() {connection.disconnect("App paused · reconnect to resume");super.onStop()}
-    override fun onDestroy() {connection.disconnect();work.cancel();store.close();super.onDestroy()}
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus);controllerFocused=hasFocus
+        if(!hasFocus) {steeringEnabled=false;steering.setMode(SteeringMode.OFF)}
+    }
+    override fun onPause() {steeringEnabled=false;steering.setMode(SteeringMode.OFF);super.onPause()}
+    override fun onConfigurationChanged(newConfig: Configuration) {super.onConfigurationChanged(newConfig);resetController()}
+    override fun onStop() {steering.setMode(SteeringMode.OFF);connection.disconnect("App paused · reconnect to resume");super.onStop()}
+    override fun onDestroy() {steering.close();connection.disconnect();work.cancel();store.close();super.onDestroy()}
+    private fun resetController(keepSteering: Boolean=false) {
+        if(!keepSteering)steeringEnabled=false
+        steering.recenter();connection.send("reset")
+    }
 
     @Composable private fun NovaApp() {
         val net by connection.state.collectAsState()
@@ -58,6 +72,8 @@ class MainActivity: ComponentActivity() {
         var pairing by remember {mutableStateOf(false)}
         var presetMenu by remember {mutableStateOf(false)}
         var mappingHelp by remember {mutableStateOf(false)}
+        var steeringPanel by remember {mutableStateOf(false)}
+        var steeringSettings by remember {mutableStateOf(preferences.readSteeringSettings())}
         var invitationText by remember {mutableStateOf("")}
         var pairingError by remember {mutableStateOf("")}
         var selected by remember {mutableStateOf<String?>(null)}
@@ -69,8 +85,22 @@ class MainActivity: ComponentActivity() {
         val undo=remember {mutableStateListOf<Profile>()}
         val redo=remember {mutableStateListOf<Profile>()}
         val layer=profile.layers[layerIndex.coerceIn(profile.layers.indices)]
+        fun openSteering() {resetController();steeringPanel=true}
+        fun closeSteering() {preferences.saveSteeringSettings(steeringSettings);steeringPanel=false}
+        SideEffect {steering.configure(steeringSettings)}
+        LaunchedEffect(net.connected) {if(!net.connected)steeringEnabled=false}
+        DisposableEffect(controllerFocused,steeringPanel,library,editing,pairing,steeringEnabled,net.connected,net.armed,profile.id,layerIndex) {
+            val mode=when {
+                !controllerFocused || pairing -> SteeringMode.OFF
+                steeringPanel -> SteeringMode.PREVIEW
+                steeringEnabled && net.connected && !library && !editing -> SteeringMode.PLAY
+                else -> SteeringMode.OFF
+            }
+            steering.setMode(mode)
+            onDispose {steering.setMode(SteeringMode.OFF)}
+        }
         fun replace(next: Profile,rememberUndo: Boolean=true) {
-            if(!editing || rememberUndo) connection.send("reset")
+            if(!editing || rememberUndo) resetController()
             if(rememberUndo) {if(undo.size>=50)undo.removeAt(0);undo.add(profile);redo.clear()}
             profile=next;layerIndex=layerIndex.coerceIn(next.layers.indices)
             preferences.edit().putString("last-profile",next.id).apply()
@@ -94,12 +124,8 @@ class MainActivity: ComponentActivity() {
         }}}
         LaunchedEffect(Unit) {
             try {
-                val saved=withContext(Dispatchers.IO){store.list()}
-                if(saved.isNotEmpty()){profiles=saved;profile=saved.firstOrNull {it.id==preferences.getString("last-profile",null)} ?: saved.first()}
-                else {
-                    val preset=withContext(Dispatchers.IO){assets.open("dualsense-desktop.nova.json").bufferedReader().use {ProfileJson.decode(it.readText())}.also {store.save(it)}}
-                    profile=preset;profiles=listOf(preset)
-                }
+                val saved=withContext(Dispatchers.IO){store.initializeIfEmpty(starterProfiles())}
+                profiles=saved;profile=saved.firstOrNull {it.id==preferences.getString("last-profile",null)} ?: saved.first()
             }
             catch(e: Exception){message="Could not load profiles: ${e.message}"}
         }
@@ -116,12 +142,11 @@ class MainActivity: ComponentActivity() {
             if(result.contents!=null)connectInvitation(result.contents)
             else {pairingError="Scan cancelled. Try again or paste the invitation from your PC.";pairing=true}
         }
-        fun loadPreset(asset: String) {work.launch {
+        fun createLayout() {work.launch {
             try {
-                val preset=withContext(Dispatchers.IO){assets.open(asset).bufferedReader().use {ProfileJson.decode(it.readText())}}
-                val local=preset.copy(id=UUID.randomUUID().toString());replace(local);layerIndex=0;persist(local);editing=false;library=false
-                mappingHelp=preset.layers.any {l->l.controls.any {it.kind=="moveStick"}}
-            } catch(e: Exception){message="Preset could not load: ${e.message}"}
+                val custom=newCustomProfile(UUID.randomUUID().toString());replace(custom);layerIndex=0;persist(custom)
+                selected=null;editing=true;library=false;fullscreen=false
+            }catch(e: Exception){message="Could not create layout: ${e.message}"}
         }}
         val exporter=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {uri ->
             if(uri!=null) work.launch {try {val text=ProfileJson.encode(profile);withContext(Dispatchers.IO){contentResolver.openOutputStream(uri,"wt")!!.use {it.write(text.toByteArray())}};message="Profile exported"}catch(e: Exception){message="Export failed: ${e.message}"}}
@@ -140,52 +165,58 @@ class MainActivity: ComponentActivity() {
             }catch(e: Exception){message="Import rejected: ${e.message}"}}
         }
         Box(Modifier.fillMaxSize()) {
-        if(library) LibraryScreen(profiles,profile.id,net,sensitivity,
+        if(steeringPanel) SteeringScreen(steering,steeringSettings,net.connected,
+            onSettings={steeringSettings=it},onClose={closeSteering()},
+            onStart={closeSteering();library=false;editing=false;steeringEnabled=true},onConnect={pairing=true;pairingError=""})
+        else if(library) LibraryScreen(profiles,profile.id,net,sensitivity,
             onConnect={pairing=true;pairingError=""},
-            onSelect={p,edit->connection.send("reset");replace(p);layerIndex=0;editing=edit;library=false;fullscreen=false;selected=null},
-            onPreset={asset->loadPreset(asset)},
+            onSelect={p,edit->resetController();replace(p);layerIndex=0;editing=edit;library=false;fullscreen=false;selected=null},
+            onCreate={createLayout()},
             onSensitivity={sensitivity=it},onLabels={labels=!labels},labels=labels,
-            onImport={importer.launch(arrayOf("application/json","text/plain","application/octet-stream"))})
+            onImport={importer.launch(arrayOf("application/json","text/plain","application/octet-stream"))},onSteering={openSteering()})
         else Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().padding(if(fullscreen)0.dp else 8.dp)) {
             if(!fullscreen) {
             Row(Modifier.fillMaxWidth().heightIn(min=48.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)) {
-                TextButton(shape=MaterialTheme.shapes.small,onClick={connection.send("reset");library=true;editing=false}) {Text("Library")}
+                FilledTonalButton(shape=MaterialTheme.shapes.small,onClick={resetController();library=true;editing=false}) {Text("Library")}
                 Column(Modifier.weight(1f).padding(start=8.dp)) {
-                    Text(if(net.armed) "● LIVE INPUT" else if(net.connected) "● CONNECTED · TEST" else "○ OFFLINE",color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.labelMedium)
-                    if(net.connected)Text("RTT ${net.rttMs ?: "—"} ms",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        if(net.armed) "Live input" else if(net.connected) "Connected · test" else "Offline",
+                        color=if(net.armed) NovaPalette.Waiting else if(net.connected) NovaPalette.Connected else NovaPalette.Muted,
+                        style=MaterialTheme.typography.labelMedium,
+                        maxLines=1,
+                        overflow=TextOverflow.Ellipsis
+                    )
+                    if(net.connected) net.rttMs?.let {
+                        Text("RTT $it ms",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
                 Box {
                     TextButton(shape=MaterialTheme.shapes.small,onClick={presetMenu=true},modifier=Modifier.widthIn(max=170.dp)) {Text(profile.name,maxLines=1,overflow=TextOverflow.Ellipsis)}
                     DropdownMenu(expanded=presetMenu,onDismissRequest={presetMenu=false}) {
                         profiles.forEach {p->DropdownMenuItem(text={Text(p.name)},onClick={replace(p);layerIndex=0;undo.clear();redo.clear();presetMenu=false})}
                         HorizontalDivider()
-                        DropdownMenuItem(text={Text("+ DualSense-style preset")},onClick={presetMenu=false;loadPreset("dualsense-desktop.nova.json")})
-                        DropdownMenuItem(text={Text("+ Browser 2048 preset")},onClick={presetMenu=false;loadPreset("browser-2048.nova.json")})
+                        DropdownMenuItem(text={Text("+ New layout")},onClick={presetMenu=false;createLayout()})
                     }
                 }
-                TextButton(shape=MaterialTheme.shapes.small,onClick={pairing=true;pairingError=""}) {Text("Connect")}
-                TextButton(shape=MaterialTheme.shapes.small,onClick={connection.send("reset");editing=!editing;selected=null}) {Text(if(editing) "Play" else "Edit")}
-                TextButton(shape=MaterialTheme.shapes.small,onClick={connection.send("reset");editing=false;fullscreen=true}) {Text("Full")}
-                FilledTonalButton(shape=MaterialTheme.shapes.small,onClick={connection.disconnect("Emergency disconnect")},colors=ButtonDefaults.filledTonalButtonColors(containerColor=NovaPalette.Raised,contentColor=NovaPalette.Danger)) {Text("STOP")}
+                TextButton(shape=MaterialTheme.shapes.small,onClick={pairing=true;pairingError=""}) {Text("Connect PC")}
+                TextButton(shape=MaterialTheme.shapes.small,onClick={resetController();editing=!editing;selected=null}) {Text(if(editing) "Play" else "Edit")}
+                TextButton(shape=MaterialTheme.shapes.small,onClick={resetController(keepSteering=true);editing=false;fullscreen=true}) {Text("Full")}
+                FilledTonalButton(shape=MaterialTheme.shapes.small,onClick={connection.disconnect("Emergency disconnect")},colors=ButtonDefaults.filledTonalButtonColors(containerColor=NovaPalette.StopSurface,contentColor=NovaPalette.Danger)) {Text("STOP")}
             }
             if(editing || profile.layers.size>1) Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                profile.layers.forEachIndexed {i,l->TextButton(shape=MaterialTheme.shapes.small,onClick={connection.send("reset");layerIndex=i;selected=null}) {Text(if(i==layerIndex) "[${l.name}]" else l.name)}}
+                profile.layers.forEachIndexed {i,l->TextButton(shape=MaterialTheme.shapes.small,onClick={resetController();layerIndex=i;selected=null}) {Text(if(i==layerIndex) "[${l.name}]" else l.name)}}
                 if(editing) {
                     TextButton(shape=MaterialTheme.shapes.small,onClick={work.launch {try {persist(profile.validate())}catch(e:Exception){message="Save failed: ${e.message}"}}}) {Text("Save")}
                     TextButton(shape=MaterialTheme.shapes.small,onClick={exporter.launch("${profile.name}.nova.json")}) {Text("Export")}
                     TextButton(shape=MaterialTheme.shapes.small,onClick={importer.launch(arrayOf("application/json","text/plain","application/octet-stream"))}) {Text("Import")}
-                    TextButton(shape=MaterialTheme.shapes.small,onClick={work.launch {
-                        try {
-                            val preset=withContext(Dispatchers.IO){assets.open("browser-2048.nova.json").bufferedReader().use {ProfileJson.decode(it.readText())}}
-                            val local=preset.copy(id=UUID.randomUUID().toString());replace(local);layerIndex=0;persist(local);editing=false
-                        } catch(e: Exception){message="Preset could not load: ${e.message}"}
-                    }}) {Text("2048")}
+
                 }
             }
             }
             Row(Modifier.weight(1f)) {
                 if(fullscreen) Column(Modifier.width(72.dp).fillMaxHeight().background(NovaPalette.Surface).padding(8.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                    TextButton(shape=MaterialTheme.shapes.small,onClick={connection.send("reset");fullscreen=false},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),contentPadding=PaddingValues(0.dp)) {Text("Menu",style=MaterialTheme.typography.labelSmall)}
+                    TextButton(shape=MaterialTheme.shapes.small,onClick={resetController(keepSteering=true);fullscreen=false},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),contentPadding=PaddingValues(0.dp)) {Text("Menu",style=MaterialTheme.typography.labelSmall)}
+                    SteeringQuickControls(steering,steeringEnabled,onOpen={openSteering()},onDisable={steeringEnabled=false;steering.setMode(SteeringMode.OFF)})
                     Spacer(Modifier.weight(1f))
                     TextButton(shape=MaterialTheme.shapes.small,onClick={connection.disconnect("Emergency disconnect");fullscreen=false},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),contentPadding=PaddingValues(0.dp)) {Text("STOP",color=NovaPalette.Danger,style=MaterialTheme.typography.labelSmall)}
                 }
@@ -221,9 +252,18 @@ class MainActivity: ComponentActivity() {
                                 Spacer(Modifier.width(6.dp))
                                 FilterChip(selected=c.shape=="circle",onClick={updateControl(c.id){it.copy(shape="circle")}},label={Text("Circle")})
                             }
+                            var kindMenu by remember {mutableStateOf(false)}
+                            Box {
+                                TextButton(shape=MaterialTheme.shapes.small,onClick={kindMenu=true}) {Text(when(c.kind){"moveStick"->"Type: Movement stick";"lookStick"->"Type: Look stick";"trackpad"->"Type: Touchpad";else->"Type: Button"})}
+                                DropdownMenu(expanded=kindMenu,onDismissRequest={kindMenu=false}) {
+                                    listOf("button" to "Button","moveStick" to "Movement stick","lookStick" to "Look stick","trackpad" to "Touchpad").forEach {(kind,title)->
+                                        DropdownMenuItem(text={Text(title)},onClick={updateControl(c.id){it.copy(kind=kind,shape=if(kind.endsWith("Stick"))"circle" else it.shape)};kindMenu=false})
+                                    }
+                                }
+                            }
                             if(c.kind!="button")Text(when(c.kind){"moveStick"->"Movement stick · WASD · diagonal + dead zone";"lookStick"->"Camera stick · hold to look";else->"Touchpad · drag to look"},style=MaterialTheme.typography.bodySmall)
-                            Text("Width");Slider(value=c.w,onValueChange={v->updateControl(c.id){it.copy(w=v,x=it.x.coerceAtMost(1-v))}},valueRange=.06f.. .5f)
-                            Text("Height");Slider(value=c.h,onValueChange={v->updateControl(c.id){it.copy(h=v,y=it.y.coerceAtMost(1-v))}},valueRange=.08f.. .7f)
+                            Text("Width");Slider(value=c.w,onValueChange={v->updateControl(c.id){it.copy(w=v,x=it.x.coerceAtMost(1-v))}},valueRange=.04f..1f)
+                            Text("Height");Slider(value=c.h,onValueChange={v->updateControl(c.id){it.copy(h=v,y=it.y.coerceAtMost(1-v))}},valueRange=.04f..1f)
                             Text("Opacity");Slider(value=c.opacity,onValueChange={v->updateControl(c.id){it.copy(opacity=v)}},valueRange=.1f..1f)
                             Row {
                                 TextButton(shape=MaterialTheme.shapes.small,enabled=layer.controls.size<64,onClick={val duplicate=c.copy(id=UUID.randomUUID().toString());replace(profile.copy(layers=profile.layers.mapIndexed {i,l->if(i==layerIndex)l.copy(controls=l.controls+duplicate)else l}));selected=duplicate.id}) {Text("Copy")}
@@ -239,17 +279,19 @@ class MainActivity: ComponentActivity() {
             }
             if(!fullscreen) Row(verticalAlignment=Alignment.CenterVertically) {
                 Text(if(message.isNotEmpty())message else net.message,Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                if(steeringEnabled)TextButton(onClick={steering.recenter()}) {Text("Center",style=MaterialTheme.typography.labelSmall)}
+                TextButton(onClick={openSteering()}) {Text(if(steeringEnabled) "Gyro · Settings" else "Gyro steering",style=MaterialTheme.typography.labelSmall)}
                 if(layer.controls.any {it.kind=="moveStick"}) TextButton(shape=MaterialTheme.shapes.small,onClick={mappingHelp=true}) {Text("Bindings",style=MaterialTheme.typography.labelSmall)}
             }
         }
         }
-        if(mappingHelp) AlertDialog(onDismissRequest={mappingHelp=false},title={Text("DualSense-style · PC bindings")},text={
+        if(mappingHelp) AlertDialog(onDismissRequest={mappingHelp=false},title={Text("Controller bindings")},text={
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text("A familiar controller layout, mapped to keyboard + mouse. Adjust each button in Edit for your game's bindings.")
                 Spacer(Modifier.height(12.dp))
-                Text("Left stick: WASD · Right stick / touchpad: mouse look\nD-pad: arrows · ×: Space · ○: C · □: R · △: F\nL1: Q · L2: right click · R1: E · R2: left click\nL3: Ctrl · R3: Shift · Create: Tab · Options: Esc\nPad click: middle click · Home: I · M position: M (map)")
+                Text("The movement stick sends WASD. The Look stick and touchpad move the mouse. Each button uses the binding shown in Edit. Imported layouts can use different bindings.")
                 Spacer(Modifier.height(12.dp))
-                Text("Sticks and triggers currently produce keyboard/mouse input. Native gamepad axes, adaptive triggers, PS audio and microphone/mute integration are not available. The M button sends the M key; it does not mute your microphone.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("The joystick layout sends keyboard and mouse input. It is not a native gamepad. Hold Shift, Ctrl or Alt with another finger while pressing a keyboard key to use a modifier.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },confirmButton={TextButton(shape=MaterialTheme.shapes.small,onClick={mappingHelp=false}) {Text("Play")}})
         if(pairing) Dialog(onDismissRequest={pairing=false},properties=DialogProperties(usePlatformDefaultWidth=false)) {
@@ -265,7 +307,7 @@ class MainActivity: ComponentActivity() {
                             Text("Open the NOVA companion on your trusted PC.")
                             Text("02  Scan its QR",color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.titleMedium)
                             Text("Your camera reads the connection details. Nothing to type.")
-                            Button(shape=MaterialTheme.shapes.small,colors=novaButtonColors(),onClick={pairingError="";connection.send("reset");scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("Scan the QR in your NOVA PC companion").setBeepEnabled(false).setOrientationLocked(false))},modifier=Modifier.fillMaxWidth()) {Text("Scan PC QR")}
+                            Button(shape=MaterialTheme.shapes.small,colors=novaButtonColors(),onClick={pairingError="";resetController();scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("Scan the QR in your NOVA PC companion").setBeepEnabled(false).setOrientationLocked(false))},modifier=Modifier.fillMaxWidth()) {Text("Scan PC QR")}
                             Text("03  Approve on PC",color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.titleMedium)
                             Text("Then enable real input on the PC when you're ready to play.")
                         }

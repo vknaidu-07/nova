@@ -24,6 +24,9 @@ object NovaPalette {
     val StickCap=Color(0xFF393941)
     val Text=Color(0xFFECECEE)
     val Muted=Color(0xFFA0A0A8)
+    val Connected=Color(0xFF3DDC97)
+    val Waiting=Color(0xFFF5B94A)
+    val StopSurface=Color(0xFF391A20)
     val Danger=Color(0xFFE05A67)
 }
 val NovaFont=FontFamily(Font(R.font.inter_regular,FontWeight.Normal),Font(R.font.inter_semibold,FontWeight.SemiBold))

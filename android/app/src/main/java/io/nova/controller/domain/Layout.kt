@@ -28,16 +28,4 @@ data class Profile(val version: Int = 1, val id: String, val name: String, val e
 fun validAction(action: String): Boolean = action in setOf("mouse:left","mouse:right","mouse:middle") ||
     (action.startsWith("key:") && action.drop(4).toIntOrNull()?.let { it in 8..254 } == true)
 
-fun defaultProfile() = Profile(id="default", name="Keyboard + mouse", layers=listOf(
-    Layer("combat","On foot",listOf(
-        Control("forward","W","key:87",.12f,.08f), Control("left","A","key:65",.01f,.34f),
-        Control("back","S","key:83",.12f,.60f), Control("right","D","key:68",.23f,.34f),
-        Control("jump","JUMP","key:32",.70f,.64f,.15f), Control("fire","FIRE","mouse:left",.83f,.20f,.15f,.30f),
-        Control("aim","AIM","mouse:right",.68f,.10f), Control("use","USE","key:69",.83f,.60f)
-    )),
-    Layer("drive","Driving",listOf(
-        Control("forward","GAS","key:87",.12f,.08f), Control("left","LEFT","key:65",.01f,.34f),
-        Control("back","BRAKE","key:83",.12f,.60f), Control("right","RIGHT","key:68",.23f,.34f),
-        Control("handbrake","HANDBRAKE","key:32",.70f,.64f,.25f), Control("exit","EXIT","key:70",.83f,.20f,.15f,.30f)
-    ))
-)).validate()
+fun defaultProfile(): Profile = touchpadKeyboardProfile()

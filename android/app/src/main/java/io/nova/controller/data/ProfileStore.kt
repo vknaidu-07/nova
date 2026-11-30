@@ -29,10 +29,18 @@ object ProfileJson {
         }).validate()
     }
 }
-class ProfileStore(context: Context): SQLiteOpenHelper(context,"nova.db",null,1) {
+class ProfileStore(context: Context,databaseName: String="nova.db"): SQLiteOpenHelper(context,databaseName,null,1) {
     override fun onCreate(db: SQLiteDatabase) { db.execSQL("CREATE TABLE profiles (id TEXT PRIMARY KEY, json TEXT NOT NULL)") }
     override fun onUpgrade(db: SQLiteDatabase,oldVersion: Int,newVersion: Int) { error("Unsupported database migration; data preserved") }
     fun save(p: Profile) { writableDatabase.insertWithOnConflict("profiles",null,ContentValues().apply {put("id",p.id);put("json",ProfileJson.encode(p))},SQLiteDatabase.CONFLICT_REPLACE) }
+    fun initializeIfEmpty(defaults: List<Profile>): List<Profile> {
+        val db=writableDatabase;db.beginTransaction()
+        return try {
+            val existing=list()
+            val result=if(existing.isNotEmpty())existing else defaults.also {items->items.forEach {save(it)}}
+            db.setTransactionSuccessful();result
+        } finally {db.endTransaction()}
+    }
     fun list(): List<Profile> = readableDatabase.rawQuery("SELECT json FROM profiles ORDER BY id",null).use { cursor -> buildList {while(cursor.moveToNext()) add(ProfileJson.decode(cursor.getString(0)))} }
     fun delete(id: String) { writableDatabase.delete("profiles","id = ?",arrayOf(id)) }
 }
