@@ -37,6 +37,9 @@ class MainActivity: ComponentActivity() {
     private val work=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
     private val connection=ControllerConnection(work)
     private val steering by lazy {GyroSteering(this) {type,control,action->connection.send(type,control,action)}}
+    @Suppress("DEPRECATION") private fun sensorRotation()=windowManager.defaultDisplay.rotation
+    private val aim by lazy {GyroAim(this,{sensorRotation()}){dx,dy->connection.send("move",dx=dx,dy=dy)}}
+    private var aimEnabled by mutableStateOf(false)
     private var steeringEnabled by mutableStateOf(false)
     private var controllerFocused by mutableStateOf(false)
     private lateinit var store: ProfileStore
@@ -52,16 +55,16 @@ class MainActivity: ComponentActivity() {
     }
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus);controllerFocused=hasFocus
-        if(!hasFocus) {steeringEnabled=false;steering.setMode(SteeringMode.OFF)}
+        if(!hasFocus) {steeringEnabled=false;aimEnabled=false;steering.setMode(SteeringMode.OFF);aim.setMode(AimMode.OFF);connection.send("reset")}
     }
     override fun onStart() {super.onStart();connection.setForeground(true)}
-    override fun onPause() {steeringEnabled=false;steering.setMode(SteeringMode.OFF);super.onPause()}
+    override fun onPause() {steeringEnabled=false;aimEnabled=false;steering.setMode(SteeringMode.OFF);aim.setMode(AimMode.OFF);super.onPause()}
     override fun onConfigurationChanged(newConfig: Configuration) {super.onConfigurationChanged(newConfig);resetController()}
-    override fun onStop() {steering.setMode(SteeringMode.OFF);connection.setForeground(false);super.onStop()}
-    override fun onDestroy() {steering.close();connection.disconnect();work.cancel();store.close();super.onDestroy()}
+    override fun onStop() {steering.setMode(SteeringMode.OFF);aim.setMode(AimMode.OFF);connection.setForeground(false);super.onStop()}
+    override fun onDestroy() {steering.close();aim.close();connection.disconnect();work.cancel();store.close();super.onDestroy()}
     private fun resetController(keepSteering: Boolean=false) {
-        if(!keepSteering)steeringEnabled=false
-        steering.recenter();connection.send("reset")
+        if(!keepSteering){steeringEnabled=false;aimEnabled=false;aim.setMode(AimMode.OFF)}
+        steering.recenter();aim.recenter();connection.send("reset")
     }
 
     @Composable private fun NovaApp() {
@@ -87,6 +90,9 @@ class MainActivity: ComponentActivity() {
         var deletionCandidate by remember {mutableStateOf<Profile?>(null)}
         var deleting by remember {mutableStateOf(false)}
         var deletionError by remember {mutableStateOf("")}
+        var motionHub by remember {mutableStateOf(false)}
+        var aimPanel by remember {mutableStateOf(false)}
+        var aimSettings by remember {mutableStateOf(preferences.readAimSettings())}
         var steeringPanel by remember {mutableStateOf(false)}
         var steeringSettings by remember {mutableStateOf(preferences.readSteeringSettings())}
         var invitationText by remember {mutableStateOf("")}
@@ -100,30 +106,41 @@ class MainActivity: ComponentActivity() {
         val undo=remember {mutableStateListOf<Profile>()}
         val redo=remember {mutableStateListOf<Profile>()}
         val layer=profile.layers[layerIndex.coerceIn(profile.layers.indices)]
-        fun openSteering() {resetController();steeringPanel=true}
+        fun openSteering() {resetController();motionHub=true}
+        fun openAim() {resetController();motionHub=false;aimPanel=true}
+        fun closeAim() {preferences.saveAimSettings(aimSettings);aimPanel=false}
         fun closeSteering() {preferences.saveSteeringSettings(steeringSettings);steeringPanel=false}
-        val browsing=library && !steeringPanel
+        val browsing=library && !steeringPanel && !aimPanel
         val orientation=if(!browsing)ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             else if(resources.configuration.smallestScreenWidthDp>=600)ActivityInfo.SCREEN_ORIENTATION_FULL_USER
             else ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
         SideEffect {if(requestedOrientation!=orientation)requestedOrientation=orientation}
-        BackHandler(enabled=steeringPanel || !library) {
-            if(steeringPanel)closeSteering()
+        BackHandler(enabled=steeringPanel || aimPanel || motionHub || !library) {
+            if(aimPanel)closeAim()
+            else if(motionHub)motionHub=false
+            else if(steeringPanel)closeSteering()
             else if(fullscreen){resetController(keepSteering=true);fullscreen=false}
             else if(previewing){resetController();previewing=false;editing=true}
             else {resetController();library=true;editing=false}
         }
-        SideEffect {steering.configure(steeringSettings)}
-        LaunchedEffect(net.connected) {if(!net.connected)steeringEnabled=false}
-        DisposableEffect(controllerFocused,steeringPanel,library,editing,pairing,previewing,steeringEnabled,net.connected,net.armed,profile.id,layerIndex) {
+        SideEffect {steering.configure(steeringSettings);aim.configure(aimSettings)}
+        LaunchedEffect(net.connected) {if(!net.connected){steeringEnabled=false;aimEnabled=false}}
+        DisposableEffect(controllerFocused,steeringPanel,library,editing,pairing,previewing,steeringEnabled,motionHub,aimPanel,aimEnabled,net.connected,net.armed,profile.id,layerIndex) {
             val mode=when {
-                !controllerFocused || pairing -> SteeringMode.OFF
+                !controllerFocused || pairing || motionHub || aimPanel || aimEnabled -> SteeringMode.OFF
                 steeringPanel -> SteeringMode.PREVIEW
                 steeringEnabled && net.connected && !library && !editing && !previewing -> SteeringMode.PLAY
                 else -> SteeringMode.OFF
             }
             steering.setMode(mode)
-            onDispose {steering.setMode(SteeringMode.OFF)}
+            val aimMode=when {
+                !controllerFocused || pairing || motionHub || steeringPanel -> AimMode.OFF
+                aimPanel -> AimMode.PREVIEW
+                aimEnabled && net.connected && !library && !editing && !previewing -> if(net.armed)AimMode.PLAY else AimMode.PREVIEW
+                else -> AimMode.OFF
+            }
+            aim.setMode(aimMode)
+            onDispose {steering.setMode(SteeringMode.OFF);aim.setMode(AimMode.OFF)}
         }
         fun replace(next: Profile,rememberUndo: Boolean=true) {
             if(!editing || rememberUndo) resetController()
@@ -191,9 +208,12 @@ class MainActivity: ComponentActivity() {
             }catch(e: Exception){message="Import rejected: ${e.message}"}}
         }
         Box(Modifier.fillMaxSize()) {
-        if(steeringPanel) SteeringScreen(steering,steeringSettings,net.connected,
+        if(motionHub)MotionHub(onSteering={motionHub=false;steeringPanel=true},onAim={openAim()},onClose={motionHub=false})
+        else if(aimPanel)AimScreen(aim,aimSettings,net.connected,net.armed,onSettings={aimSettings=it},onClose={closeAim()},
+            onStart={closeAim();steeringEnabled=false;previewing=false;library=false;editing=false;aimEnabled=true},onConnect={pairing=true;pairingError=""})
+        else if(steeringPanel) SteeringScreen(steering,steeringSettings,net.connected,
             onSettings={steeringSettings=it},onClose={closeSteering()},
-            onStart={closeSteering();library=false;editing=false;steeringEnabled=true},onConnect={pairing=true;pairingError=""})
+            onStart={closeSteering();aimEnabled=false;previewing=false;library=false;editing=false;steeringEnabled=true},onConnect={pairing=true;pairingError=""})
         else if(library) LibraryScreen(profiles,profile.id,net,sensitivity,
             onConnect={pairing=true;pairingError=""},
             onSelect={p,edit->resetController();previewing=false;inspectorCanvas=true;replace(p);layerIndex=0;editing=edit;library=false;fullscreen=false;selected=null},
@@ -249,7 +269,8 @@ class MainActivity: ComponentActivity() {
             Row(Modifier.weight(1f)) {
                 if(fullscreen) Column(Modifier.width(72.dp).fillMaxHeight().background(NovaPalette.Surface).padding(8.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                     TextButton(shape=MaterialTheme.shapes.small,onClick={resetController(keepSteering=true);fullscreen=false},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),contentPadding=PaddingValues(0.dp)) {Text("Menu",style=MaterialTheme.typography.labelSmall)}
-                    SteeringQuickControls(steering,steeringEnabled,onOpen={openSteering()},onDisable={steeringEnabled=false;steering.setMode(SteeringMode.OFF)})
+                    if(aimEnabled)AimQuickControls(aim,onOpen={openAim()},onDisable={aimEnabled=false;aim.setMode(AimMode.OFF)})
+                    else SteeringQuickControls(steering,steeringEnabled,onOpen={openSteering()},onDisable={steeringEnabled=false;steering.setMode(SteeringMode.OFF)})
                     Spacer(Modifier.weight(1f))
                     TextButton(shape=MaterialTheme.shapes.small,onClick={connection.disconnect("Emergency disconnect");fullscreen=false},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),contentPadding=PaddingValues(0.dp)) {Text("STOP",color=NovaPalette.Danger,style=MaterialTheme.typography.labelSmall)}
                 }
@@ -340,7 +361,7 @@ class MainActivity: ComponentActivity() {
             if(!fullscreen) Row(verticalAlignment=Alignment.CenterVertically) {
                 Text(if(previewing)"Preview only · controls send no PC input" else if(editing)"Editing · controls send no PC input" else if(message.isNotEmpty())message else net.message,Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 if(steeringEnabled)TextButton(onClick={steering.recenter()}) {Text("Center",style=MaterialTheme.typography.labelSmall)}
-                TextButton(onClick={openSteering()}) {Text(if(steeringEnabled) "Gyro · Settings" else "Gyro steering",style=MaterialTheme.typography.labelSmall)}
+                TextButton(onClick={openSteering()}) {Text(if(aimEnabled) "Gyro aim · Settings" else if(steeringEnabled) "Gyro · Settings" else "Motion controls",style=MaterialTheme.typography.labelSmall)}
                 if(layer.controls.any {it.kind=="moveStick"}) TextButton(shape=MaterialTheme.shapes.small,onClick={mappingHelp=true}) {Text("Bindings",style=MaterialTheme.typography.labelSmall)}
             }
         }

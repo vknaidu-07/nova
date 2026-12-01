@@ -176,6 +176,7 @@ class ControllerSurface(context: Context): View(context) {
         invalidate();return true
     }
     fun releaseTouches() {touches.forEach {(id,t)->release(id,t)};touches.clear();tickerRunning=false;removeCallbacks(ticker);invalidate()}
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean){if(!hasWindowFocus)releaseTouches();super.onWindowFocusChanged(hasWindowFocus)}
     override fun onDetachedFromWindow() {releaseTouches();super.onDetachedFromWindow()}
     override fun performClick(): Boolean {super.performClick();return true}
 }
