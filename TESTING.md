@@ -1,3 +1,15 @@
+## Six-stage preview — physical phone checks, December 2, 2026
+
+Samsung SM-M176B, Android API37. Updated the debug app/test package using `adb install -r`; existing data and remembered pairing remained intact.
+
+- 22 functional device checks passed: 8 existing touch/canvas, 6 layout storage/deletion, 2 trusted-connection, 2 steering, 2 gyro-aiming and 2 new native-gamepad surface checks. The first runner summary included four assumption-skipped performance probes in its 24-test count; those probes were not enabled and are not counted as passes. The two new gamepad checks ran separately and passed. No new latency/battery/long-session claim follows.
+- Observed portrait library/settings, landscape editor, explicit no-PC-input editor preview, calibrated gyro reticle and unobstructed PS5-style fullscreen safety rail. The user physically turned/tilted the phone and confirmed horizontal/vertical preview directions.
+- Verified optional preset preview, installation as a fresh editable copy and confirmed removal on the phone using exact hash-verified publisher bytes in the app's offline cache. A byte-mismatched test copy was rejected. The canonical live catalog is not deployed yet; this is offline UI/integrity evidence, not successful online-download evidence.
+- Observed mobile help and diagnostics review. Did not save/upload a diagnostics file. Report-field privacy is covered by JVM/Core allowlist tests.
+- Removed our temporary `My layout` and newly installed QA Minecraft copy. Compared saved JSON before/after: exactly the user's original Browser 2048 and PS5-style layouts remain, byte-for-byte unchanged. Restored the original PS5-style selection. Left NOVA connected in diagnostic mode with real PC input off.
+
+Native Windows provider installation/XInput readback, phone-to-native-provider operation and gyro aiming in a real focused game remain unverified. Mobile test authorization does not authorize Windows driver or certificate-store changes. Broader device/accessibility and long-duration checks remain separate.
+
 # Verification
 
 ## UI refresh — 2026-11-23
