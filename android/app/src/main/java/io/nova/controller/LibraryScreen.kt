@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -30,69 +31,105 @@ import io.nova.controller.data.*
     onSensitivity: (Float)->Unit,onLabels: ()->Unit,labels: Boolean,onImport: ()->Unit,onSteering: ()->Unit,onDelete: (Profile)->Unit
 ) {
     var settings by remember {mutableStateOf(false)}
-    Row(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Column(Modifier.width(112.dp).fillMaxHeight().background(NovaPalette.Surface).padding(8.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                Image(painterResource(R.drawable.ic_nova_mark),contentDescription="NOVA controller logo",modifier=Modifier.width(30.dp).height(22.dp))
-                Text("NOVA",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge,maxLines=1)
-            }
-            Spacer(Modifier.height(16.dp))
-            FilledTonalButton(onClick={settings=false},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(8.dp),colors=ButtonDefaults.filledTonalButtonColors(containerColor=if(!settings)NovaPalette.Selection else NovaPalette.Surface,contentColor=if(!settings)NovaPalette.AccentHover else NovaPalette.Muted)) {Text("Layouts")}
-            TextButton(shape=MaterialTheme.shapes.small,onClick={settings=true},modifier=Modifier.fillMaxWidth()) {Text("Settings",color=if(settings)NovaPalette.AccentHover else NovaPalette.Muted)}
-            TextButton(shape=MaterialTheme.shapes.small,onClick=onSteering,modifier=Modifier.fillMaxWidth()) {Text("Steering")}
-            Spacer(Modifier.weight(1f))
-            Text(if(net.armed)"Live input" else if(net.connected)"Connected · test" else "Offline",style=MaterialTheme.typography.labelMedium,color=if(net.armed) NovaPalette.Waiting else if(net.connected) NovaPalette.Connected else NovaPalette.Muted)
-            if(net.connected)Text("RTT ${net.rttMs ?: "—"} ms",style=MaterialTheme.typography.bodySmall,color=NovaPalette.Muted)
-        }
-        Column(Modifier.weight(1f).padding(horizontal=24.dp,vertical=16.dp)) {
-            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(if(settings)"Make it yours" else "Choose your layout",style=MaterialTheme.typography.headlineSmall)
-                    Text(if(settings)"Preferences for this phone" else "Play a starter layout, create your own, or import a downloaded preset",style=MaterialTheme.typography.bodySmall,color=NovaPalette.Muted)
+    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
+        val compact=maxWidth<600.dp
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.weight(1f)) {
+                if(!compact) Column(Modifier.width(120.dp).fillMaxHeight().background(NovaPalette.Surface).padding(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                    NovaWordmark()
+                    Spacer(Modifier.height(12.dp))
+                    NavigationChoice("Layouts",!settings) {settings=false}
+                    NavigationChoice("Settings",settings) {settings=true}
+                    TextButton(onClick=onSteering,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {Text("Motion")}
+                    Spacer(Modifier.weight(1f))
+                    ConnectionLabel(net)
                 }
-                Button(colors=novaButtonColors(),onClick=onConnect,shape=RoundedCornerShape(8.dp)) {Text("Connect PC")}
-            }
-            Spacer(Modifier.height(16.dp))
-            if(!settings)AppUpdates(false)
-            if(settings) Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                    Text("Pointer sensitivity",Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
-                    Text(String.format(java.util.Locale.getDefault(), "%.2f×", sensitivity),color=NovaPalette.Muted)
+                Column(Modifier.weight(1f).padding(horizontal=if(compact)20.dp else 24.dp,vertical=16.dp)) {
+                    if(compact) {NovaWordmark();Spacer(Modifier.height(20.dp))}
+                    Text(if(settings)"Make it yours" else "Your controls.",style=MaterialTheme.typography.headlineMedium)
+                    Text(if(settings)"Tune NOVA to the way you play." else "Pick a layout. Make it your own.",style=MaterialTheme.typography.bodyMedium,color=NovaPalette.Muted)
+                    Spacer(Modifier.height(16.dp))
+                    Surface(color=NovaPalette.Surface,shape=MaterialTheme.shapes.large,border=androidx.compose.foundation.BorderStroke(1.dp,NovaPalette.Border)) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                ConnectionLabel(net)
+                                Text(net.message,maxLines=2,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall,color=NovaPalette.Muted)
+                            }
+                            FilledTonalButton(onClick=onConnect,modifier=Modifier.heightIn(min=48.dp)) {Text(if(net.connected)"Manage" else "Connect PC")}
+                        }
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    if(!settings)AppUpdates(false)
+                    if(settings) Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(16.dp)) {
+                        Text("Feel & response",style=MaterialTheme.typography.titleLarge)
+                        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                            Text("Pointer sensitivity",Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
+                            Text(String.format(java.util.Locale.getDefault(),"%.2f×",sensitivity),color=NovaPalette.Muted)
+                        }
+                        Slider(value=sensitivity,onValueChange=onSensitivity,valueRange=.2f..4f)
+                        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {Text("Controller labels",Modifier.weight(1f));Switch(checked=labels,onCheckedChange={onLabels()})}
+                        HorizontalDivider(color=NovaPalette.Border)
+                        Text("Motion controls",style=MaterialTheme.typography.titleLarge)
+                        Text("Preview and calibrate your phone before enabling motion in a game.",style=MaterialTheme.typography.bodyMedium,color=NovaPalette.Muted)
+                        OutlinedButton(onClick=onSteering,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {Text("Set up motion controls")}
+                        HorizontalDivider(color=NovaPalette.Border)
+                        Text("Your layouts stay on this device. Input goes to the focused PC game only after you enable it on PC.",style=MaterialTheme.typography.bodySmall,color=NovaPalette.Muted)
+                        TextButton(onClick=onImport,modifier=Modifier.heightIn(min=48.dp)) {Text("Import a layout")}
+                        AppUpdates(true)
+                        Spacer(Modifier.height(8.dp))
+                    } else LazyVerticalGrid(columns=GridCells.Adaptive(if(compact)280.dp else 240.dp),horizontalArrangement=Arrangement.spacedBy(16.dp),verticalArrangement=Arrangement.spacedBy(16.dp),contentPadding=PaddingValues(bottom=24.dp),modifier=Modifier.weight(1f)) {
+                        item(span={GridItemSpan(maxLineSpan)}) {
+                            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                                Text("${profiles.size} layouts",Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
+                                TextButton(onClick=onCreate,modifier=Modifier.heightIn(min=48.dp)) {Text("+ Create")}
+                                TextButton(onClick=onImport,modifier=Modifier.heightIn(min=48.dp)) {Text("Import")}
+                            }
+                        }
+                        items(profiles,key={it.id}) {p->
+                            LayoutCard(p,p.id==selected,{onSelect(p,false)},{onSelect(p,true)},if(canDeleteLayout(p.id))({onDelete(p)})else null)
+                        }
+                    }
                 }
-                Slider(value=sensitivity,onValueChange=onSensitivity,valueRange=.2f..4f)
-                Row(verticalAlignment=Alignment.CenterVertically) {Text("Controller labels",Modifier.weight(1f));Switch(checked=labels,onCheckedChange={onLabels()})}
-                HorizontalDivider(color=NovaPalette.Raised)
-                Text("Motion steering",style=MaterialTheme.typography.titleMedium)
-                Text("Use your phone like a steering wheel. Preview, calibrate and choose your game's left/right keys.",style=MaterialTheme.typography.bodySmall,color=NovaPalette.Muted)
-                FilledTonalButton(onClick=onSteering) {Text("Set up gyro steering")}
-                HorizontalDivider(color=NovaPalette.Raised)
-                Text("Connection",style=MaterialTheme.typography.titleMedium)
-                Text(net.message,style=MaterialTheme.typography.bodyMedium,color=NovaPalette.Muted)
-                Text("Layouts stay on your device. Keyboard and mouse output uses the focused PC game.",style=MaterialTheme.typography.bodySmall,color=NovaPalette.Muted)
-                TextButton(shape=MaterialTheme.shapes.small,onClick=onImport) {Text("Import a layout")}
-                AppUpdates(true)
-            } else LazyVerticalGrid(columns=GridCells.Adaptive(224.dp),horizontalArrangement=Arrangement.spacedBy(16.dp),verticalArrangement=Arrangement.spacedBy(16.dp),contentPadding=PaddingValues(bottom=24.dp)) {
-                item(span={GridItemSpan(maxLineSpan)}) {Row(verticalAlignment=Alignment.CenterVertically) {
-                    Text("Your layouts",Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
-                    TextButton(shape=MaterialTheme.shapes.small,onClick=onCreate) {Text("+ New layout")}
-                    TextButton(shape=MaterialTheme.shapes.small,onClick=onImport) {Text("Import preset")}
-                }}
-                items(profiles,key={it.id}) {p->LayoutCard(p,p.name,"${p.layers.size} context${if(p.layers.size==1)"" else "s"} · ${p.layers.sumOf {it.controls.size}} controls",p.id==selected,{onSelect(p,false)},{onSelect(p,true)},if(canDeleteLayout(p.id))({onDelete(p)})else null)}
+            }
+            if(compact) NavigationBar(containerColor=NovaPalette.Surface,tonalElevation=0.dp) {
+                NavigationBarItem(selected=!settings,onClick={settings=false},icon={Text("▦",Modifier.clearAndSetSemantics {},style=MaterialTheme.typography.titleLarge)},label={Text("Layouts")})
+                NavigationBarItem(selected=settings,onClick={settings=true},icon={Text("☷",Modifier.clearAndSetSemantics {},style=MaterialTheme.typography.titleLarge)},label={Text("Settings")})
             }
         }
     }
 }
-
-@Composable private fun LayoutCard(profile: Profile,title: String,description: String,selected: Boolean,onPlay: ()->Unit,onEdit: (()->Unit)?=null,onDelete: (()->Unit)?=null) {
-    OutlinedCard(onClick=onPlay,shape=RoundedCornerShape(16.dp),colors=CardDefaults.outlinedCardColors(containerColor=NovaPalette.Surface),border=androidx.compose.foundation.BorderStroke(1.dp,if(selected)NovaPalette.Accent else NovaPalette.Border)) {
-        LayoutThumbnail(profile,Modifier.fillMaxWidth().height(112.dp).padding(12.dp))
-        Column(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=12.dp)) {
-            Text(title,maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.titleMedium)
-            Text(if(selected) "Active · $description" else description,style=MaterialTheme.typography.bodySmall,color=NovaPalette.Muted)
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-                if(onDelete!=null)TextButton(onClick=onDelete,contentPadding=PaddingValues(horizontal=8.dp),modifier=Modifier.semantics {contentDescription="Delete layout $title"}) {Text("Delete",color=NovaPalette.Danger)}
-                if(onEdit!=null)TextButton(shape=MaterialTheme.shapes.small,onClick=onEdit,contentPadding=PaddingValues(horizontal=8.dp)) {Text("Edit")}
-                TextButton(shape=MaterialTheme.shapes.small,onClick=onPlay,contentPadding=PaddingValues(horizontal=8.dp)) {Text("Play  →")}
+@Composable private fun NovaWordmark() {
+    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+        Image(painterResource(R.drawable.ic_nova_mark),contentDescription=null,modifier=Modifier.width(32.dp).height(24.dp))
+        Text("NOVA",style=MaterialTheme.typography.titleLarge)
+    }
+}
+@Composable private fun NavigationChoice(title: String,selected: Boolean,onClick: ()->Unit) {
+    FilledTonalButton(onClick=onClick,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),shape=MaterialTheme.shapes.medium,
+        colors=ButtonDefaults.filledTonalButtonColors(containerColor=if(selected)NovaPalette.Selection else NovaPalette.Surface,contentColor=if(selected)NovaPalette.AccentHover else NovaPalette.Muted)) {Text(title)}
+}
+@Composable private fun ConnectionLabel(net: ConnectionState) {
+    Text(if(net.armed)"● Live input" else if(net.connected)"● Connected · test" else "○ Not connected",
+        style=MaterialTheme.typography.labelMedium,color=if(net.armed)NovaPalette.Waiting else if(net.connected)NovaPalette.Connected else NovaPalette.Muted)
+}
+@Composable private fun LayoutCard(profile: Profile,selected: Boolean,onPlay: ()->Unit,onEdit: ()->Unit,onDelete: (()->Unit)?) {
+    var actions by remember {mutableStateOf(false)}
+    OutlinedCard(shape=MaterialTheme.shapes.extraLarge,colors=CardDefaults.outlinedCardColors(containerColor=NovaPalette.Surface),border=androidx.compose.foundation.BorderStroke(1.dp,if(selected)NovaPalette.Accent else NovaPalette.Border)) {
+        LayoutThumbnail(profile,Modifier.fillMaxWidth().height(144.dp).padding(16.dp))
+        Column(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                Text(profile.name,Modifier.weight(1f),maxLines=2,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.titleLarge)
+                if(onDelete!=null) Box {
+                    IconButton(onClick={actions=true},modifier=Modifier.semantics {contentDescription="Actions for layout ${profile.name}"}) {Text("•••")}
+                    DropdownMenu(expanded=actions,onDismissRequest={actions=false}) {
+                        DropdownMenuItem(text={Text("Delete layout",color=NovaPalette.Danger)},onClick={actions=false;onDelete()})
+                    }
+                }
+            }
+            Text("${if(selected)"Selected · " else ""}${profile.layers.sumOf {it.controls.size}} controls · ${profile.layers.size} context${if(profile.layers.size==1)"" else "s"}",style=MaterialTheme.typography.bodySmall,color=NovaPalette.Muted)
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(onClick=onEdit,modifier=Modifier.weight(1f).heightIn(min=48.dp)) {Text("Edit")}
+                Button(onClick=onPlay,colors=novaButtonColors(),modifier=Modifier.weight(1f).heightIn(min=48.dp)) {Text("Play  →")}
             }
         }
     }

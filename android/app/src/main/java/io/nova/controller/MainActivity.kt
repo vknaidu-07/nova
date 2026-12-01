@@ -4,6 +4,8 @@ import android.os.Bundle
 import android.content.res.Configuration
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import android.content.pm.ActivityInfo
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -73,7 +75,7 @@ class MainActivity: ComponentActivity() {
         var editing by remember {mutableStateOf(false)}
         var fullscreen by remember {mutableStateOf(false)}
         var library by remember {mutableStateOf(true)}
-        var labels by remember {mutableStateOf(true)}
+        var labels by remember {mutableStateOf(preferences.getBoolean("controller-labels",true))}
         var pairing by remember {mutableStateOf(false)}
         DisposableEffect(pairing) {connection.pairingScreen(pairing);onDispose {}}
         var presetMenu by remember {mutableStateOf(false)}
@@ -87,7 +89,7 @@ class MainActivity: ComponentActivity() {
         var pairingError by remember {mutableStateOf("")}
         var selected by remember {mutableStateOf<String?>(null)}
         var message by remember {mutableStateOf("")}
-        var sensitivity by remember {mutableFloatStateOf(1.5f)}
+        var sensitivity by remember {mutableFloatStateOf(preferences.getFloat("pointer-sensitivity",1.5f).let {if(it.isFinite())it.coerceIn(.2f,4f) else 1.5f})}
         var host by remember {mutableStateOf(preferences.getString("host","").orEmpty())}
         var fingerprint by remember {mutableStateOf(preferences.getString("fingerprint","").orEmpty())}
         var code by remember {mutableStateOf("")}
@@ -96,6 +98,16 @@ class MainActivity: ComponentActivity() {
         val layer=profile.layers[layerIndex.coerceIn(profile.layers.indices)]
         fun openSteering() {resetController();steeringPanel=true}
         fun closeSteering() {preferences.saveSteeringSettings(steeringSettings);steeringPanel=false}
+        val browsing=library && !steeringPanel
+        val orientation=if(!browsing)ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            else if(resources.configuration.smallestScreenWidthDp>=600)ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+            else ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
+        SideEffect {if(requestedOrientation!=orientation)requestedOrientation=orientation}
+        BackHandler(enabled=steeringPanel || !library) {
+            if(steeringPanel)closeSteering()
+            else if(fullscreen){resetController(keepSteering=true);fullscreen=false}
+            else {resetController();library=true;editing=false}
+        }
         SideEffect {steering.configure(steeringSettings)}
         LaunchedEffect(net.connected) {if(!net.connected)steeringEnabled=false}
         DisposableEffect(controllerFocused,steeringPanel,library,editing,pairing,steeringEnabled,net.connected,net.armed,profile.id,layerIndex) {
@@ -181,7 +193,7 @@ class MainActivity: ComponentActivity() {
             onConnect={pairing=true;pairingError=""},
             onSelect={p,edit->resetController();replace(p);layerIndex=0;editing=edit;library=false;fullscreen=false;selected=null},
             onCreate={createLayout()},
-            onSensitivity={sensitivity=it},onLabels={labels=!labels},labels=labels,
+            onSensitivity={sensitivity=it;preferences.edit().putFloat("pointer-sensitivity",it).apply()},onLabels={labels=!labels;preferences.edit().putBoolean("controller-labels",labels).apply()},labels=labels,
             onImport={importer.launch(arrayOf("application/json","text/plain","application/octet-stream"))},onSteering={openSteering()},
             onDelete={deletionError="";deletionCandidate=it})
         else Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().padding(if(fullscreen)0.dp else 8.dp)) {
@@ -330,48 +342,10 @@ class MainActivity: ComponentActivity() {
             }
         },confirmButton={TextButton(shape=MaterialTheme.shapes.small,onClick={mappingHelp=false}) {Text("Play")}})
         if(forgetPc) AlertDialog(onDismissRequest={forgetPc=false},title={Text("Forget this PC?")},text={Text("NOVA will stop connecting to this PC automatically. Scan its QR to pair again.")},confirmButton={TextButton(onClick={try {connection.forgetPc();forgetPc=false} catch(_: Exception) {pairingError="Could not forget this PC. Try again.";forgetPc=false}}) {Text("Forget")}},dismissButton={TextButton(onClick={forgetPc=false}) {Text("Cancel")}})
-        if(pairing) Dialog(onDismissRequest={pairing=false},properties=DialogProperties(usePlatformDefaultWidth=false)) {
-            Surface(Modifier.fillMaxSize().safeDrawingPadding(),color=MaterialTheme.colorScheme.surface) {
-                Column(Modifier.padding(20.dp)) {
-                    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                        Text("Connect to your PC",Modifier.weight(1f),style=MaterialTheme.typography.headlineSmall)
-                        TextButton(shape=MaterialTheme.shapes.small,onClick={pairing=false}) {Text("Close")}
-                    }
-                    Row(Modifier.weight(1f).padding(top=12.dp),horizontalArrangement=Arrangement.spacedBy(28.dp)) {
-                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-                            savedPc?.let {pc->
-                                Text(pc.name,style=MaterialTheme.typography.titleLarge)
-                                Text("Remembered PC · reconnects automatically when NOVA is open on both devices.",style=MaterialTheme.typography.bodySmall)
-                                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                                    Button(enabled=!net.connected,onClick={connection.reconnect();pairing=false}) {Text("Reconnect")}
-                                    TextButton(onClick={forgetPc=true}) {Text("Forget PC")}
-                                }
-                                HorizontalDivider()
-                            }
-                            Text("01  Same Wi-Fi",color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.titleMedium)
-                            Text("Open the NOVA companion on your trusted PC.")
-                            Text("02  Scan its QR",color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.titleMedium)
-                            Text("Your camera reads the connection details. Nothing to type.")
-                            Button(shape=MaterialTheme.shapes.small,colors=novaButtonColors(),onClick={pairingError="";resetController();scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("Scan the QR in your NOVA PC companion").setBeepEnabled(false).setOrientationLocked(false))},modifier=Modifier.fillMaxWidth()) {Text("Scan PC QR")}
-                            Row(verticalAlignment=Alignment.CenterVertically) {
-                                Checkbox(checked=rememberPc,onCheckedChange={rememberPc=it})
-                                Text("Remember this PC for next time",style=MaterialTheme.typography.bodyMedium)
-                            }
-                            Text("03  Approve on PC",color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.titleMedium)
-                            Text("Then enable real input on the PC when you're ready to play.")
-                        }
-                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                            Text("Can't use the camera?",style=MaterialTheme.typography.titleMedium)
-                            Text("On PC, choose Copy pairing invitation. Paste that single invitation here.",style=MaterialTheme.typography.bodyMedium)
-                            OutlinedTextField(value=invitationText,onValueChange={if(it.length<=2048)invitationText=it},modifier=Modifier.fillMaxWidth(),label={Text("Pairing invitation")},minLines=2,maxLines=3)
-                            Button(shape=MaterialTheme.shapes.small,colors=novaButtonColors(),enabled=invitationText.isNotBlank(),onClick={connectInvitation(invitationText)}) {Text("Connect with invitation")}
-                            if(pairingError.isNotEmpty()) Text(pairingError,color=MaterialTheme.colorScheme.error)
-                            Text(net.message,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("QR invitations expire in 2 minutes. Refresh on PC if needed. Only scan your own PC's QR.",style=MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
-            }
-        }
+        if(pairing) ConnectionPanel(net,savedPc?.name,rememberPc,invitationText,pairingError,
+            onRemember={rememberPc=it},onInvitation={invitationText=it},
+            onScan={pairingError="";resetController();scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("Scan the QR in your NOVA PC companion").setBeepEnabled(false).setOrientationLocked(false))},
+            onSubmit={connectInvitation(invitationText)},onReconnect={connection.reconnect();pairing=false},
+            onForget={forgetPc=true},onClose={pairing=false})
     }
 }

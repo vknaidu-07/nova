@@ -7,3 +7,18 @@
 5. Release preparation and extensions. Hardware/security/compatibility checks, installers and signing; evaluate gamepad, USB, sensors and advanced editors. Exit: release checklist fully verified.
 
 Dependencies: 1 → 2 → 3; shared layout contracts precede editors. Keep implementation sequential until a concrete independent workstream warrants delegation. Rollback: keep each stage separable; never overwrite user layouts during format changes.
+
+## Next six stages — authorized 2026-12-01
+
+Work sequentially and preserve the beta 6 pairing/input baseline. Current release: 0.3.0-beta.6 (Android code 8).
+
+1. Mobile UX: adaptive portrait library/settings/connection, landscape play/editor, clear connection state and accessible targets. No profile/protocol migration. Verify orientation, pairing and keyboard behavior on phone.
+2. Layout editor: configurable snap/alignment guides, non-drag alignment controls, binding picker and preview. Keep saved layout v1 compatible and protect undo/history and active input release.
+3. Optional preset catalog: fetch bounded HTTPS metadata and profiles on request, verify hashes, preview/install without overwriting custom layouts, allow deletion. APK still contains only the two generic starters.
+4. Optional gyro aiming: independent calibrated motion-to-look, sensitivity/inversion/dead zone, explicit enable, foreground/session safety, model and real-sensor checks. Preserve existing steering behavior.
+5. Native analog gamepad: research a viable Windows driver/provider, add an explicit optional output mode and validated analog contract, fail closed without a usable provider. Preserve keyboard/mouse mode and STOP releases. Verify with Windows controller APIs; game acceptance requires a deliberate test target.
+6. Wider beta preparation: recovery/load/viewport QA, exportable privacy-conscious diagnostics and support/install/privacy guidance; prepare Windows signing with identity/certificate requirements explicit. Do not claim publisher signing or untested games/devices as complete.
+
+Release together after the stages, with a new immutable version and the existing Android signing key. Each stage gets focused verification before the next; do not delete app data, silently install drivers or weaken certificate/input safeguards. Existing beta 6 binaries remain retained for recovery. Native driver installation and publisher signing can require user-controlled Windows/identity steps; prepare concrete work before requesting them.
+
+Stage 1 checkpoint: debug build passed and installed with `adb install -r`; actual Samsung checks passed for portrait library/settings/connection, landscape Play and Back-to-portrait. Reconnect and Scan are visible in the portrait connection panel. No profile schema, pairing implementation or native touch dispatch changed. Original user layouts retained. Device is waiting for the remembered PC receiver, not accepting real input.
