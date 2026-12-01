@@ -28,9 +28,10 @@ import io.nova.controller.data.*
 @Composable fun LibraryScreen(
     profiles: List<Profile>,selected: String,net: ConnectionState,sensitivity: Float,
     onConnect: ()->Unit,onSelect: (Profile,Boolean)->Unit,onCreate: ()->Unit,
-    onSensitivity: (Float)->Unit,onLabels: ()->Unit,labels: Boolean,onImport: ()->Unit,onSteering: ()->Unit,onDelete: (Profile)->Unit
+    onSensitivity: (Float)->Unit,onLabels: ()->Unit,labels: Boolean,onImport: ()->Unit,onSteering: ()->Unit,onDelete: (Profile)->Unit,onInstallPreset: suspend (PresetEntry,Profile)->Unit
 ) {
-    var settings by remember {mutableStateOf(false)}
+    var page by remember {mutableStateOf("Layouts")}
+    val settings=page=="Settings"
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
         val compact=maxWidth<600.dp
         Column(Modifier.fillMaxSize()) {
@@ -38,16 +39,17 @@ import io.nova.controller.data.*
                 if(!compact) Column(Modifier.width(120.dp).fillMaxHeight().background(NovaPalette.Surface).padding(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
                     NovaWordmark()
                     Spacer(Modifier.height(12.dp))
-                    NavigationChoice("Layouts",!settings) {settings=false}
-                    NavigationChoice("Settings",settings) {settings=true}
+                    NavigationChoice("Layouts",page=="Layouts") {page="Layouts"}
+                    NavigationChoice("Presets",page=="Presets") {page="Presets"}
+                    NavigationChoice("Settings",settings) {page="Settings"}
                     TextButton(onClick=onSteering,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {Text("Motion")}
                     Spacer(Modifier.weight(1f))
                     ConnectionLabel(net)
                 }
                 Column(Modifier.weight(1f).padding(horizontal=if(compact)20.dp else 24.dp,vertical=16.dp)) {
                     if(compact) {NovaWordmark();Spacer(Modifier.height(20.dp))}
-                    Text(if(settings)"Make it yours" else "Your controls.",style=MaterialTheme.typography.headlineMedium)
-                    Text(if(settings)"Tune NOVA to the way you play." else "Pick a layout. Make it your own.",style=MaterialTheme.typography.bodyMedium,color=NovaPalette.Muted)
+                    Text(if(settings)"Make it yours" else if(page=="Presets")"Find your setup." else "Your controls.",style=MaterialTheme.typography.headlineMedium)
+                    Text(if(settings)"Tune NOVA to the way you play." else if(page=="Presets")"Preview, install and customize." else "Pick a layout. Make it your own.",style=MaterialTheme.typography.bodyMedium,color=NovaPalette.Muted)
                     Spacer(Modifier.height(16.dp))
                     Surface(color=NovaPalette.Surface,shape=MaterialTheme.shapes.large,border=androidx.compose.foundation.BorderStroke(1.dp,NovaPalette.Border)) {
                         Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
@@ -59,8 +61,9 @@ import io.nova.controller.data.*
                         }
                     }
                     Spacer(Modifier.height(16.dp))
-                    if(!settings)AppUpdates(false)
-                    if(settings) Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(16.dp)) {
+                    if(page=="Layouts")AppUpdates(false)
+                    if(page=="Presets")PresetLibrary(profiles,onInstallPreset,{onSelect(it,false)},onDelete,Modifier.weight(1f))
+                    else if(settings) Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(16.dp)) {
                         Text("Feel & response",style=MaterialTheme.typography.titleLarge)
                         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                             Text("Pointer sensitivity",Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
@@ -92,8 +95,9 @@ import io.nova.controller.data.*
                 }
             }
             if(compact) NavigationBar(containerColor=NovaPalette.Surface,tonalElevation=0.dp) {
-                NavigationBarItem(selected=!settings,onClick={settings=false},icon={Text("▦",Modifier.clearAndSetSemantics {},style=MaterialTheme.typography.titleLarge)},label={Text("Layouts")})
-                NavigationBarItem(selected=settings,onClick={settings=true},icon={Text("☷",Modifier.clearAndSetSemantics {},style=MaterialTheme.typography.titleLarge)},label={Text("Settings")})
+                NavigationBarItem(selected=page=="Layouts",onClick={page="Layouts"},icon={Text("▦",Modifier.clearAndSetSemantics {},style=MaterialTheme.typography.titleLarge)},label={Text("Layouts")})
+                NavigationBarItem(selected=page=="Presets",onClick={page="Presets"},icon={Text("+",Modifier.clearAndSetSemantics {},style=MaterialTheme.typography.titleLarge)},label={Text("Presets")})
+                NavigationBarItem(selected=settings,onClick={page="Settings"},icon={Text("☷",Modifier.clearAndSetSemantics {},style=MaterialTheme.typography.titleLarge)},label={Text("Settings")})
             }
         }
     }

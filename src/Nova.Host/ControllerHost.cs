@@ -40,6 +40,7 @@ public sealed class ControllerHost : IAsyncDisposable
     public bool Busy => Volatile.Read(ref active) != 0;
     public bool ReconnectAllowed => reconnectAllowed;
     public int RememberedPhones => trusted.List().Count;
+    public int? DiscoveryPort => discovery?.Port;
 
     public ControllerHost(InputEngine engine, Func<string, Task<bool>> approve, Action<string> status,
         X509Certificate2? identity = null, TrustedDevices? trustedDevices = null)
@@ -68,7 +69,7 @@ public sealed class ControllerHost : IAsyncDisposable
         finally { CryptographicOperations.ZeroMemory(pfx); }
     }
 
-    public async Task StartAsync(int port = 47777, bool loopback = false)
+    public async Task StartAsync(int port = 47777, bool loopback = false, int discoveryPort = 47778)
     {
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { Args = [] });
         builder.Logging.ClearProviders();
@@ -91,7 +92,7 @@ public sealed class ControllerHost : IAsyncDisposable
         Address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
         if (!loopback)
         {
-            try { discovery = new LanDiscovery(Fingerprint, new Uri(Address).Port); }
+            try { discovery = new LanDiscovery(Fingerprint, new Uri(Address).Port, discoveryPort); }
             catch (System.Net.Sockets.SocketException) { status("LAN discovery unavailable. Saved PC address and QR still work."); }
         }
         status("Listening. Generate a pairing code to connect your phone.");

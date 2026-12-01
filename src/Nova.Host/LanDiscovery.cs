@@ -7,10 +7,15 @@ namespace Nova.Host;
 // Discovery locates a previously pinned identity. It never grants trust or input.
 internal sealed class LanDiscovery : IDisposable
 {
-    private readonly UdpClient socket = new(new IPEndPoint(IPAddress.Any, 47778));
+    private readonly UdpClient socket;
     private readonly CancellationTokenSource stop = new();
     private readonly Task worker;
-    internal LanDiscovery(string pin, int port) => worker = Run(pin, port);
+    internal int Port => ((IPEndPoint)socket.Client.LocalEndPoint!).Port;
+    internal LanDiscovery(string pin, int port, int discoveryPort = 47778)
+    {
+        socket = new UdpClient(new IPEndPoint(IPAddress.Any, discoveryPort));
+        worker = Run(pin, port);
+    }
     private async Task Run(string pin, int port)
     {
         long window = Environment.TickCount64; var count = 0;

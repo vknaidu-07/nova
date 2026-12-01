@@ -1,3 +1,4 @@
+import {preparePresetCatalog} from './preset-catalog.mjs';
 import {copyFileSync,existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -39,3 +40,5 @@ for(const [feedName,urlField] of [['latest.json','apkUrl'],['windows-latest.json
 }
 writeFileSync(releasesPath,JSON.stringify(releases,null,2)+'\n');
 console.log('Synced online update feeds and immutable versioned installers.');
+
+preparePresetCatalog(target);

@@ -1,3 +1,4 @@
+import {verifyPresetCatalog} from './preset-catalog.mjs';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 const files=[['download-info.json','NOVA.apk'],['download-info.json','presets/minecraft.nova.json'],['download-info.json','presets/ps5-style.nova.json'],['windows-download-info.json','NOVA-Windows-Setup.exe']];
@@ -20,3 +21,6 @@ for(const [feedName,urlField] of [['latest.json','apkUrl'],['windows-latest.json
  if(url.origin!=='https://nova-vknaidu-07s-projects.vercel.app'||!url.pathname.startsWith('/downloads/')||!releases[name]||releases[name].sha256!==feed.sha256)throw Error(`Update feed verification failed: ${feedName}`);
 }
 console.log('Verified online update feeds and retained versioned release files.');
+
+verifyPresetCatalog('public/downloads');
+console.log('Verified optional preset catalog and profile hashes.');

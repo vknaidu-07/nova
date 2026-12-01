@@ -1,0 +1,243 @@
+{
+  "version": 1,
+  "id": "nova-minecraft",
+  "name": "Minecraft",
+  "executable": "",
+  "layers": [
+    {
+      "id": "movement",
+      "name": "Gameplay",
+      "controls": [
+        {
+          "id": "forward",
+          "label": "FORWARD",
+          "action": "key:87",
+          "x": 0.12,
+          "y": 0.08,
+          "w": 0.12,
+          "h": 0.22,
+          "opacity": 0.9
+        },
+        {
+          "id": "left",
+          "label": "LEFT",
+          "action": "key:65",
+          "x": 0.01,
+          "y": 0.34,
+          "w": 0.12,
+          "h": 0.22,
+          "opacity": 0.9
+        },
+        {
+          "id": "back",
+          "label": "BACK",
+          "action": "key:83",
+          "x": 0.12,
+          "y": 0.6,
+          "w": 0.12,
+          "h": 0.22,
+          "opacity": 0.9
+        },
+        {
+          "id": "right",
+          "label": "RIGHT",
+          "action": "key:68",
+          "x": 0.23,
+          "y": 0.34,
+          "w": 0.12,
+          "h": 0.22,
+          "opacity": 0.9
+        },
+        {
+          "id": "jump",
+          "label": "JUMP",
+          "action": "key:32",
+          "x": 0.67,
+          "y": 0.64,
+          "w": 0.14,
+          "h": 0.22,
+          "opacity": 0.9
+        },
+        {
+          "id": "sneak",
+          "label": "SNEAK",
+          "action": "key:16",
+          "x": 0.83,
+          "y": 0.64,
+          "w": 0.14,
+          "h": 0.22,
+          "opacity": 0.9
+        },
+        {
+          "id": "sprint",
+          "label": "SPRINT",
+          "action": "key:17",
+          "x": 0.67,
+          "y": 0.1,
+          "w": 0.14,
+          "h": 0.22,
+          "opacity": 0.9
+        },
+        {
+          "id": "inventory",
+          "label": "INVENTORY",
+          "action": "key:69",
+          "x": 0.83,
+          "y": 0.1,
+          "w": 0.14,
+          "h": 0.22,
+          "opacity": 0.9
+        },
+        {
+          "id": "menu",
+          "label": "MENU",
+          "action": "key:27",
+          "x": 0.83,
+          "y": 0.37,
+          "w": 0.14,
+          "h": 0.18,
+          "opacity": 0.9
+        },
+        {
+          "id": "look",
+          "label": "LOOK / TOUCHPAD",
+          "action": "mouse:left",
+          "x": 0.37,
+          "y": 0.05,
+          "w": 0.28,
+          "h": 0.66,
+          "opacity": 0.85,
+          "kind": "trackpad",
+          "shape": "rounded"
+        },
+        {
+          "id": "attack",
+          "label": "MINE / ATTACK",
+          "action": "mouse:left",
+          "x": 0.37,
+          "y": 0.76,
+          "w": 0.13,
+          "h": 0.2,
+          "opacity": 0.9
+        },
+        {
+          "id": "use",
+          "label": "PLACE / USE",
+          "action": "mouse:right",
+          "x": 0.52,
+          "y": 0.76,
+          "w": 0.13,
+          "h": 0.2,
+          "opacity": 0.9
+        }
+      ]
+    },
+    {
+      "id": "hotbar",
+      "name": "Hotbar",
+      "controls": [
+        {
+          "id": "slot-1",
+          "label": "Slot 1",
+          "action": "key:49",
+          "x": 0.05,
+          "y": 0.45,
+          "w": 0.09,
+          "h": 0.25,
+          "opacity": 0.9
+        },
+        {
+          "id": "slot-2",
+          "label": "Slot 2",
+          "action": "key:50",
+          "x": 0.15000000000000002,
+          "y": 0.45,
+          "w": 0.09,
+          "h": 0.25,
+          "opacity": 0.9
+        },
+        {
+          "id": "slot-3",
+          "label": "Slot 3",
+          "action": "key:51",
+          "x": 0.25,
+          "y": 0.45,
+          "w": 0.09,
+          "h": 0.25,
+          "opacity": 0.9
+        },
+        {
+          "id": "slot-4",
+          "label": "Slot 4",
+          "action": "key:52",
+          "x": 0.35000000000000003,
+          "y": 0.45,
+          "w": 0.09,
+          "h": 0.25,
+          "opacity": 0.9
+        },
+        {
+          "id": "slot-5",
+          "label": "Slot 5",
+          "action": "key:53",
+          "x": 0.45,
+          "y": 0.45,
+          "w": 0.09,
+          "h": 0.25,
+          "opacity": 0.9
+        },
+        {
+          "id": "slot-6",
+          "label": "Slot 6",
+          "action": "key:54",
+          "x": 0.55,
+          "y": 0.45,
+          "w": 0.09,
+          "h": 0.25,
+          "opacity": 0.9
+        },
+        {
+          "id": "slot-7",
+          "label": "Slot 7",
+          "action": "key:55",
+          "x": 0.6500000000000001,
+          "y": 0.45,
+          "w": 0.09,
+          "h": 0.25,
+          "opacity": 0.9
+        },
+        {
+          "id": "slot-8",
+          "label": "Slot 8",
+          "action": "key:56",
+          "x": 0.7500000000000001,
+          "y": 0.45,
+          "w": 0.09,
+          "h": 0.25,
+          "opacity": 0.9
+        },
+        {
+          "id": "slot-9",
+          "label": "Slot 9",
+          "action": "key:57",
+          "x": 0.8500000000000001,
+          "y": 0.45,
+          "w": 0.09,
+          "h": 0.25,
+          "opacity": 0.9
+        },
+        {
+          "id": "look",
+          "label": "LOOK / TOUCHPAD",
+          "action": "mouse:left",
+          "x": 0.05,
+          "y": 0.02,
+          "w": 0.9,
+          "h": 0.35,
+          "opacity": 0.85,
+          "kind": "trackpad"
+        }
+      ]
+    }
+  ]
+}

@@ -200,7 +200,12 @@ class MainActivity: ComponentActivity() {
             onCreate={createLayout()},
             onSensitivity={sensitivity=it;preferences.edit().putFloat("pointer-sensitivity",it).apply()},onLabels={labels=!labels;preferences.edit().putBoolean("controller-labels",labels).apply()},labels=labels,
             onImport={importer.launch(arrayOf("application/json","text/plain","application/octet-stream"))},onSteering={openSteering()},
-            onDelete={deletionError="";deletionCandidate=it})
+            onDelete={deletionError="";deletionCandidate=it},
+            onInstallPreset={entry,downloaded->
+                val local=downloaded.copy(id=UUID.randomUUID().toString(),name=entry.title)
+                persist(local)
+                getSharedPreferences("nova-presets",MODE_PRIVATE).edit().putString("${entry.id}-profile",local.id).putString("${entry.id}-hash",entry.sha256).apply()
+            })
         else Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().padding(if(fullscreen)0.dp else 8.dp)) {
             if(!fullscreen) {
             Row(Modifier.fillMaxWidth().heightIn(min=48.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)) {

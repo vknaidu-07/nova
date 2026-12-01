@@ -196,6 +196,10 @@ public sealed class ProfileEditor : UserControl
         surface.MouseCaptureChanged += (_, _) => { if (!surface.Capture){offset = null;guideLines=[];surface.Invalidate();} };
         Resize += (_, _) => surface.Invalidate(); Reload();
     }
+    public Profile InstallPreset(Profile downloaded)
+    {
+        BeforeChange?.Invoke();var local=downloaded with{Id=Guid.NewGuid().ToString("N")};store.Save(local.Validate());Reload(local.Id);return local;
+    }
     private void Reload(string? id = null)
     {
         saved = store.List(); if (saved.Count == 0) { store.Save(Profile.Default); saved = store.List(); }

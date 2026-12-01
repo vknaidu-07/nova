@@ -334,9 +334,9 @@ await AsyncTest("remembered pairing survives host restart with fresh disarmed se
 await AsyncTest("LAN discovery answers only a matching saved identity with a bounded reply",async ()=>
 {
     await using var h=new ControllerHost(new InputEngine(new Recording()),_=>Task.FromResult(false),_=>{});
-    await h.StartAsync(0,false);
+    await h.StartAsync(0,false,0);
     using var udp=new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback,0));
-    var destination=new System.Net.IPEndPoint(System.Net.IPAddress.Loopback,47778);var nonce=Guid.NewGuid().ToString("N");
+    var destination=new System.Net.IPEndPoint(System.Net.IPAddress.Loopback,h.DiscoveryPort ?? throw new Exception("Discovery did not start"));var nonce=Guid.NewGuid().ToString("N");
     await udp.SendAsync(new byte[513],destination);
     await udp.SendAsync(JsonSerializer.SerializeToUtf8Bytes(new{v=1,type="nova-discover",pin=new string('0',64),nonce}),destination);
     await udp.SendAsync(JsonSerializer.SerializeToUtf8Bytes(new{v=1,type="nova-discover",pin=h.Fingerprint,nonce}),destination);
@@ -385,6 +385,26 @@ Test("editor guides align neighbor edges and alignment preserves control shape",
     var other=control with{Id="other",X=.63f,Y=.63f};var placement=EditorGeometry.Place(control,.427f,.428f,[control,other]);
     Equal(true,MathF.Abs(placement.X-.43f)<.0001f);Equal(2,placement.Guides.Count);
     var aligned=EditorGeometry.Align(control,0,1);Equal(.4f,aligned.X);Equal(.8f,aligned.Y);Equal(control.W,aligned.W);
+});
+Test("preset catalog verifies hashes and rejects modified downloads",()=>{
+    var bytes=System.Text.Encoding.UTF8.GetBytes(ProfileJson.Encode(Profile.Default));var hash=Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+    var entry=new PresetEntry("fixture","Fixture","Optional controls",new Uri($"https://nova-vknaidu-07s-projects.vercel.app/downloads/presets/fixture-{hash}.nova.json"),hash,bytes.Length,8);
+    Equal(Profile.Default.Id,PresetCatalogClient.Verify(entry,bytes).Id);
+    var changed=bytes.ToArray();changed[0]^=1;
+    try{PresetCatalogClient.Verify(entry,changed);throw new Exception("Modified preset accepted");}catch(FormatException){}
+    try{(entry with{Url=new Uri("https://evil.example/downloads/preset.json")}).Validate();throw new Exception("Foreign preset accepted");}catch(FormatException){}
+    var json=JsonSerializer.SerializeToUtf8Bytes(new{schemaVersion=1,presets=new[]{new{id=entry.Id,title=entry.Title,description=entry.Description,url=entry.Url,sha256=hash,bytes=bytes.Length,minAppCode=8,output="keyboardMouse"}}});
+    Equal(1,PresetCatalogClient.Parse(json).Count);
+});
+await AsyncTest("preset downloader rejects redirects before reading profiles",async ()=>{
+    using var client=new PresetCatalogClient(handler:new FakeHttp(_=>new(System.Net.HttpStatusCode.Redirect)));
+    try{await client.CatalogAsync();throw new Exception("Preset redirect accepted");}catch(HttpRequestException){}
+});
+Test("published preset catalog and immutable profiles match both app contracts",()=>{
+    var directory=Path.Combine("website","public","downloads","presets");
+    var entries=PresetCatalogClient.Parse(File.ReadAllBytes(Path.Combine(directory,"catalog.json")));
+    Equal(2,entries.Count);
+    foreach(var entry in entries){var bytes=File.ReadAllBytes(Path.Combine(directory,Path.GetFileName(entry.Url.AbsolutePath)));var profile=PresetCatalogClient.Verify(entry,bytes);Equal(1,profile.Version);}
 });
 Console.WriteLine($"RESULT {passed} passed; {failures} failed");
 return failures == 0 ? 0 : 1;

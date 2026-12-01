@@ -77,7 +77,7 @@ public sealed class CompanionForm : Form
         BuildApprovalBanner();
         var editor=new ProfileEditor {BeforeChange=()=>{host?.Arm(false);armed.Checked=false;},SendToPhone=p=>host?.PushProfileAsync(p)??Task.FromException(new InvalidOperationException("Receiver is unavailable"))};
         ApplyTheme(editor);ApplyTheme(test);test.StyleLog();
-        pages["Layouts"]=editor;pages["Connection"]=BuildConnection();pages["Input test"]=test;pages["Overview"]=BuildOverview();pages["Welcome"]=BuildWelcome();pages["Updates"]=BuildUpdates();
+        pages["Presets"]=new PresetBrowser(editor.InstallPreset,()=>{host?.Arm(false);armed.Checked=false;},CurrentReleaseCode);pages["Layouts"]=editor;pages["Connection"]=BuildConnection();pages["Input test"]=test;pages["Overview"]=BuildOverview();pages["Welcome"]=BuildWelcome();pages["Updates"]=BuildUpdates();
         var back=NovaDesign.Button("← Back",()=>ShowOnboarding(Math.Max(0,onboardingStep-1)));back.Dock=DockStyle.Left;
         next.Dock=DockStyle.Right;next.Click+=(_,_)=>{if(onboardingStep==0)ShowOnboarding(1);else if(host?.Connected==true){workspace=true;Navigate("Overview");}};
         stepLabel.Font=NovaDesign.Font(15,true);stepLabel.Dock=DockStyle.Fill;stepLabel.TextAlign=ContentAlignment.MiddleCenter;stepLabel.AutoSize=false;
@@ -117,6 +117,7 @@ public sealed class CompanionForm : Form
         request.Font=NovaDesign.HeadingFont(20,true);request.BackColor=NovaDesign.Raised;
         NovaDesign.StyleCombo(networks);
 
+        Disposed+=(_,_)=>{foreach(var page in pages.Values)if(!page.IsDisposed)page.Dispose();};
         ShowOnboarding(0);
         Shown += async (_, _) => await Start();
         FormClosing += async (_, e) =>
@@ -167,6 +168,7 @@ public sealed class CompanionForm : Form
             ["Input test"] = (g, pen) =>
                 g.DrawLines(pen, [new Point(0, 8), new Point(4, 8), new Point(7, 2), new Point(10, 14), new Point(13, 8), new Point(16, 8)])
         };
+        icons["Presets"]=(g,pen)=>{g.DrawRectangle(pen,1,1,14,14);g.DrawLine(pen,8,4,8,12);g.DrawLine(pen,4,8,12,8);};
         icons["Updates"]=(g,pen)=>{g.DrawArc(pen,1,1,14,14,30,290);g.DrawLine(pen,15,1,15,6);};
         foreach (var (title, icon) in icons)
         {
@@ -317,7 +319,7 @@ public sealed class CompanionForm : Form
     }
     private void ShowOnboarding(int step){workspace=false;onboardingStep=step;stopInput.Visible=connectionBadge.Visible=step!=0||engine.Armed;navigation.Visible=false;onboardingFooter.Visible=true;pageTitle.Text=step==0?"Welcome to NOVA":"Connect your PC";stepLabel.Text=step==0?"[01 Welcome]     02 Connect     03 Play":"01 Welcome     [02 Connect]     03 Play";next.Enabled=step==0||host?.Connected==true;ShowContent(step==0?"Welcome":"Connection");}
     private void Navigate(string key){workspace=true;stopInput.Visible=connectionBadge.Visible=true;navigation.Visible=true;onboardingFooter.Visible=false;pageTitle.Text=key;foreach(var (name,button) in links){button.Selected=name==key;button.Invalidate();}ShowContent(key);}
-    private void ShowContent(string key){pageHost.SuspendLayout();pageHost.Controls.Clear();var page=pages[key];page.Dock=DockStyle.Fill;pageHost.Controls.Add(page);pageHost.ResumeLayout();}
+    private void ShowContent(string key){pageHost.SuspendLayout();pageHost.Controls.Clear();var page=pages[key];page.Dock=DockStyle.Fill;pageHost.Controls.Add(page);pageHost.ResumeLayout();if(page is PresetBrowser browser)_=browser.EnsureLoadedAsync();}
     private async Task Start()
     {
         try
