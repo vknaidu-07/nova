@@ -18,7 +18,9 @@ class ControllerSurface(context: Context): View(context) {
     var controls: List<Control> = emptyList()
         set(value) {if(field != value) {releaseTouches();field=value;invalidate()}}
     var editing=false
-        set(value) {if(field!=value)releaseTouches();field=value}
+        set(value) {if(field!=value){releaseTouches();alignmentLines=emptyList()};field=value}
+    var editorOptions=EditorOptions()
+    private var alignmentLines: List<AlignmentGuide> = emptyList()
     var labels=true
     var selected: String?=null
     var sensitivity=1.5f
@@ -77,8 +79,8 @@ class ControllerSurface(context: Context): View(context) {
         canvas.drawColor(NovaPalette.Background.toArgb())
         if(editing) {
             paint.color=NovaPalette.Raised.toArgb();paint.strokeWidth=1f
-            for(i in 1..19) canvas.drawLine(width*i/20f,0f,width*i/20f,height.toFloat(),paint)
-            for(i in 1..9) canvas.drawLine(0f,height*i/10f,width.toFloat(),height*i/10f,paint)
+            for(i in 1 until editorOptions.grid.columns)canvas.drawLine(width*i/editorOptions.grid.columns.toFloat(),0f,width*i/editorOptions.grid.columns.toFloat(),height.toFloat(),paint)
+            for(i in 1 until editorOptions.grid.rows)canvas.drawLine(0f,height*i/editorOptions.grid.rows.toFloat(),width.toFloat(),height*i/editorOptions.grid.rows.toFloat(),paint)
         }
         val explicitPad=controls.any {it.kind!="button"}
         if(!explicitPad) {
@@ -111,6 +113,13 @@ class ControllerSurface(context: Context): View(context) {
                 canvas.drawText(c.label,cx,cy-(paint.ascent()+paint.descent())/2,paint)
             }
         }
+        if(editing) {
+            paint.color=NovaPalette.Connected.toArgb();paint.strokeWidth=resources.displayMetrics.density
+            alignmentLines.forEach {guide->
+                if(guide.vertical)canvas.drawLine(guide.position*width,0f,guide.position*width,height.toFloat(),paint)
+                else canvas.drawLine(0f,guide.position*height,width.toFloat(),guide.position*height,paint)
+            }
+        }
         canvas.restoreToCount(checkpoint)
     }
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -138,9 +147,10 @@ class ControllerSurface(context: Context): View(context) {
             MotionEvent.ACTION_MOVE -> {
                 if(editing) {
                     editId?.let { target -> controls.firstOrNull {it.id==target}?.let { c ->
-                        val nx=((event.getX(0)/width-offsetX)*40).roundToInt()/40f
-                        val ny=((event.getY(0)/height-offsetY)*20).roundToInt()/20f
-                        onMove(target,nx.coerceIn(0f,1-c.w),ny.coerceIn(0f,1-c.h))
+                        val threshold=6*resources.displayMetrics.density
+                        val placement=placeControl(c,event.getX(0)/width-offsetX,event.getY(0)/height-offsetY,controls,editorOptions,(threshold/width).coerceAtMost(.1f),(threshold/height).coerceAtMost(.1f))
+                        alignmentLines=placement.guides
+                        if(c.x!=placement.x || c.y!=placement.y)onMove(target,placement.x,placement.y)
                     }}
                 } else for(i in 0 until event.pointerCount) {
                     val pointer=event.getPointerId(i);val t=touches[pointer] ?: continue
@@ -159,9 +169,9 @@ class ControllerSurface(context: Context): View(context) {
                     release(id,it)
                 }
                 if(touches.values.none {t->controls.firstOrNull {it.id==t.control}?.kind=="lookStick"}) {tickerRunning=false;removeCallbacks(ticker)}
-                if(event.actionMasked==MotionEvent.ACTION_UP) {editId=null;performClick()}
+                if(event.actionMasked==MotionEvent.ACTION_UP) {editId=null;alignmentLines=emptyList();performClick()}
             }
-            MotionEvent.ACTION_CANCEL -> {releaseTouches();editId=null}
+            MotionEvent.ACTION_CANCEL -> {releaseTouches();editId=null;alignmentLines=emptyList()}
         }
         invalidate();return true
     }

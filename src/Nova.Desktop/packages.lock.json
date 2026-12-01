@@ -59,22 +59,15 @@
       "nova.host": {
         "type": "Project",
         "dependencies": {
-          "Nova.Core": "[0.3.0-beta.5, )"
+          "Nova.Core": "[0.3.0-beta.6, )"
         }
       },
       "nova.storage": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Data.Sqlite": "[10.0.15, )",
-          "Nova.Core": "[0.3.0-beta.5, )"
+          "Nova.Core": "[0.3.0-beta.6, )"
         }
-      }
-    },
-    "net10.0-windows7.0/win-x64": {
-      "SQLitePCLRaw.lib.e_sqlite3": {
-        "type": "Transitive",
-        "resolved": "2.1.13",
-        "contentHash": "D2UAuiGxFYBqeRXjjjGgvJ5UQifzn6wefmSqeKU7XcNGKLbJRP6X7kcPZ6opOBJGdCIlgbSxTvDpBbLvsN594A=="
       }
     }
   }

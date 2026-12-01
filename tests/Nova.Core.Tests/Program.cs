@@ -374,6 +374,18 @@ await AsyncTest("updater verifies downloaded size and hash and removes corrupt f
     finally {if(Directory.Exists(folder))Directory.Delete(folder,true);}
 });
 
+Test("editor snapping stays bounded and supports free placement",()=>{
+    var control=new Nova.Core.Control("a","A","key:65",.1f,.1f,.2f,.2f);
+    var free=EditorGeometry.Place(control,.133f,.177f,[],0,0,false);Equal(.133f,free.X);Equal(.177f,free.Y);
+    var edge=EditorGeometry.Place(control,5,-5,[]);Equal(.8f,edge.X);Equal(0f,edge.Y);
+    try{EditorGeometry.Place(control,float.NaN,0,[]);throw new Exception("Invalid drag accepted");}catch(ArgumentException){}
+});
+Test("editor guides align neighbor edges and alignment preserves control shape",()=>{
+    var control=new Nova.Core.Control("a","A","key:65",.1f,.1f,.2f,.2f);
+    var other=control with{Id="other",X=.63f,Y=.63f};var placement=EditorGeometry.Place(control,.427f,.428f,[control,other]);
+    Equal(true,MathF.Abs(placement.X-.43f)<.0001f);Equal(2,placement.Guides.Count);
+    var aligned=EditorGeometry.Align(control,0,1);Equal(.4f,aligned.X);Equal(.8f,aligned.Y);Equal(control.W,aligned.W);
+});
 Console.WriteLine($"RESULT {passed} passed; {failures} failed");
 return failures == 0 ? 0 : 1;
 

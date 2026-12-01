@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using Nova.Desktop;
 
+if(args.Contains("--editor-ui") || args.Contains("--editor-ui-check")) {EditorQa.Run(args.Contains("--editor-ui-check"));return 0;}
+
 var directory=Path.Combine(Path.GetTempPath(),"nova-vault-test-"+Guid.NewGuid().ToString("N"));
 try
 {

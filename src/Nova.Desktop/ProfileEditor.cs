@@ -7,7 +7,7 @@ namespace Nova.Desktop;
 
 public sealed class ProfileEditor : UserControl
 {
-    private readonly ProfileStore store = new();
+    private readonly ProfileStore store;
     private Profile profile = Profile.Default;
     private readonly ComboBox profiles = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200 };
     private readonly ComboBox layers = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 120 };
@@ -16,6 +16,10 @@ public sealed class ProfileEditor : UserControl
     private readonly TextBox executable = new() { Width = 220 };
     private readonly TextBox label = new() { Width = 220 };
     private readonly TextBox action = new() { Width = 220 };
+    private readonly ComboBox kind = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220 };
+    private readonly ComboBox snapGrid = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 110 };
+    private readonly NovaCheckBox alignGuides = new() {Text="Alignment guides",Checked=true,AutoSize=true};
+    private IReadOnlyList<EditorGuide> guideLines=[];
     private readonly ComboBox shape = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220 };
     private readonly Label pending = NovaDesign.Label("Changes ready to apply", 12);
     private readonly Label selectionHint = NovaDesign.Label("Select a button to edit", 14, true);
@@ -36,8 +40,9 @@ public sealed class ProfileEditor : UserControl
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public Action? BeforeChange { get; set; }
 
-    public ProfileEditor()
+    public ProfileEditor(string? databasePath=null)
     {
+        store=new ProfileStore(databasePath);
         Dock = DockStyle.Fill; BackColor = NovaDesign.Background; ForeColor = NovaDesign.Text;
         var top = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true, Padding = new Padding(6) };
         top.Controls.Add(profiles); top.Controls.Add(layers);
@@ -57,7 +62,7 @@ public sealed class ProfileEditor : UserControl
             var menu = title switch
             {
                 "Undo" or "Redo" => editMenu,
-                "Add" or "Copy button" or "Delete button…" => buttonMenu,
+                "Add" or "Copy button" or "Delete button…" or "Align left" or "Center horizontally" or "Align right" or "Align top" or "Center vertically" or "Align bottom" => buttonMenu,
                 _ => fileMenu
             };
             var item = new ToolStripMenuItem(title);
@@ -100,6 +105,17 @@ public sealed class ProfileEditor : UserControl
             selected = null;
             ShowSelected();
         }).ForeColor = NovaDesign.Danger;
+        foreach(var (title,horizontal,vertical) in new (string,int?,int?)[]{("Align left",-1,null),("Center horizontally",0,null),("Align right",1,null),("Align top",null,-1),("Center vertically",null,0),("Align bottom",null,1)})
+            Button(title,()=>{var control=Current.Controls.FirstOrDefault(c=>c.Id==selected);if(control!=null)ChangeControl(EditorGeometry.Align(control,horizontal,vertical));});
+        var preview=NovaDesign.Button("Preview",()=>{
+            BeforeChange?.Invoke();
+            using var dialog=new Form{Text=profile.Name+" · Preview only",Size=new Size(1040,620),MinimumSize=new Size(640,400),StartPosition=FormStartPosition.CenterParent,BackColor=NovaDesign.Background};
+            dialog.Controls.Add(new LayoutPreview(profile){Dock=DockStyle.Fill});
+            dialog.Controls.Add(new Label{Text="Preview only · no PC input is sent",Dock=DockStyle.Bottom,Height=48,ForeColor=NovaDesign.Muted,TextAlign=ContentAlignment.MiddleCenter});
+            dialog.ShowDialog(FindForm());
+        });top.Controls.Add(preview);
+        snapGrid.Items.AddRange(["Grid off","Coarse grid","Fine grid"]);snapGrid.SelectedIndex=2;snapGrid.SelectedIndexChanged+=(_,_)=>surface.Invalidate();
+        alignGuides.CheckedChanged+=(_,_)=>{guideLines=[];surface.Invalidate();};top.Controls.Add(snapGrid);top.Controls.Add(alignGuides);
         var push = new NovaButton { Text = "Send layout to phone", Primary = true, AutoSize = true }; push.Click += async (_, _) => { try { if (SendToPhone == null) throw new InvalidOperationException("Connect a phone first"); await SendToPhone(profile.Validate()); status.Text = "Layout sent to phone"; } catch (Exception e) { status.Text = e.Message; } }; top.Controls.Add(push);
         var inspector = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 250, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(10) };
         var section = inspector;
@@ -115,6 +131,10 @@ public sealed class ProfileEditor : UserControl
         section = buttonFields;
         Field("Button label", label); Field("Binding", action);
         action.PlaceholderText = "key:87 or mouse:left";
+        buttonFields.Controls.Add(NovaDesign.Button("Choose binding",()=>{
+            using var picker=new BindingPicker(action.Text);if(picker.ShowDialog(FindForm())==DialogResult.OK && picker.ChosenAction is string binding)action.Text=binding;
+        }));
+        kind.Items.AddRange(["button","moveStick","lookStick","trackpad"]);kind.SelectedIndex=0;Field("Control type",kind);
         shape.Items.AddRange(["rounded", "circle"]); shape.SelectedIndex = 0; Field("Button shape", shape);
         foreach (var key in new[] { "X", "Y", "W", "H", "Opacity" })
         {
@@ -123,13 +143,14 @@ public sealed class ProfileEditor : UserControl
         var apply = new NovaButton { Text = "Apply button properties", AutoSize = true }; apply.Click += (_, _) => Safe(() =>
         {
             var c = Current.Controls.FirstOrDefault(c => c.Id == selected); if (c == null) return;
-            ChangeControl(c with { Label = label.Text, Action = action.Text, X = (float)numbers["X"].Value, Y = (float)numbers["Y"].Value, W = (float)numbers["W"].Value, H = (float)numbers["H"].Value, Opacity = (float)numbers["Opacity"].Value, Shape = shape.SelectedItem?.ToString() ?? "rounded" });
+            ChangeControl(c with { Label = label.Text, Action = action.Text, X = (float)numbers["X"].Value, Y = (float)numbers["Y"].Value, W = (float)numbers["W"].Value, H = (float)numbers["H"].Value, Opacity = (float)numbers["Opacity"].Value, Shape = shape.SelectedItem?.ToString() ?? "rounded", Kind=kind.SelectedItem?.ToString() ?? "button" });
         });
         buttonFields.Controls.Add(apply);
         buttonFields.Controls.Add(pending);
         label.TextChanged += (_, _) => UpdatePending();
         action.TextChanged += (_, _) => UpdatePending();
         shape.SelectedIndexChanged += (_, _) => UpdatePending();
+        kind.SelectedIndexChanged += (_, _) => UpdatePending();
         foreach (var number in numbers.Values)
         {
             number.ValueChanged += (_, _) => UpdatePending();
@@ -165,14 +186,14 @@ public sealed class ProfileEditor : UserControl
                 hovered = hit;
                 surface.Invalidate();
             }
-            if (offset is not { } delta || selected == null) return;
+            if (offset is not { } delta || selected == null || surface.Width<=0 || surface.Height<=0) return;
             var c = Current.Controls.First(x => x.Id == selected);
-            var x = Math.Clamp(MathF.Round((e.X / (float)surface.Width - delta.X) * 40) / 40, 0, 1 - c.W);
-            var y = Math.Clamp(MathF.Round((e.Y / (float)surface.Height - delta.Y) * 20) / 20, 0, 1 - c.H);
-            ChangeControl(c with { X = x, Y = y }, false); ShowSelected();
+            var (columns,rows)=snapGrid.SelectedIndex switch{0=>(0,0),1=>(20,10),_=>(40,20)};
+            var placement=EditorGeometry.Place(c,e.X/(float)surface.Width-delta.X,e.Y/(float)surface.Height-delta.Y,Current.Controls,columns,rows,alignGuides.Checked,Math.Min(.1f,6f/surface.Width),Math.Min(.1f,6f/surface.Height));
+            guideLines=placement.Guides;ChangeControl(c with { X = placement.X, Y = placement.Y }, false); ShowSelected();
         };
-        surface.MouseUp += (_, _) => { offset = null; surface.Capture = false; };
-        surface.MouseCaptureChanged += (_, _) => { if (!surface.Capture) offset = null; };
+        surface.MouseUp += (_, _) => { offset = null; surface.Capture = false;guideLines=[];surface.Invalidate(); };
+        surface.MouseCaptureChanged += (_, _) => { if (!surface.Capture){offset = null;guideLines=[];surface.Invalidate();} };
         Resize += (_, _) => surface.Invalidate(); Reload();
     }
     private void Reload(string? id = null)
@@ -205,7 +226,7 @@ public sealed class ProfileEditor : UserControl
         buttonFields.Visible = c != null;
         selectionHint.Visible = c == null;
         if (c == null) return;
-        label.Text = c.Label; action.Text = c.Action; shape.SelectedItem = c.Shape;
+        label.Text = c.Label; action.Text = c.Action; shape.SelectedItem = c.Shape;kind.SelectedItem=c.Kind;
         var values = new[] { c.X, c.Y, c.W, c.H, c.Opacity }; var i = 0; foreach (var n in numbers.Values) n.Value = (decimal)values[i++];
         UpdatePending();
     }
@@ -219,7 +240,7 @@ public sealed class ProfileEditor : UserControl
         if (control == null) { pending.Visible = false; return; }
         var values = new[] { control.X, control.Y, control.W, control.H, control.Opacity };
         pending.Visible = label.Text != control.Label || action.Text != control.Action ||
-            shape.SelectedItem?.ToString() != control.Shape ||
+            shape.SelectedItem?.ToString() != control.Shape || kind.SelectedItem?.ToString()!=control.Kind ||
             numbers.Values.Select((number, index) =>
                 !decimal.TryParse(number.Text, out var value) ||
                 decimal.Round(value, 3) != decimal.Round((decimal)values[index], 3)).Any(changed => changed);
@@ -229,14 +250,17 @@ public sealed class ProfileEditor : UserControl
     private void Draw(Graphics g)
     {
         g.SmoothingMode = SmoothingMode.AntiAlias; using var grid = new Pen(NovaDesign.Raised);
-        for (var i = 1; i < 20; i++) g.DrawLine(grid, surface.Width * i / 20f, 0, surface.Width * i / 20f, surface.Height);
-        for (var i = 1; i < 10; i++) g.DrawLine(grid, 0, surface.Height * i / 10f, surface.Width, surface.Height * i / 10f);
+        var (columns,rows)=snapGrid.SelectedIndex switch{0=>(0,0),1=>(20,10),_=>(40,20)};
+        for (var i = 1; i < columns; i++)g.DrawLine(grid,surface.Width*i/(float)columns,0,surface.Width*i/(float)columns,surface.Height);
+        for (var i = 1; i < rows; i++)g.DrawLine(grid,0,surface.Height*i/(float)rows,surface.Width,surface.Height*i/(float)rows);
         foreach (var c in Current.Controls.OrderBy(c => c.Id == selected))
         {
             var rect = ControlBounds(c); using var brush = new SolidBrush(Color.FromArgb((int)(c.Opacity * 255), NovaDesign.Raised)); if (c.Shape == "circle") g.FillEllipse(brush, CircleBounds(rect)); else g.FillRectangle(brush, rect);
             using var pen = new Pen(c.Id == selected ? NovaDesign.Accent : c.Id == hovered ? NovaDesign.Outline : NovaDesign.Border, c.Id == selected ? 3 : 1); if (c.Shape == "circle") g.DrawEllipse(pen, CircleBounds(rect)); else g.DrawRectangle(pen, rect.X, rect.Y, rect.Width, rect.Height);
             using var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }; using var textBrush = new SolidBrush(NovaDesign.Text); g.DrawString(c.Label, Font, textBrush, rect, format);
         }
+        using var guidePen=new Pen(NovaDesign.Connected,1){DashStyle=DashStyle.Dash};
+        foreach(var guide in guideLines)if(guide.Vertical)g.DrawLine(guidePen,guide.Position*surface.Width,0,guide.Position*surface.Width,surface.Height);else g.DrawLine(guidePen,0,guide.Position*surface.Height,surface.Width,guide.Position*surface.Height);
     }
     private static RectangleF CircleBounds(RectangleF r) { var d = Math.Min(r.Width, r.Height); return new(r.X + (r.Width-d)/2, r.Y + (r.Height-d)/2, d, d); }
     private void Safe(Action action) { try { action(); } catch (Exception e) { status.Text = e.Message; } }

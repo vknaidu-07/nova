@@ -73,6 +73,10 @@ class MainActivity: ComponentActivity() {
         var profile by remember {mutableStateOf(defaultProfile())}
         var layerIndex by remember {mutableIntStateOf(0)}
         var editing by remember {mutableStateOf(false)}
+        var previewing by remember {mutableStateOf(false)}
+        var editorOptions by remember {mutableStateOf(EditorOptions())}
+        var inspectorCanvas by remember {mutableStateOf(true)}
+        var bindingTarget by remember {mutableStateOf<String?>(null)}
         var fullscreen by remember {mutableStateOf(false)}
         var library by remember {mutableStateOf(true)}
         var labels by remember {mutableStateOf(preferences.getBoolean("controller-labels",true))}
@@ -106,15 +110,16 @@ class MainActivity: ComponentActivity() {
         BackHandler(enabled=steeringPanel || !library) {
             if(steeringPanel)closeSteering()
             else if(fullscreen){resetController(keepSteering=true);fullscreen=false}
+            else if(previewing){resetController();previewing=false;editing=true}
             else {resetController();library=true;editing=false}
         }
         SideEffect {steering.configure(steeringSettings)}
         LaunchedEffect(net.connected) {if(!net.connected)steeringEnabled=false}
-        DisposableEffect(controllerFocused,steeringPanel,library,editing,pairing,steeringEnabled,net.connected,net.armed,profile.id,layerIndex) {
+        DisposableEffect(controllerFocused,steeringPanel,library,editing,pairing,previewing,steeringEnabled,net.connected,net.armed,profile.id,layerIndex) {
             val mode=when {
                 !controllerFocused || pairing -> SteeringMode.OFF
                 steeringPanel -> SteeringMode.PREVIEW
-                steeringEnabled && net.connected && !library && !editing -> SteeringMode.PLAY
+                steeringEnabled && net.connected && !library && !editing && !previewing -> SteeringMode.PLAY
                 else -> SteeringMode.OFF
             }
             steering.setMode(mode)
@@ -166,7 +171,7 @@ class MainActivity: ComponentActivity() {
         fun createLayout() {work.launch {
             try {
                 val custom=newCustomProfile(UUID.randomUUID().toString());replace(custom);layerIndex=0;persist(custom)
-                selected=null;editing=true;library=false;fullscreen=false
+                selected=null;inspectorCanvas=true;previewing=false;editing=true;library=false;fullscreen=false
             }catch(e: Exception){message="Could not create layout: ${e.message}"}
         }}
         val exporter=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {uri ->
@@ -191,7 +196,7 @@ class MainActivity: ComponentActivity() {
             onStart={closeSteering();library=false;editing=false;steeringEnabled=true},onConnect={pairing=true;pairingError=""})
         else if(library) LibraryScreen(profiles,profile.id,net,sensitivity,
             onConnect={pairing=true;pairingError=""},
-            onSelect={p,edit->resetController();replace(p);layerIndex=0;editing=edit;library=false;fullscreen=false;selected=null},
+            onSelect={p,edit->resetController();previewing=false;inspectorCanvas=true;replace(p);layerIndex=0;editing=edit;library=false;fullscreen=false;selected=null},
             onCreate={createLayout()},
             onSensitivity={sensitivity=it;preferences.edit().putFloat("pointer-sensitivity",it).apply()},onLabels={labels=!labels;preferences.edit().putBoolean("controller-labels",labels).apply()},labels=labels,
             onImport={importer.launch(arrayOf("application/json","text/plain","application/octet-stream"))},onSteering={openSteering()},
@@ -199,11 +204,11 @@ class MainActivity: ComponentActivity() {
         else Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().padding(if(fullscreen)0.dp else 8.dp)) {
             if(!fullscreen) {
             Row(Modifier.fillMaxWidth().heightIn(min=48.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)) {
-                FilledTonalButton(shape=MaterialTheme.shapes.small,onClick={resetController();library=true;editing=false}) {Text("Library")}
+                FilledTonalButton(shape=MaterialTheme.shapes.small,onClick={resetController();if(previewing){previewing=false;editing=true}else{library=true;editing=false}}) {Text(if(previewing)"Back to editor" else "Library")}
                 Column(Modifier.weight(1f).padding(start=8.dp)) {
                     Text(
-                        if(net.armed) "Live input" else if(net.connected) "Connected · test" else "Offline",
-                        color=if(net.armed) NovaPalette.Waiting else if(net.connected) NovaPalette.Connected else NovaPalette.Muted,
+                        if(previewing) "Preview · no PC input" else if(editing) "Editing · no PC input" else if(net.armed) "Live input" else if(net.connected) "Connected · test" else "Offline",
+                        color=if(previewing || editing) NovaPalette.Muted else if(net.armed) NovaPalette.Waiting else if(net.connected) NovaPalette.Connected else NovaPalette.Muted,
                         style=MaterialTheme.typography.labelMedium,
                         maxLines=1,
                         overflow=TextOverflow.Ellipsis
@@ -221,7 +226,7 @@ class MainActivity: ComponentActivity() {
                     }
                 }
                 TextButton(shape=MaterialTheme.shapes.small,onClick={pairing=true;pairingError=""}) {Text("Connect PC")}
-                TextButton(shape=MaterialTheme.shapes.small,onClick={resetController();editing=!editing;selected=null}) {Text(if(editing) "Play" else "Edit")}
+                TextButton(shape=MaterialTheme.shapes.small,onClick={resetController();if(previewing){previewing=false;editing=true}else editing=!editing;selected=null}) {Text(if(previewing) "Editor" else if(editing) "Play" else "Edit")}
                 TextButton(shape=MaterialTheme.shapes.small,onClick={resetController(keepSteering=true);editing=false;fullscreen=true}) {Text("Full")}
                 FilledTonalButton(shape=MaterialTheme.shapes.small,onClick={connection.disconnect("Emergency disconnect")},colors=ButtonDefaults.filledTonalButtonColors(containerColor=NovaPalette.StopSurface,contentColor=NovaPalette.Danger)) {Text("STOP")}
             }
@@ -229,6 +234,7 @@ class MainActivity: ComponentActivity() {
                 profile.layers.forEachIndexed {i,l->TextButton(shape=MaterialTheme.shapes.small,onClick={resetController();layerIndex=i;selected=null}) {Text(if(i==layerIndex) "[${l.name}]" else l.name)}}
                 if(editing) {
                     TextButton(shape=MaterialTheme.shapes.small,onClick={work.launch {try {persist(profile.validate())}catch(e:Exception){message="Save failed: ${e.message}"}}}) {Text("Save")}
+                    TextButton(onClick={resetController();previewing=true;editing=false}) {Text("Preview")}
                     TextButton(shape=MaterialTheme.shapes.small,onClick={exporter.launch("${profile.name}.nova.json")}) {Text("Export")}
                     TextButton(shape=MaterialTheme.shapes.small,onClick={importer.launch(arrayOf("application/json","text/plain","application/octet-stream"))}) {Text("Import")}
 
@@ -243,32 +249,61 @@ class MainActivity: ComponentActivity() {
                     TextButton(shape=MaterialTheme.shapes.small,onClick={connection.disconnect("Emergency disconnect");fullscreen=false},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),contentPadding=PaddingValues(0.dp)) {Text("STOP",color=NovaPalette.Danger,style=MaterialTheme.typography.labelSmall)}
                 }
                 AndroidView(factory={ctx->ControllerSurface(ctx).apply {contentDescription="Controller surface"}},modifier=Modifier.weight(1f).fillMaxHeight(),update={surface ->
-                    surface.controls=layer.controls;surface.editing=editing;surface.labels=labels;surface.selected=selected;surface.sensitivity=sensitivity
-                    surface.onInput={type,control,action,dx,dy->if(!editing)connection.send(type,control,action,dx,dy)}
-                    surface.onSelect={selected=it}
+                    surface.controls=layer.controls;surface.editing=editing;surface.editorOptions=editorOptions;surface.labels=labels;surface.selected=selected;surface.sensitivity=sensitivity
+                    surface.onInput={type,control,action,dx,dy->if(!editing && !previewing)connection.send(type,control,action,dx,dy)}
+                    surface.onSelect={selected=it;inspectorCanvas=false}
                     surface.onDragStart={if(undo.size>=50)undo.removeAt(0);undo.add(profile);redo.clear()}
                     surface.onMove={id,x,y->updateControl(id,false){it.copy(x=x,y=y)}}
                     surface.invalidate()
                 })
                 if(editing) Column(Modifier.width(240.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(8.dp)) {
-                    Text("LAYOUT EDITOR",color=MaterialTheme.colorScheme.primary)
-                    Text("Drag a button · snapped to grid")
+                    Text("Layout editor",color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.titleMedium)
+                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected=!inspectorCanvas,onClick={inspectorCanvas=false},label={Text("Control")})
+                        FilterChip(selected=inspectorCanvas,onClick={inspectorCanvas=true},label={Text("Canvas")})
+                    }
                     Row {
                         TextButton(shape=MaterialTheme.shapes.small,enabled=undo.isNotEmpty(),onClick={redo.add(profile);replace(undo.removeAt(undo.lastIndex),false)}) {Text("Undo")}
                         TextButton(shape=MaterialTheme.shapes.small,enabled=redo.isNotEmpty(),onClick={undo.add(profile);replace(redo.removeAt(redo.lastIndex),false)}) {Text("Redo")}
                     }
+                    if(inspectorCanvas) {
+                    Text("Drag to arrange. Green lines align controls.",style=MaterialTheme.typography.bodySmall)
+                    Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                        EditorGrid.entries.forEach {grid->FilterChip(selected=editorOptions.grid==grid,onClick={editorOptions=editorOptions.copy(grid=grid)},label={Text(grid.label)})}
+                    }
+                    Row(verticalAlignment=Alignment.CenterVertically) {Text("Alignment guides",Modifier.weight(1f));Switch(checked=editorOptions.guides,onCheckedChange={editorOptions=editorOptions.copy(guides=it)})}
                     OutlinedTextField(value=profile.name,onValueChange={if(it.length<=80)replace(profile.copy(name=it))},label={Text("Profile name")})
                     Row {
                         TextButton(shape=MaterialTheme.shapes.small,onClick={work.launch {val copy=profile.copy(id=UUID.randomUUID().toString(),name=(profile.name+" copy").take(80));replace(copy);persist(copy)}}) {Text("Duplicate")}
                         if(canDeleteLayout(profile.id))TextButton(shape=MaterialTheme.shapes.small,onClick={deletionError="";deletionCandidate=profile}) {Text("Delete layout",color=NovaPalette.Danger)}
                     }
+                    TextButton(shape=MaterialTheme.shapes.small,enabled=layer.controls.size<64,onClick={val c=Control(UUID.randomUUID().toString(),"NEW","key:32",.4f,.4f);replace(profile.copy(layers=profile.layers.mapIndexed {i,l->if(i==layerIndex)l.copy(controls=l.controls+c)else l}));selected=c.id;inspectorCanvas=false}) {Text("Add button")}
+                    TextButton(shape=MaterialTheme.shapes.small,onClick={replace(defaultProfile().copy(id=profile.id,name=profile.name));selected=null}) {Text("Reset layout")}
+                    TextButton(shape=MaterialTheme.shapes.small,onClick={labels=!labels}) {Text(if(labels)"Hide labels" else "Show labels")}
+                    Text("Pointer sensitivity");Slider(value=sensitivity,onValueChange={sensitivity=it},valueRange=.2f..4f)
+                    } else {
                     val c=layer.controls.firstOrNull {it.id==selected}
                     if(c!=null) {
                         key(c.id) {
                             var action by remember(c.action) {mutableStateOf(c.action)}
+                            var advanced by remember {mutableStateOf(false)}
+                            var sliderGesture by remember {mutableStateOf(false)}
+                            fun beginSlider() {if(!sliderGesture){if(undo.size>=50)undo.removeAt(0);undo.add(profile);redo.clear();sliderGesture=true}}
                             OutlinedTextField(value=c.label,onValueChange={if(it.length<=40)updateControl(c.id){old->old.copy(label=it)}},label={Text("Button label")})
-                            OutlinedTextField(value=action,onValueChange={action=it},label={Text("key:87 / mouse:left")},isError=!validAction(action))
-                            TextButton(shape=MaterialTheme.shapes.small,enabled=validAction(action),onClick={updateControl(c.id){it.copy(action=action)}}) {Text("Apply binding")}
+                            Text("Binding: ${bindingLabel(c.action)}",style=MaterialTheme.typography.titleSmall)
+                            OutlinedButton(onClick={bindingTarget=c.id},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {Text("Choose binding")}
+                            TextButton(onClick={advanced=!advanced}) {Text(if(advanced)"Hide binding code" else "Advanced binding code")}
+                            if(advanced) {
+                                OutlinedTextField(value=action,onValueChange={action=it.take(24)},label={Text("key:87 / mouse:left")},isError=!validAction(action))
+                                TextButton(enabled=validAction(action),onClick={updateControl(c.id){it.copy(action=action)}}) {Text("Apply binding")}
+                            }
+                            Text("Align to canvas",style=MaterialTheme.typography.labelLarge)
+                            Row {
+                                listOf(-1 to "Left",0 to "Center",1 to "Right").forEach {(position,label)->TextButton(onClick={updateControl(c.id){alignControl(it,horizontal=position)}}) {Text(label)}}
+                            }
+                            Row {
+                                listOf(-1 to "Top",0 to "Middle",1 to "Bottom").forEach {(position,label)->TextButton(onClick={updateControl(c.id){alignControl(it,vertical=position)}}) {Text(label)}}
+                            }
                             Row {
                                 FilterChip(selected=c.shape=="rounded",onClick={updateControl(c.id){it.copy(shape="rounded")}},label={Text("Rounded")})
                                 Spacer(Modifier.width(6.dp))
@@ -284,28 +319,29 @@ class MainActivity: ComponentActivity() {
                                 }
                             }
                             if(c.kind!="button")Text(when(c.kind){"moveStick"->"Movement stick · WASD · diagonal + dead zone";"lookStick"->"Camera stick · hold to look";else->"Touchpad · drag to look"},style=MaterialTheme.typography.bodySmall)
-                            Text("Width");Slider(value=c.w,onValueChange={v->updateControl(c.id){it.copy(w=v,x=it.x.coerceAtMost(1-v))}},valueRange=.04f..1f)
-                            Text("Height");Slider(value=c.h,onValueChange={v->updateControl(c.id){it.copy(h=v,y=it.y.coerceAtMost(1-v))}},valueRange=.04f..1f)
-                            Text("Opacity");Slider(value=c.opacity,onValueChange={v->updateControl(c.id){it.copy(opacity=v)}},valueRange=.1f..1f)
+                            Text("Width");Slider(value=c.w,onValueChange={v->beginSlider();updateControl(c.id,false){it.copy(w=v,x=it.x.coerceAtMost(1-v))}},onValueChangeFinished={sliderGesture=false},valueRange=.04f..1f)
+                            Text("Height");Slider(value=c.h,onValueChange={v->beginSlider();updateControl(c.id,false){it.copy(h=v,y=it.y.coerceAtMost(1-v))}},onValueChangeFinished={sliderGesture=false},valueRange=.04f..1f)
+                            Text("Opacity");Slider(value=c.opacity,onValueChange={v->beginSlider();updateControl(c.id,false){it.copy(opacity=v)}},onValueChangeFinished={sliderGesture=false},valueRange=.1f..1f)
                             Row {
                                 TextButton(shape=MaterialTheme.shapes.small,enabled=layer.controls.size<64,onClick={val duplicate=c.copy(id=UUID.randomUUID().toString());replace(profile.copy(layers=profile.layers.mapIndexed {i,l->if(i==layerIndex)l.copy(controls=l.controls+duplicate)else l}));selected=duplicate.id}) {Text("Copy")}
                                 TextButton(shape=MaterialTheme.shapes.small,enabled=layer.controls.size>1,onClick={replace(profile.copy(layers=profile.layers.mapIndexed {i,l->if(i==layerIndex)l.copy(controls=l.controls.filterNot {it.id==c.id})else l}));selected=null}) {Text("Delete")}
                             }
                         }
                     }
-                    TextButton(shape=MaterialTheme.shapes.small,enabled=layer.controls.size<64,onClick={val c=Control(UUID.randomUUID().toString(),"NEW","key:32",.4f,.4f);replace(profile.copy(layers=profile.layers.mapIndexed {i,l->if(i==layerIndex)l.copy(controls=l.controls+c)else l}));selected=c.id}) {Text("Add button")}
-                    TextButton(shape=MaterialTheme.shapes.small,onClick={replace(defaultProfile().copy(id=profile.id,name=profile.name));selected=null}) {Text("Reset layout")}
-                    TextButton(shape=MaterialTheme.shapes.small,onClick={labels=!labels}) {Text(if(labels)"Hide labels" else "Show labels")}
-                    Text("Pointer sensitivity");Slider(value=sensitivity,onValueChange={sensitivity=it},valueRange=.2f..4f)
+                        if(c==null)Text("Tap a control on the canvas to edit its label, binding and size.",style=MaterialTheme.typography.bodyMedium,color=NovaPalette.Muted)
+                    }
                 }
             }
             if(!fullscreen) Row(verticalAlignment=Alignment.CenterVertically) {
-                Text(if(message.isNotEmpty())message else net.message,Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if(previewing)"Preview only · controls send no PC input" else if(editing)"Editing · controls send no PC input" else if(message.isNotEmpty())message else net.message,Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 if(steeringEnabled)TextButton(onClick={steering.recenter()}) {Text("Center",style=MaterialTheme.typography.labelSmall)}
                 TextButton(onClick={openSteering()}) {Text(if(steeringEnabled) "Gyro · Settings" else "Gyro steering",style=MaterialTheme.typography.labelSmall)}
                 if(layer.controls.any {it.kind=="moveStick"}) TextButton(shape=MaterialTheme.shapes.small,onClick={mappingHelp=true}) {Text("Bindings",style=MaterialTheme.typography.labelSmall)}
             }
         }
+        }
+        bindingTarget?.let {id->
+            layer.controls.firstOrNull {it.id==id}?.let {control->BindingPicker(control.action,onChoose={value->updateControl(id){it.copy(action=value)};bindingTarget=null},onClose={bindingTarget=null})}
         }
         deletionCandidate?.let {candidate ->
             AlertDialog(onDismissRequest={if(!deleting)deletionCandidate=null},title={Text("Delete layout?")},text={
