@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace Nova.Core;
 
-public sealed record InputMessage(int V, long Seq, string Type, string Session = "", string Control = "", string Action = "", int Dx = 0, int Dy = 0, int Amount = 0);
+public sealed record InputMessage(int V, long Seq, string Type, string Session = "", string Control = "", string Action = "", int Dx = 0, int Dy = 0, int Amount = 0, GamepadState? Pad = null);
 
 public static class Protocol
 {
@@ -32,7 +32,13 @@ public static class Protocol
             if (m.Session.Length is < 1 or > 64 || m.Control.Length > 64) throw new FormatException("Field length");
             if (m.Type is "press" && (string.IsNullOrWhiteSpace(m.Control) || !Actions.Valid(m.Action))) throw new FormatException("Invalid press");
             if (m.Type is "release" && string.IsNullOrWhiteSpace(m.Control)) throw new FormatException("Invalid release");
-            if (m.Type is not ("press" or "release" or "move" or "scroll" or "heartbeat" or "reset")) throw new FormatException("Unknown type");
+            if (m.Type == "gamepad")
+            {
+                string[] fields = ["v", "seq", "type", "session", "buttons", "lx", "ly", "rx", "ry", "lt", "rt"];
+                if (names.Count != fields.Length || fields.Any(f => !names.Contains(f))) throw new FormatException("Gamepad fields");
+                m = m with { Pad = new GamepadState(N("buttons"), N("lx"), N("ly"), N("rx"), N("ry"), N("lt"), N("rt")).Validate() };
+            }
+            if (m.Type is not ("press" or "release" or "move" or "scroll" or "heartbeat" or "reset" or "gamepad")) throw new FormatException("Unknown type");
             if (m.Dx is < -2000 or > 2000 || m.Dy is < -2000 or > 2000 || m.Amount is < -1200 or > 1200) throw new FormatException("Range");
             return m;
         }

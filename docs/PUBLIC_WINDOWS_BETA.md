@@ -53,3 +53,11 @@ Local evidence is in `artifacts/evidence/windows-release` and `artifacts/evidenc
 ## Beta 4 branding verification
 
 The welcome/sidebar mark, application/title-bar icon and installer icon share the landing page SVG. The packaged executable launched successfully with its embedded resources and closed gracefully while real input remained disabled. All 42 desktop controller/storage/network checks passed; the Windows build had zero warnings and errors. Local branding evidence is in `artifacts/evidence/native-branding`.
+
+## Prepared publisher signing path (not yet activated)
+
+`scripts/build-public-windows.ps1 -SigningThumbprint <CurrentUser-My-code-signing-thumbprint> [-SignToolPath <Microsoft-signtool.exe>]` validates an existing private key and trusted code-signing certificate chain. It signs the app with SHA-256/RFC3161 timestamping, configures Inno to sign setup, uninstall and temporary self-copies, verifies the final installer signature/timestamp and only then produces hashes/feed metadata. Without a certificate it produces an explicitly unsigned beta as before. No certificate is imported or generated and no trust store is changed.
+
+This PC has no code-signing certificate in CurrentUser/My. The signing path can be syntax/rejection tested but real publisher signing requires the owner's certificate or verified signing-service identity and real timestamp/chain validation. No signing purchase/account was created. Microsoft's Artifact Signing public-trust geographic eligibility must be checked for the actual legal identity; do not assume an India-based individual is eligible (official quickstart currently limits individual enrollment to the US/Canada).
+
+References: https://learn.microsoft.com/en-us/windows/win32/seccrypto/signtool ; https://jrsoftware.org/inno-setup/documentation/topic_setup_signtool.htm ; https://learn.microsoft.com/en-us/azure/artifact-signing/quickstart .

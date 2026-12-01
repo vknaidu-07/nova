@@ -125,16 +125,17 @@ class MainActivity: ComponentActivity() {
         }
         SideEffect {steering.configure(steeringSettings);aim.configure(aimSettings)}
         LaunchedEffect(net.connected) {if(!net.connected){steeringEnabled=false;aimEnabled=false}}
-        DisposableEffect(controllerFocused,steeringPanel,library,editing,pairing,previewing,steeringEnabled,motionHub,aimPanel,aimEnabled,net.connected,net.armed,profile.id,layerIndex) {
+        LaunchedEffect(net.output) {resetController()}
+        DisposableEffect(controllerFocused,steeringPanel,library,editing,pairing,previewing,steeringEnabled,motionHub,aimPanel,aimEnabled,net.connected,net.armed,net.output,profile.id,layerIndex) {
             val mode=when {
-                !controllerFocused || pairing || motionHub || aimPanel || aimEnabled -> SteeringMode.OFF
+                !controllerFocused || pairing || motionHub || aimPanel || aimEnabled || net.output!="keyboardMouse" -> SteeringMode.OFF
                 steeringPanel -> SteeringMode.PREVIEW
-                steeringEnabled && net.connected && !library && !editing && !previewing -> SteeringMode.PLAY
+                steeringEnabled && net.connected && !library && !editing && !previewing -> if(net.armed)SteeringMode.PLAY else SteeringMode.PREVIEW
                 else -> SteeringMode.OFF
             }
             steering.setMode(mode)
             val aimMode=when {
-                !controllerFocused || pairing || motionHub || steeringPanel -> AimMode.OFF
+                !controllerFocused || pairing || motionHub || steeringPanel || net.output!="keyboardMouse" -> AimMode.OFF
                 aimPanel -> AimMode.PREVIEW
                 aimEnabled && net.connected && !library && !editing && !previewing -> if(net.armed)AimMode.PLAY else AimMode.PREVIEW
                 else -> AimMode.OFF
@@ -208,7 +209,9 @@ class MainActivity: ComponentActivity() {
             }catch(e: Exception){message="Import rejected: ${e.message}"}}
         }
         Box(Modifier.fillMaxSize()) {
-        if(motionHub)MotionHub(onSteering={motionHub=false;steeringPanel=true},onAim={openAim()},onClose={motionHub=false})
+        if(net.output=="gamepad" && !library && !editing && !previewing && !motionHub && !aimPanel && !steeringPanel)GamepadScreen(net.armed && controllerFocused,
+            onState={connection.sendGamepad(it)},onBack={resetController();library=true},onStop={connection.disconnect("Emergency disconnect");library=true})
+        else if(motionHub)MotionHub(onSteering={motionHub=false;steeringPanel=true},onAim={openAim()},onClose={motionHub=false})
         else if(aimPanel)AimScreen(aim,aimSettings,net.connected,net.armed,onSettings={aimSettings=it},onClose={closeAim()},
             onStart={closeAim();steeringEnabled=false;previewing=false;library=false;editing=false;aimEnabled=true},onConnect={pairing=true;pairingError=""})
         else if(steeringPanel) SteeringScreen(steering,steeringSettings,net.connected,
@@ -225,7 +228,7 @@ class MainActivity: ComponentActivity() {
                 val local=downloaded.copy(id=UUID.randomUUID().toString(),name=entry.title)
                 persist(local)
                 getSharedPreferences("nova-presets",MODE_PRIVATE).edit().putString("${entry.id}-profile",local.id).putString("${entry.id}-hash",entry.sha256).apply()
-            })
+            },rememberedPc=savedPc!=null)
         else Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().padding(if(fullscreen)0.dp else 8.dp)) {
             if(!fullscreen) {
             Row(Modifier.fillMaxWidth().heightIn(min=48.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)) {

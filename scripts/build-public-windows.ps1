@@ -1,6 +1,8 @@
-param([string]$Version='0.3.0-beta.6',[int]$ReleaseCode=8)
+param([string]$Version='0.3.0-beta.6',[int]$ReleaseCode=8,[string]$SigningThumbprint,[string]$SignToolPath)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/env.ps1"
+. "$PSScriptRoot/windows-signing.ps1"
+$novaSigning=if($SigningThumbprint){Get-NovaSigningConfiguration -Thumbprint $SigningThumbprint -SignToolPath $SignToolPath}else{$null}
 if($Version -notmatch '^\d+\.\d+\.\d+(?:-[A-Za-z0-9.]+)?$'){throw 'Invalid release version'}
 if($ReleaseCode -lt 1 -or $ReleaseCode -gt 65534){throw 'ReleaseCode must be between 1 and 65534'}
 $novaPublish=Join-Path $repo 'artifacts/windows/publish-win-x64'
@@ -34,9 +36,19 @@ try {
         Get-ChildItem -LiteralPath $novaPackage.FullName -Filter '*.nuspec' -File | Copy-Item -Destination "$novaPublish/licenses" -Force
     }
     New-Item -ItemType Directory -Path $novaPublic -Force | Out-Null
-    & $novaCompiler /Q "/DNovaVersion=$Version" "/DPublishDirectory=$novaPublish" "/DOutputDirectory=$novaPublic" "$repo/packaging/windows/NOVA.iss"
+    $novaCompilerArguments=@('/Q',"/DNovaVersion=$Version","/DPublishDirectory=$novaPublish","/DOutputDirectory=$novaPublic")
+    if($novaSigning){
+        Set-NovaWindowsSignature -Path "$novaPublish/Nova.Desktop.exe" -Configuration $novaSigning
+        if($novaSigning.Tool -match '[\r\n$]' -or $novaSigning.Tool.Contains('"')){throw 'SignTool path contains unsupported compiler-command characters'}
+        # Inno replaces $q/$f with quotes/the quoted filename. No private-key material enters the command.
+        $novaSignCommand='$q'+$novaSigning.Tool+'$q sign /sha1 '+$novaSigning.Thumbprint+' /s My /fd SHA256 /tr '+$novaSigning.Timestamp+' /td SHA256 $f'
+        $novaCompilerArguments+=@('/DNovaSign=1',('/SNovaPublisher='+$novaSignCommand))
+    }
+    $novaCompilerArguments+="$repo/packaging/windows/NOVA.iss"
+    & $novaCompiler @novaCompilerArguments
     if($LASTEXITCODE -ne 0){throw 'Windows installer compilation failed'}
     $novaVersioned="NOVA-Windows-$Version-x64-Setup.exe"
+    if($novaSigning){Assert-NovaWindowsSignature -Path "$novaPublic/$novaVersioned" -Configuration $novaSigning}
     Copy-Item -LiteralPath "$novaPublic/$novaVersioned" -Destination "$novaPublic/NOVA-Windows-Setup.exe" -Force
     Compress-Archive -Path "$novaPublish/*" -DestinationPath "$novaPublic/NOVA-Windows-$Version-x64-Portable.zip" -Force
     $novaFiles=[ordered]@{}
@@ -47,7 +59,7 @@ try {
     $novaUpdateFile=$novaFiles[$novaVersioned]
     $novaFeed=[ordered]@{schemaVersion=1;packageId='io.nova.companion.windows';architecture='x64';releaseCode=$ReleaseCode;versionName=$Version;installerUrl="https://nova-vknaidu-07s-projects.vercel.app/downloads/$novaVersioned";bytes=$novaUpdateFile.bytes;sha256=$novaUpdateFile.sha256;notes='Remember approved phones, reconnect on Wi-Fi, and check for updates inside NOVA. Reconnected sessions always start with real input off.'}
     $novaFeed | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$novaPublic/windows-latest.json" -Encoding utf8NoBOM
-    $novaInfo=[ordered]@{name='NOVA Windows Companion';version=$Version;architecture='x64';minimumWindows='Windows 11';selfContained=$true;codeSigned=$false;installer='NOVA-Windows-Setup.exe';portable="NOVA-Windows-$Version-x64-Portable.zip";requiresAndroidApp=$true;files=$novaFiles}
+    $novaInfo=[ordered]@{name='NOVA Windows Companion';version=$Version;architecture='x64';minimumWindows='Windows 11';selfContained=$true;codeSigned=($null -ne $novaSigning);installer='NOVA-Windows-Setup.exe';portable="NOVA-Windows-$Version-x64-Portable.zip";requiresAndroidApp=$true;files=$novaFiles}
     $novaInfo | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$novaPublic/windows-download-info.json" -Encoding utf8NoBOM
     Copy-Item -LiteralPath "$repo/packaging/windows/WINDOWS_README.txt" -Destination "$novaPublic/WINDOWS-READ-ME.txt" -Force
     $novaFiles.GetEnumerator() | ForEach-Object {"$($_.Value.sha256)  $($_.Key)"} | Set-Content -LiteralPath "$novaPublic/WINDOWS-SHA256SUMS.txt" -Encoding utf8NoBOM

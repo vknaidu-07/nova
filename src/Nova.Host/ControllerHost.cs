@@ -31,6 +31,7 @@ public sealed class ControllerHost : IAsyncDisposable
     private int authorizationGeneration;
     private volatile bool connected;
     private volatile bool reconnectAllowed = true;
+    private volatile bool gamepadCapable;
     private readonly TrustedDevices trusted;
     private LanDiscovery? discovery;
     public PairingGate Pairing { get; } = new();
@@ -39,6 +40,8 @@ public sealed class ControllerHost : IAsyncDisposable
     public bool Connected => connected;
     public bool Busy => Volatile.Read(ref active) != 0;
     public bool ReconnectAllowed => reconnectAllowed;
+    public bool GamepadCapable => gamepadCapable;
+    public string Output => engine.Output == OutputMode.Gamepad ? "gamepad" : "keyboardMouse";
     public int RememberedPhones => trusted.List().Count;
     public int? DiscoveryPort => discovery?.Port;
 
@@ -102,6 +105,14 @@ public sealed class ControllerHost : IAsyncDisposable
     {
         lock (sessionGate) { engine.Arm(value && Connected); }
     }
+    public void SelectOutput(OutputMode mode)
+    {
+        lock (sessionGate)
+        {
+            if (mode == OutputMode.Gamepad && (!Connected || !gamepadCapable)) throw new InvalidOperationException("Phone/provider does not support native gamepad output");
+            engine.SelectOutput(mode);
+        }
+    }
     public void EmergencyStop()
     {
         lock (sessionGate)
@@ -153,6 +164,7 @@ public sealed class ControllerHost : IAsyncDisposable
             var kind = h.GetProperty("type").GetString();
             if (h.GetProperty("v").GetInt32() != 1 || kind is not ("pair" or "resume")) throw new FormatException("Pair first");
             var name = h.GetProperty("name").GetString();
+            var supportsGamepad = h.TryGetProperty("gamepadV1", out var padVersion) && padVersion.GetBoolean();
             if (!TrustedDevices.ValidName(name)) throw new FormatException("Device name");
             if (Interlocked.CompareExchange(ref active, 1, 0) != 0) throw new FormatException("Companion already in use");
             ownsSession = true;
@@ -184,9 +196,10 @@ public sealed class ControllerHost : IAsyncDisposable
                 if (generation != authorizationGeneration) throw new FormatException("Authorization revoked");
                 if (kind == "resume" && !reconnectAllowed) throw new FormatException("Reconnect paused");
                 if (kind == "pair" && h.TryGetProperty("remember", out var remember) && remember.GetBoolean()) grant = trusted.Grant(clientId!, name!);
-                engine.Arm(false); sessionStop = stop; activeId = id; connected = true;
+                engine.SelectOutput(OutputMode.KeyboardMouse); gamepadCapable = supportsGamepad && engine.GamepadAvailable;
+                sessionStop = stop; activeId = id; connected = true;
             }
-            await Send(socket, new { v = 1, type = "welcome", session = id, pcName = Environment.MachineName, credentialId = grant?.Id, token = grant?.Token }, stop.Token);
+            await Send(socket, new { v = 1, type = "welcome", session = id, pcName = Environment.MachineName, credentialId = grant?.Id, token = grant?.Token, gamepadV1 = gamepadCapable, output = Output }, stop.Token);
             lock (sessionGate)
             {
                 if (stop.IsCancellationRequested) throw new OperationCanceledException();
@@ -217,9 +230,12 @@ public sealed class ControllerHost : IAsyncDisposable
                         case "reset": engine.ReleaseAll(); break;
                         case "move": engine.Move(message.Dx, message.Dy); break;
                         case "scroll": engine.Scroll(message.Amount); break;
+                        case "gamepad":
+                            if (!gamepadCapable) throw new FormatException("Gamepad not negotiated");
+                            engine.Gamepad(message.Pad!.Value); break;
                     }
                 }
-                if (message.Type == "heartbeat") await Send(socket, new { v = 1, type = "pong", seq = message.Seq, armed = engine.Armed }, stop.Token);
+                if (message.Type == "heartbeat") await Send(socket, new { v = 1, type = "pong", seq = message.Seq, armed = engine.Armed, output = Output }, stop.Token);
                 else if (now - lastReport >= 50) { lastReport = now; status($"{(engine.Armed ? "LIVE" : "TEST")} · {message.Type} {message.Control} {message.Action} ({message.Dx}, {message.Dy}) · held {engine.HeldCount}"); }
             }
         }
@@ -231,7 +247,7 @@ public sealed class ControllerHost : IAsyncDisposable
             {
                 lock (sessionGate)
                 {
-                    connected = false; sessionStop = null; activeSocket = null; activeId = "";
+                    connected = false; gamepadCapable = false; sessionStop = null; activeSocket = null; activeId = "";
                     try { engine.Arm(false); } catch (Exception e) { status($"RELEASE FAILED: {e.Message}. Retry emergency stop."); }
                 }
                 Interlocked.Exchange(ref active, 0);

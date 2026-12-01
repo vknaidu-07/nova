@@ -57,6 +57,25 @@ class ConnectionRecoveryTest {
         old.message("pong",JSONObject().put("seq",0).put("armed",true))
         assertFalse(connection.state.value.armed);assertTrue(connection.state.value.connected)
     }
+    @Test fun gamepadSnapshotsRequireBothCapabilityAndSelectedOutput()=exercise {connection,wires,_->
+        connection.setForeground(true);yield();val wire=wires.single();wire.open()
+        wire.message("welcome",JSONObject().put("session","e".repeat(32)).put("gamepadV1",true))
+        val before=wire.messages.size
+        connection.sendGamepad(io.nova.controller.domain.GamepadState(buttons=4096));assertEquals(before,wire.messages.size)
+        delay(1100)
+        val seq=wire.messages.last().getLong("seq")
+        wire.message("pong",JSONObject().put("seq",seq).put("armed",false).put("output","gamepad"))
+        assertEquals("gamepad",connection.state.value.output)
+        connection.sendGamepad(io.nova.controller.domain.GamepadState(lx=16000,lt=40))
+        assertEquals("gamepad",wire.messages.last().getString("type"));assertEquals(16000,wire.messages.last().getInt("lx"))
+        connection.setForeground(false);assertFalse(connection.state.value.gamepadV1);assertEquals("keyboardMouse",connection.state.value.output)
+    }
+    @Test fun oldHostsKeepKeyboardMouseAndCannotAccidentallyReceivePadSnapshots()=exercise {connection,wires,_->
+        connection.setForeground(true);yield();val wire=wires.single();wire.open();wire.welcome()
+        val before=wire.messages.size
+        connection.sendGamepad(io.nova.controller.domain.GamepadState(buttons=4096));assertEquals(before,wire.messages.size)
+        assertFalse(connection.state.value.gamepadV1);assertEquals("keyboardMouse",connection.state.value.output)
+    }
     @Test fun pcStopAndRemovedCredentialsStopRetrying()=exercise {connection,wires,_->
         connection.setForeground(true);yield();wires.last().open();wires.last().message("reconnect-denied",JSONObject().put("reason","paused"))
         delay(1100);assertEquals(1,wires.size);assertTrue(connection.state.value.message.contains("paused"))

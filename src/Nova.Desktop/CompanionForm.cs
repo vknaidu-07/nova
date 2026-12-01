@@ -78,6 +78,7 @@ public sealed class CompanionForm : Form
         var editor=new ProfileEditor {BeforeChange=()=>{host?.Arm(false);armed.Checked=false;},SendToPhone=p=>host?.PushProfileAsync(p)??Task.FromException(new InvalidOperationException("Receiver is unavailable"))};
         ApplyTheme(editor);ApplyTheme(test);test.StyleLog();
         pages["Presets"]=new PresetBrowser(editor.InstallPreset,()=>{host?.Arm(false);armed.Checked=false;},CurrentReleaseCode);pages["Layouts"]=editor;pages["Connection"]=BuildConnection();pages["Input test"]=test;pages["Overview"]=BuildOverview();pages["Welcome"]=BuildWelcome();pages["Updates"]=BuildUpdates();
+        pages["Help"]=new HelpPanel(()=>new DiagnosticSummary(System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(CompanionForm).Assembly)?.InformationalVersion.Split('+')[0]??"NOVA",CurrentReleaseCode,host?.Connected==true,engine.Armed,engine.GamepadAvailable,engine.Output));
         var back=NovaDesign.Button("← Back",()=>ShowOnboarding(Math.Max(0,onboardingStep-1)));back.Dock=DockStyle.Left;
         next.Dock=DockStyle.Right;next.Click+=(_,_)=>{if(onboardingStep==0)ShowOnboarding(1);else if(host?.Connected==true){workspace=true;Navigate("Overview");}};
         stepLabel.Font=NovaDesign.Font(15,true);stepLabel.Dock=DockStyle.Fill;stepLabel.TextAlign=ContentAlignment.MiddleCenter;stepLabel.AutoSize=false;
@@ -145,7 +146,8 @@ public sealed class CompanionForm : Form
     private void BuildNavigation()
     {
         navigation.BackColor=NovaDesign.Surface;
-        var top=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,Padding=new Padding(16,24,16,16)};
+        var top=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoScroll=true,Padding=new Padding(16,24,16,16)};
+        top.SizeChanged+=(_,_)=>{foreach(var link in links.Values)link.Width=Math.Max(128,top.ClientSize.Width-top.Padding.Horizontal-SystemInformation.VerticalScrollBarWidth-6);};
         top.Controls.Add(NovaBrand.Header(40,26));var tagline = NovaDesign.Label("Your phone. Your play space.",12,false,NovaDesign.Muted); tagline.MaximumSize = new Size(176, 0); top.Controls.Add(tagline);
         var icons = new Dictionary<string, Action<Graphics, Pen>>
         {
@@ -170,6 +172,7 @@ public sealed class CompanionForm : Form
         };
         icons["Presets"]=(g,pen)=>{g.DrawRectangle(pen,1,1,14,14);g.DrawLine(pen,8,4,8,12);g.DrawLine(pen,4,8,12,8);};
         icons["Updates"]=(g,pen)=>{g.DrawArc(pen,1,1,14,14,30,290);g.DrawLine(pen,15,1,15,6);};
+        icons["Help"]=(g,pen)=>{g.DrawEllipse(pen,1,1,14,14);g.DrawLine(pen,8,6,8,10);g.DrawEllipse(pen,8,3,1,1);};
         foreach (var (title, icon) in icons)
         {
             var button = NovaDesign.Button(title, () => Navigate(title));

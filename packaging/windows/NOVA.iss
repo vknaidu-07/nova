@@ -34,6 +34,12 @@ RestartApplications=no
 SetupLogging=yes
 DisableWelcomePage=no
 InfoBeforeFile=WINDOWS_README.txt
+#ifdef NovaSign
+SignTool=NovaPublisher
+SignedUninstaller=yes
+SignToolRetryCount=2
+SignToolMinimumTimeBetween=1000
+#endif
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: unchecked

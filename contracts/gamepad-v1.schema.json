@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NOVA negotiated gamepad-v1 absolute snapshot",
+  "description": "Only send after both peers advertise gamepad-v1 and the PC selects gamepad output. Default output is keyboardMouse. Mode changes, reconnects and STOP disarm. Reset neutralizes. Positive stick Y points up. Every snapshot replaces all seven values. Buttons use XInput bits with reserved and guide bits forbidden.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "seq",
+    "session",
+    "type",
+    "buttons",
+    "lx",
+    "ly",
+    "rx",
+    "ry",
+    "lt",
+    "rt"
+  ],
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "session": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "type": {
+      "const": "gamepad"
+    },
+    "buttons": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 62463,
+      "description": "Mask 0xF3FF only. Bits 0x0C00 must be zero; parsers enforce this semantic constraint.",
+      "anyOf": [
+        {
+          "minimum": 0,
+          "maximum": 1023
+        },
+        {
+          "minimum": 4096,
+          "maximum": 5119
+        },
+        {
+          "minimum": 8192,
+          "maximum": 9215
+        },
+        {
+          "minimum": 12288,
+          "maximum": 13311
+        },
+        {
+          "minimum": 16384,
+          "maximum": 17407
+        },
+        {
+          "minimum": 20480,
+          "maximum": 21503
+        },
+        {
+          "minimum": 24576,
+          "maximum": 25599
+        },
+        {
+          "minimum": 28672,
+          "maximum": 29695
+        },
+        {
+          "minimum": 32768,
+          "maximum": 33791
+        },
+        {
+          "minimum": 36864,
+          "maximum": 37887
+        },
+        {
+          "minimum": 40960,
+          "maximum": 41983
+        },
+        {
+          "minimum": 45056,
+          "maximum": 46079
+        },
+        {
+          "minimum": 49152,
+          "maximum": 50175
+        },
+        {
+          "minimum": 53248,
+          "maximum": 54271
+        },
+        {
+          "minimum": 57344,
+          "maximum": 58367
+        },
+        {
+          "minimum": 61440,
+          "maximum": 62463
+        }
+      ]
+    },
+    "lx": {
+      "type": "integer",
+      "minimum": -32768,
+      "maximum": 32767
+    },
+    "ly": {
+      "type": "integer",
+      "minimum": -32768,
+      "maximum": 32767
+    },
+    "rx": {
+      "type": "integer",
+      "minimum": -32768,
+      "maximum": 32767
+    },
+    "ry": {
+      "type": "integer",
+      "minimum": -32768,
+      "maximum": 32767
+    },
+    "lt": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    },
+    "rt": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    }
+  }
+}

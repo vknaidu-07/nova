@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <NovaHidMaestroSdkPath Condition="'$(NovaHidMaestroSdkPath)'==''">$(MSBuildThisFileDirectory)../../.local/hidmaestro-sdk/v2.4.2</NovaHidMaestroSdkPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Nova.Core/Nova.Core.csproj"/>
+    <Reference Include="HIDMaestro.Core"><HintPath>$(NovaHidMaestroSdkPath)/HIDMaestro.Core.dll</HintPath><Private>true</Private></Reference>
+  </ItemGroup>
+  <Target Name="RequireReviewedSdk" BeforeTargets="ResolveReferences">
+    <Error Condition="!Exists('$(NovaHidMaestroSdkPath)/HIDMaestro.Core.dll')" Text="Run scripts/prepare-gamepad-trial.ps1 to obtain and hash-verify the pinned SDK. No driver installation occurs in that script."/>
+    <GetFileHash Files="$(NovaHidMaestroSdkPath)/HIDMaestro.Core.dll" Algorithm="SHA256"><Output TaskParameter="Items" ItemName="NovaTrialSdkHash"/></GetFileHash>
+    <Error Condition="'%(NovaTrialSdkHash.FileHash)'!='AD4CA788F37A29CC4EF23E4D43E71F7352712CF7593AFEEE69580C2EAD6072B0'" Text="Private trial SDK digest does not match the reviewed v2.4.2 payload."/>
+  </Target>
+</Project>

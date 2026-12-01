@@ -406,6 +406,63 @@ Test("published preset catalog and immutable profiles match both app contracts",
     Equal(2,entries.Count);
     foreach(var entry in entries){var bytes=File.ReadAllBytes(Path.Combine(directory,Path.GetFileName(entry.Url.AbsolutePath)));var profile=PresetCatalogClient.Verify(entry,bytes);Equal(1,profile.Version);}
 });
+Test("gamepad contract reads shared absolute snapshot and rejects malformed values",()=>{
+    var json=File.ReadAllText("contracts/gamepad-v1.sample.json");
+    var pad=Protocol.Parse(json).Pad!.Value;
+    Equal(-32768,pad.Lx);Equal(32767,pad.Ly);Equal(64,pad.Lt);Equal(255,pad.Rt);
+    foreach(var changed in new[]{json.Replace("4097","5121"),json.Replace("-32768","-32769"),json.Replace("\"lt\":64","\"lt\":256"),json.Replace(",\"lt\":64",""),json.Replace("\"type\":\"gamepad\"","\"type\":\"gamepad\",\"extra\":0")}){
+        try{Protocol.Parse(changed);throw new Exception("Invalid pad accepted");}catch(FormatException){}
+    }
+});
+Test("native output is explicit and unavailable providers fail closed",()=>{
+    var keys=new Recording();var noProvider=new InputEngine(keys);
+    try{noProvider.SelectOutput(OutputMode.Gamepad);throw new Exception("Unavailable provider selected");}catch(InvalidOperationException){}
+    Equal(OutputMode.KeyboardMouse,noProvider.Output);Equal(false,noProvider.Armed);
+    var pad=new RecordingPad();var engine=new InputEngine(keys,pad);
+    engine.Gamepad(new(4096));Equal(0,pad.Events.Count);
+    engine.Arm(true);engine.Press("hold","key:87");engine.SelectOutput(OutputMode.Gamepad);
+    Equal(false,engine.Armed);Equal(0,engine.HeldCount);Equal("key:87:False",keys.Events.Last());
+    engine.Arm(true);engine.Press("ignored","key:83");engine.Move(4,5);engine.Scroll(120);
+    Equal(2,keys.Events.Count);engine.Gamepad(new(4096,32767,0,0,0,32,200));Equal(4096,pad.Events.Last().Buttons);
+    engine.ReleaseAll();Equal(default(GamepadState),pad.Events.Last());Equal(true,engine.Armed);
+    engine.Arm(false);Equal(false,pad.Connected);Equal(false,engine.Armed);
+});
+Test("native provider failure disarms and removes the device",()=>{
+    var pad=new RecordingPad();var engine=new InputEngine(new Recording(),pad);engine.SelectOutput(OutputMode.Gamepad);engine.Arm(true);pad.Fail=true;
+    try{engine.Gamepad(new(4096));throw new Exception("Expected provider failure");}catch(IOException){}catch(AggregateException){}
+    Equal(false,engine.Armed);Equal(false,pad.Connected);
+});
+await AsyncTest("negotiated analog TLS session preserves mode safety and STOP neutralization",async ()=>{
+    var pad=new RecordingPad();var e=new InputEngine(new Recording(),pad);
+    await using var h=new ControllerHost(e,_=>Task.FromResult(true),_=>{});await h.StartAsync(0,true);
+    using var socket=new ClientWebSocket();socket.Options.RemoteCertificateValidationCallback=(_,cert,_,_)=>cert?.GetCertHashString(HashAlgorithmName.SHA256)==h.Fingerprint;
+    await socket.ConnectAsync(new Uri(h.Address.Replace("https:","wss:")+"/controller"),CancellationToken.None);
+    await Write(socket,new{v=1,type="pair",code=h.Pairing.Open(DateTimeOffset.UtcNow),name="Analog QA",gamepadV1=true});
+    using var timeout=new CancellationTokenSource(3000);using var welcome=JsonDocument.Parse(await ControllerHost.Receive(socket,timeout.Token));
+    Equal(true,welcome.RootElement.GetProperty("gamepadV1").GetBoolean());var id=welcome.RootElement.GetProperty("session").GetString()!;
+    h.SelectOutput(OutputMode.Gamepad);Equal(false,e.Armed);h.Arm(true);
+    await Write(socket,new{v=1,seq=1,type="gamepad",session=id,buttons=4096,lx=12000,ly=-1000,rx=0,ry=0,lt=50,rt=180});
+    await Until(()=>pad.Events.Last().Buttons==4096);Equal(12000,pad.Events.Last().Lx);
+    h.EmergencyStop();await Until(()=>!h.Busy);Equal(default(GamepadState),pad.Events.Last());Equal(false,pad.Connected);Equal(false,e.Armed);
+});
+Test("diagnostics export only allowlisted support fields",()=>{
+    using var report=JsonDocument.Parse(new DiagnosticSummary("0.4.0-beta.1",9,true,false,false,OutputMode.KeyboardMouse).ToJson());
+    var keys=report.RootElement.EnumerateObject().Select(p=>p.Name).Order().ToArray();
+    Equal("appVersion,architecture,connected,gamepadProviderAvailable,inputEnabled,output,platform,releaseCode,schemaVersion,windowsVersion",string.Join(',',keys));
+    Equal(false,report.RootElement.GetProperty("inputEnabled").GetBoolean());
+});
+await AsyncTest("old clients cannot select native output even with an available provider",async ()=>{
+    var pad=new RecordingPad();var e=new InputEngine(new Recording(),pad);
+    await using var h=new ControllerHost(e,_=>Task.FromResult(true),_=>{});await h.StartAsync(0,true);
+    using var socket=new ClientWebSocket();socket.Options.RemoteCertificateValidationCallback=(_,cert,_,_)=>cert?.GetCertHashString(HashAlgorithmName.SHA256)==h.Fingerprint;
+    await socket.ConnectAsync(new Uri(h.Address.Replace("https:","wss:")+"/controller"),CancellationToken.None);
+    await Write(socket,new{v=1,type="pair",code=h.Pairing.Open(DateTimeOffset.UtcNow),name="Old phone"});
+    using var timeout=new CancellationTokenSource(3000);using var welcome=JsonDocument.Parse(await ControllerHost.Receive(socket,timeout.Token));
+    Equal(false,welcome.RootElement.GetProperty("gamepadV1").GetBoolean());
+    var rejected=false;try{h.SelectOutput(OutputMode.Gamepad);}catch(InvalidOperationException){rejected=true;}
+    Equal(true,rejected);Equal(OutputMode.KeyboardMouse,e.Output);Equal(false,e.Armed);Equal(false,pad.Connected);
+    socket.Abort();await Until(()=>!h.Busy);
+});
 Console.WriteLine($"RESULT {passed} passed; {failures} failed");
 return failures == 0 ? 0 : 1;
 
@@ -428,4 +485,14 @@ sealed class FailingRelease : IInputBackend
 sealed class FakeHttp(Func<HttpRequestMessage,HttpResponseMessage> respond) : HttpMessageHandler
 {
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken cancellationToken) => Task.FromResult(respond(request));
+}
+
+sealed class RecordingPad : IGamepadBackend
+{
+    public bool Available => true;
+    public bool Connected; public bool Fail;
+    public readonly System.Collections.Concurrent.ConcurrentQueue<GamepadState> Events=[];
+    public void Connect()=>Connected=true;
+    public void Submit(GamepadState state){if(Fail)throw new IOException("Simulated pad failure");Events.Enqueue(state);}
+    public void Disconnect()=>Connected=false;
 }

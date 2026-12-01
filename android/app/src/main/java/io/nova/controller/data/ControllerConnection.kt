@@ -12,7 +12,7 @@ import java.security.cert.X509Certificate
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.*
 
-data class ConnectionState(val connected: Boolean=false,val message: String="Disconnected",val rttMs: Long?=null,val armed: Boolean=false)
+data class ConnectionState(val connected: Boolean=false,val message: String="Disconnected",val rttMs: Long?=null,val armed: Boolean=false,val gamepadV1: Boolean=false,val output: String="keyboardMouse")
 
 class ControllerConnection(
     private val scope: CoroutineScope,
@@ -118,7 +118,7 @@ class ControllerConnection(
                 override fun onOpen(ws: WebSocket,response: Response) {
                     synchronized(this@ControllerConnection) {
                         if(current != generation) {ws.cancel();return}
-                        val hello=JSONObject().put("v",1).put("name",nameProvider()).put("clientId",vault?.clientId)
+                        val hello=JSONObject().put("v",1).put("name",nameProvider()).put("clientId",vault?.clientId).put("gamepadV1",true)
                         if(resume==null)hello.put("type","pair").put("code",code).put("remember",remember && vault!=null)
                         else hello.put("type","resume").put("credentialId",resume.credentialId).put("token",resume.token)
                         if(!ws.send(hello.toString()))failed("Connection send failed")
@@ -145,7 +145,8 @@ class ControllerConnection(
                                     }
                                     if(resume==null && (!remember || saved.value?.pin!=pin))stopped=true
                                     retries=0;endpointIndex=0
-                                    seq=0; lastPong=System.nanoTime(); mutable.value=ConnectionState(true,"Connected · arm input on PC when ready")
+                                    require(m.optString("output","keyboardMouse")=="keyboardMouse")
+                                    seq=0; lastPong=System.nanoTime(); mutable.value=ConnectionState(true,"Connected · arm input on PC when ready",gamepadV1=m.optBoolean("gamepadV1",false))
                                     heartbeat=scope.launch {
                                         while(isActive) {
                                             delay(1000)
@@ -163,7 +164,9 @@ class ControllerConnection(
                                 }
                                 "pong" -> if(m.getLong("seq")==pingSeq) {
                                     lastPong=System.nanoTime();val live=m.optBoolean("armed",false)
-                                    mutable.value=mutable.value.copy(rttMs=(lastPong-pingAt)/1_000_000,armed=live,message=if(live)"Live · controlling the focused PC game" else "Connected · enable real input on PC to play")
+                                    val output=m.optString("output","keyboardMouse")
+                                    require(output=="keyboardMouse" || (output=="gamepad" && mutable.value.gamepadV1))
+                                    mutable.value=mutable.value.copy(rttMs=(lastPong-pingAt)/1_000_000,armed=live,output=output,message=if(live)"Live · controlling the focused PC game" else "Connected · enable real input on PC to play")
                                 }
                                 "profile" -> {
                                     require(session.isNotEmpty() && m.getString("session")==session)
@@ -192,6 +195,11 @@ class ControllerConnection(
     }
     @Synchronized fun disconnect(message: String="Disconnected") {
         stopped=true;retry?.cancel();retry=null;clearConnection(message)
+    }
+    @Synchronized fun sendGamepad(state: io.nova.controller.domain.GamepadState) {
+        if(session.isEmpty() || !mutable.value.gamepadV1 || mutable.value.output!="gamepad")return
+        if((socket?.queueSize()?:0)>65536){disconnect("Connection overloaded; input stopped");return}
+        if(socket?.send(InputPacketEncoder.gamepad(++seq,session,state))!=true)disconnect("Input send failed")
     }
     private fun clearConnection(message: String) {
         generation++; heartbeat?.cancel(); heartbeat=null; session=""; seq=0

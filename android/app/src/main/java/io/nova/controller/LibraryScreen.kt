@@ -28,7 +28,7 @@ import io.nova.controller.data.*
 @Composable fun LibraryScreen(
     profiles: List<Profile>,selected: String,net: ConnectionState,sensitivity: Float,
     onConnect: ()->Unit,onSelect: (Profile,Boolean)->Unit,onCreate: ()->Unit,
-    onSensitivity: (Float)->Unit,onLabels: ()->Unit,labels: Boolean,onImport: ()->Unit,onSteering: ()->Unit,onDelete: (Profile)->Unit,onInstallPreset: suspend (PresetEntry,Profile)->Unit
+    onSensitivity: (Float)->Unit,onLabels: ()->Unit,labels: Boolean,onImport: ()->Unit,onSteering: ()->Unit,onDelete: (Profile)->Unit,onInstallPreset: suspend (PresetEntry,Profile)->Unit,rememberedPc: Boolean=false
 ) {
     var page by remember {mutableStateOf("Layouts")}
     val settings=page=="Settings"
@@ -79,6 +79,8 @@ import io.nova.controller.data.*
                         Text("Your layouts stay on this device. Input goes to the focused PC game only after you enable it on PC.",style=MaterialTheme.typography.bodySmall,color=NovaPalette.Muted)
                         TextButton(onClick=onImport,modifier=Modifier.heightIn(min=48.dp)) {Text("Import a layout")}
                         AppUpdates(true)
+                        HorizontalDivider(color=NovaPalette.Border)
+                        HelpDiagnostics(net,profiles.size,rememberedPc)
                         Spacer(Modifier.height(8.dp))
                     } else LazyVerticalGrid(columns=GridCells.Adaptive(if(compact)280.dp else 240.dp),horizontalArrangement=Arrangement.spacedBy(16.dp),verticalArrangement=Arrangement.spacedBy(16.dp),contentPadding=PaddingValues(bottom=24.dp),modifier=Modifier.weight(1f)) {
                         item(span={GridItemSpan(maxLineSpan)}) {

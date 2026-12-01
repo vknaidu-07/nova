@@ -1,3 +1,13 @@
+## Active six-stage upgrade — December 2, 2026
+
+Work branch `codex/six-stage-upgrade`; public master/downloads remain beta6 (`acfbe14`). Stages 1–4 code committed locally; stage5 protocol/generic native pad and stage6 diagnostics/help/signing preparation also implemented. All 80 Android JVM and 60 Core checks pass; native editor UI and 3 DPAPI tests pass. Builds/lint pass. Website production build plus targeted 1440/390/320px help-page accessibility/overflow checks pass. No new public APK installation, version bump, push or deployment yet.
+
+User unplugged the phone for a break. Do not interact with it until they return and make it available. Pending: remove only our temporary `My layout`, restore original PS5-style selection, finish safe editor preview/gyro aiming direction/preset UI checks. Never uninstall/clear phone data.
+
+The user chose HIDMaestro for a private review and explicitly chose to keep Windows unsigned for now. Pinned v2.4.2 source/archive review and isolated trial are ready; see `docs/GAMEPAD_PRIVATE_TRIAL.md`. SDK archive digest matched GitHub, the separate trial compiles, `--review` ran without initializing SDK/controller code, and read-only inventory found 0 matching drivers/certificates. A separate async question now asks approval for installation and XInput checks because these add drivers and machine-trusted certificates. **No installation approval has arrived and no driver/certificate change or live trial has run.** Do not treat the earlier review choice as installation permission.
+
+Normal NOVA remains unprivileged and constructs only WindowsInputBackend. Native phone-to-provider operation still needs an isolated privileged helper, bounded same-user IPC, parent-loss watchdog and real XInput/phone checks. Stage5 is not complete. No production compatibility claim or all-six-complete claim is warranted. Continue authorized work once required approval arrives; preserve all pre-existing untracked design/skills/vendor files.
+
 # Resume NOVA here
 
 ## Latest checkpoint — 2026-12-01
