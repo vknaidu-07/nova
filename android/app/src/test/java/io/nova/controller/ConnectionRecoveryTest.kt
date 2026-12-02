@@ -68,13 +68,54 @@ class ConnectionRecoveryTest {
         assertEquals("gamepad",connection.state.value.output)
         connection.sendGamepad(io.nova.controller.domain.GamepadState(lx=16000,lt=40))
         assertEquals("gamepad",wire.messages.last().getString("type"));assertEquals(16000,wire.messages.last().getInt("lx"))
-        connection.setForeground(false);assertFalse(connection.state.value.gamepadV1);assertEquals("keyboardMouse",connection.state.value.output)
+        connection.setForeground(false);assertFalse(connection.state.value.gamepadV1);assertEquals("gamepad",connection.state.value.output);assertFalse(connection.state.value.armed)
+    }
+    @Test fun xboxWelcomeRestoresOnlyTheModeAndBackgroundReturnKeepsItPaused()=exercise {connection,wires,_->
+        connection.setForeground(true);yield();val first=wires.single();first.open()
+        first.message("welcome",JSONObject().put("session","e".repeat(32)).put("output","gamepad").put("gamepadV1",true).put("armed",true))
+        assertEquals("gamepad",connection.state.value.output);assertTrue(connection.state.value.connected);assertFalse(connection.state.value.armed)
+        connection.setForeground(false)
+        assertEquals("gamepad",connection.state.value.output);assertFalse(connection.state.value.connected);assertFalse(connection.state.value.gamepadV1)
+        connection.setForeground(true);yield();val fresh=wires.last();assertNotSame(first,fresh)
+        assertEquals("gamepad",connection.state.value.output)
+        fresh.open();fresh.message("welcome",JSONObject().put("session","f".repeat(32)).put("output","gamepad").put("gamepadV1",true))
+        assertEquals("gamepad",connection.state.value.output);assertFalse(connection.state.value.armed)
+        first.message("pong",JSONObject().put("seq",0).put("output","keyboardMouse").put("armed",true))
+        assertEquals("gamepad",connection.state.value.output);assertFalse(connection.state.value.armed)
+        connection.disconnect("Emergency disconnect");assertEquals("gamepad",connection.state.value.output);assertFalse(connection.state.value.connected)
+        connection.setForeground(false);connection.setForeground(true);delay(1100);assertEquals(2,wires.size)
+    }
+    @Test fun droppedNetworkKeepsXboxScreenButClearsSessionCapabilityAndInput()=exercise {connection,wires,_->
+        connection.setForeground(true);yield();val first=wires.single();first.open()
+        first.message("welcome",JSONObject().put("session","e".repeat(32)).put("output","gamepad").put("gamepadV1",true))
+        first.listener.onFailure(first,IOException("offline"),null)
+        assertEquals("gamepad",connection.state.value.output);assertFalse(connection.state.value.connected);assertFalse(connection.state.value.armed);assertFalse(connection.state.value.gamepadV1)
+        delay(2200);val fresh=wires.last();assertNotSame(first,fresh);assertEquals("gamepad",connection.state.value.output)
+        fresh.open();fresh.message("welcome",JSONObject().put("session","f".repeat(32)).put("output","gamepad").put("gamepadV1",false))
+        assertEquals("gamepad",connection.state.value.output);assertFalse(connection.state.value.armed);assertTrue(connection.state.value.message.contains("Xbox support stopped"))
+    }
+    @Test fun newPairingAndForgettingDoNotInheritThePreviousPCsXboxMode()=exercise {connection,wires,_->
+        connection.setForeground(true);yield();val first=wires.single();first.open()
+        first.message("welcome",JSONObject().put("session","e".repeat(32)).put("output","gamepad").put("gamepadV1",true))
+        connection.connect("127.0.0.1:47778","EF".repeat(32),"12345678")
+        assertEquals("keyboardMouse",connection.state.value.output);assertFalse(connection.state.value.armed)
+        val fresh=wires.last();fresh.open();fresh.message("welcome",JSONObject().put("session","f".repeat(32)).put("output","gamepad").put("gamepadV1",true))
+        connection.forgetPc();assertEquals("keyboardMouse",connection.state.value.output);assertFalse(connection.state.value.connected)
     }
     @Test fun oldHostsKeepKeyboardMouseAndCannotAccidentallyReceivePadSnapshots()=exercise {connection,wires,_->
         connection.setForeground(true);yield();val wire=wires.single();wire.open();wire.welcome()
         val before=wire.messages.size
         connection.sendGamepad(io.nova.controller.domain.GamepadState(buttons=4096));assertEquals(before,wire.messages.size)
         assertFalse(connection.state.value.gamepadV1);assertEquals("keyboardMouse",connection.state.value.output)
+    }
+    @Test fun helperLossKeepsXboxSelectedButCannotAdvertiseOrSendLiveInput()=exercise {connection,wires,_->
+        connection.setForeground(true);yield();val wire=wires.single();wire.open()
+        wire.message("welcome",JSONObject().put("session","e".repeat(32)).put("output","gamepad").put("gamepadV1",true))
+        delay(1100);val seq=wire.messages.last().getLong("seq")
+        wire.message("pong",JSONObject().put("seq",seq).put("output","gamepad").put("gamepadV1",false).put("armed",true))
+        assertEquals("gamepad",connection.state.value.output);assertFalse(connection.state.value.armed);assertFalse(connection.state.value.gamepadV1)
+        assertTrue(connection.state.value.message.contains("Xbox support stopped"))
+        val before=wire.messages.size;connection.sendGamepad(io.nova.controller.domain.GamepadState(rx=16000));assertEquals(before,wire.messages.size)
     }
     @Test fun pcStopAndRemovedCredentialsStopRetrying()=exercise {connection,wires,_->
         connection.setForeground(true);yield();wires.last().open();wires.last().message("reconnect-denied",JSONObject().put("reason","paused"))

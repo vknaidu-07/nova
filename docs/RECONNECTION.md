@@ -1,5 +1,13 @@
 # Remembered PC reconnection
 
+## Native Xbox private preview — December 2, 2026
+
+The updated private receiver keeps the PC-selected output when the same authenticated remembered phone resumes that running receiver. Xbox stays selected through background/network reconnects, including when its provider is temporarily unavailable; input is always paused and held controls are released. It does not automatically re-arm. Another phone, fresh pairing, incompatible client or PC restart starts in keyboard/mouse. An explicit PC change back to keyboard/mouse remains selected. This is an in-memory choice scoped to the receiver and phone, not a credential or saved-input grant.
+
+The phone keeps its native pad screen while reconnecting or after STOP, with disconnected/provider/input status displayed. STOP still suppresses retries until requested; Forget PC or pairing a new PC clears the selection. If Xbox support stops, the PC page now preserves a predefined failure reason for queue backlog, acknowledgment timeout or helper connection loss. Restart Xbox support there, then explicitly enable input. No watchdog, trust validation or emergency stop was weakened. Public beta 6 is unchanged; this receiver/phone pair must be updated together from the private preview.
+
+## Remembered pairing baseline
+
 Beta 5 adds an optional remembered pairing. Scan a QR once with Remember this PC enabled and approve it on PC. That approval issues a random 256-bit credential over pinned TLS. Windows stores only its hash, device ID and name, encrypted with current-user DPAPI; the private PC certificate is separately protected by DPAPI. Android encrypts its saved credential with an AES-GCM key in Android Keystore. Backups remain disabled.
 
 Opening both apps on the same Wi-Fi reconnects the last remembered PC. Returning from the background also reconnects. Network failures retry at 1/2/4/8/15-second intervals, capped at 15 seconds, only while foregrounded. A fresh session ID and sequence start are used every time. Input is always disarmed on connection; a previously held button/gyro direction is not restored.

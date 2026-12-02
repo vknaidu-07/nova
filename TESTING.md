@@ -1,3 +1,15 @@
+## Xbox mode retention during reconnect — December 2, 2026
+
+User symptom: the phone unexpectedly returned to its keyboard/mouse layout. Source inspection confirmed two reset points: Android cleared the selected output while pausing/retrying, and the receiver selected keyboard/mouse on every new session. During diagnosis NOVA was not the focused phone app and no `Nova.Gamepad.Helper` process was present. Those are observations, not proof of which action/fault caused the reported interruption; the old helper's exact stop reason was not retained.
+
+The receiver now retains the PC-selected output only for the same authenticated remembered phone resuming the same running receiver. Different phones, a fresh pairing and incompatible clients start in keyboard/mouse. A PC restart still starts fresh. Input remains disarmed, held state is cleared and a new session/sequence is required. An already selected but unavailable gamepad stays visibly paused rather than silently becoming keyboard/mouse; attempts to arm without a provider still fail closed. Explicit PC selection of keyboard/mouse is respected on subsequent resumes.
+
+Android preserves only the selected screen during background/retry/STOP; connection, capability, RTT and input permission are cleared. New pairing and Forget PC clear the old selection. STOP still immediately disconnects and prevents automatic retries. Restored native `welcome` messages are accepted without restoring armed state. The native header explains reconnection or missing Xbox support. PC failures now show bounded, predefined queue/timeout/pipe-failure messages instead of a stale ready label; no input history or raw exception payload is added to diagnostics.
+
+Executed checks: **63 Core/receiver checks**, **86 Android JVM checks** and **eight Windows bridge/DPAPI checks**, all passing. New scenarios cover same-phone native resume with unavailable/restarted provider, explicit PC mode changes, isolation from another/incompatible phone, mobile background/network return, stale callbacks, STOP retry suppression, new-PC/forget behavior and helper-loss capability gating. Android app/test builds and lint and the separate Windows companion/helper publish passed. No watchdog, IPC validation, crypto/pairing rule or queue limit was relaxed. Coverage and real cloud latency were not remeasured.
+
+Prepared preview: `artifacts/windows/xbox-reconnect-preview/Nova.Desktop.exe` plus `gamepad-helper`; debug APK remains at `android/app/build/outputs/apk/debug/app-debug.apk`. Evidence: `artifacts/gamepad-trial/reconnect-core-tests.log`, `reconnect-windows-build.log` and `reconnect-android-build.log`. **Physical installation/background-return acceptance is pending the user's pause/NOVA-open response.** Existing phone R fix and running PC preview have not yet been replaced in this checkpoint. Public beta 6 downloads/version/feed are unchanged.
+
 ## Native right-stick gesture correction — December 2, 2026
 
 The user later clarified that COD's R/look responded but jumped, stuck or felt delayed. This supersedes any interpretation of the earlier basic-look confirmation as a satisfactory aiming-feel check.

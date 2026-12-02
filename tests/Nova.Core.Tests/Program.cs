@@ -475,6 +475,49 @@ await AsyncTest("connected phones discover a newly started Xbox provider without
     using var pong=JsonDocument.Parse(await ControllerHost.Receive(socket,timeout.Token));Equal(true,pong.RootElement.GetProperty("gamepadV1").GetBoolean());
     h.SelectOutput(OutputMode.Gamepad);Equal(false,e.Armed);socket.Abort();await Until(()=>!h.Busy);
 });
+await AsyncTest("same trusted phone retains Xbox selection across reconnect without restoring input",async ()=>{
+    var pad=new RecordingPad();var e=new InputEngine(new Recording(),pad);var devices=new TrustedDevices();
+    var client=Guid.NewGuid().ToString("N");var grant=devices.Grant(client,"Xbox phone");
+    await using var h=new ControllerHost(e,_=>Task.FromResult(true),_=>{},trustedDevices:devices);await h.StartAsync(0,true);
+    async Task<ClientWebSocket> Resume(){
+        var socket=new ClientWebSocket();socket.Options.RemoteCertificateValidationCallback=(_,cert,_,_)=>cert?.GetCertHashString(HashAlgorithmName.SHA256)==h.Fingerprint;
+        await socket.ConnectAsync(new Uri(h.Address.Replace("https:","wss:")+"/controller"),CancellationToken.None);
+        await Write(socket,new{v=1,type="resume",name="Xbox phone",clientId=client,credentialId=grant.Id,token=grant.Token,gamepadV1=true});return socket;
+    }
+    using(var first=await Resume()){
+        using var timeout=new CancellationTokenSource(3000);using var welcome=JsonDocument.Parse(await ControllerHost.Receive(first,timeout.Token));
+        Equal("keyboardMouse",welcome.RootElement.GetProperty("output").GetString());h.SelectOutput(OutputMode.Gamepad);h.Arm(true);
+        await Write(first,new{v=1,seq=1,type="gamepad",session=welcome.RootElement.GetProperty("session").GetString(),buttons=4096,lx=16000,ly=0,rx=0,ry=0,lt=0,rt=0});
+        await Until(()=>pad.Events.Any(p=>p.Buttons==4096));first.Abort();await Until(()=>!h.Busy);Equal(false,e.Armed);Equal(default(GamepadState),pad.Events.Last());
+    }
+    pad.Ready=false;
+    using(var resumed=await Resume()){
+        using var timeout=new CancellationTokenSource(3000);using var welcome=JsonDocument.Parse(await ControllerHost.Receive(resumed,timeout.Token));
+        Equal("gamepad",welcome.RootElement.GetProperty("output").GetString());Equal(false,welcome.RootElement.GetProperty("gamepadV1").GetBoolean());Equal(false,e.Armed);
+        var rejected=false;try{h.Arm(true);}catch(InvalidOperationException){rejected=true;}Equal(true,rejected);Equal(false,e.Armed);
+        pad.Ready=true;h.Arm(true);Equal(true,e.Armed);h.SelectOutput(OutputMode.KeyboardMouse);Equal(false,e.Armed);
+        resumed.Abort();await Until(()=>!h.Busy);
+    }
+    using(var last=await Resume()){
+        using var timeout=new CancellationTokenSource(3000);using var welcome=JsonDocument.Parse(await ControllerHost.Receive(last,timeout.Token));
+        Equal("keyboardMouse",welcome.RootElement.GetProperty("output").GetString());Equal(false,e.Armed);last.Abort();await Until(()=>!h.Busy);
+    }
+});
+await AsyncTest("another phone or an incompatible resumed client cannot inherit Xbox selection",async ()=>{
+    var pad=new RecordingPad();var e=new InputEngine(new Recording(),pad);var devices=new TrustedDevices();
+    var clientA=Guid.NewGuid().ToString("N");var grantA=devices.Grant(clientA,"A");var clientB=Guid.NewGuid().ToString("N");var grantB=devices.Grant(clientB,"B");
+    await using var h=new ControllerHost(e,_=>Task.FromResult(true),_=>{},trustedDevices:devices);await h.StartAsync(0,true);
+    foreach(var attempt in new[]{(Client:clientA,Grant:grantA,Capable:true),(Client:clientB,Grant:grantB,Capable:true),(Client:clientA,Grant:grantA,Capable:true),(Client:clientA,Grant:grantA,Capable:false)}){
+        using var socket=new ClientWebSocket();socket.Options.RemoteCertificateValidationCallback=(_,cert,_,_)=>cert?.GetCertHashString(HashAlgorithmName.SHA256)==h.Fingerprint;
+        await socket.ConnectAsync(new Uri(h.Address.Replace("https:","wss:")+"/controller"),CancellationToken.None);
+        await Write(socket,new{v=1,type="resume",name="Phone",clientId=attempt.Client,credentialId=attempt.Grant.Id,token=attempt.Grant.Token,gamepadV1=attempt.Capable});
+        using var timeout=new CancellationTokenSource(3000);using var welcome=JsonDocument.Parse(await ControllerHost.Receive(socket,timeout.Token));
+        Equal("keyboardMouse",welcome.RootElement.GetProperty("output").GetString());Equal(false,e.Armed);
+        if(attempt.Capable)h.SelectOutput(OutputMode.Gamepad);
+        else {var rejected=false;try{h.SelectOutput(OutputMode.Gamepad);}catch(InvalidOperationException){rejected=true;}Equal(true,rejected);}
+        socket.Abort();await Until(()=>!h.Busy);
+    }
+});
 Console.WriteLine($"RESULT {passed} passed; {failures} failed");
 return failures == 0 ? 0 : 1;
 

@@ -49,6 +49,8 @@ public sealed class GamepadPanel : UserControl
         if(IsDisposed)return;
         start.Enabled=!busy&&!service.Available;stop.Enabled=!busy&&service.Available;mode.Enabled=!busy;
         if(!busy&&service.Available)status.Text=host()?.InputArmed==true&&host()?.Output=="gamepad"?"Xbox controller · input on":host()?.Output=="gamepad"?"Xbox controller ready · input off":"Xbox controller ready · keyboard/mouse output selected";
+        else if(!busy && service.LastFailure is string failure)status.Text=failure;
+        else if(!busy && status.Text.StartsWith("Xbox controller",StringComparison.Ordinal))status.Text="Xbox support is off · start it here to use the pad";
         refreshing=true;mode.SelectedIndex=host()?.Output=="gamepad"?1:0;refreshing=false;
     }
 }

@@ -29,6 +29,7 @@ public sealed class GamepadService : IGamepadBackend,IAsyncDisposable
             if(available)return;
             using(var identity=WindowsIdentity.GetCurrent())if(new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator))throw new InvalidOperationException("Run NOVA normally; only its gamepad helper should be elevated");
             await StopCoreAsync();
+            LastFailure=null;
             var name="nova-gamepad-"+Guid.NewGuid().ToString("N");pipe=PipePeer.CreateServer(name);
             var start=new ProcessStartInfo(launch.FileName){UseShellExecute=launch.Elevate,WindowStyle=ProcessWindowStyle.Hidden,CreateNoWindow=!launch.Elevate,WorkingDirectory=Path.GetDirectoryName(Path.GetFullPath(launch.Dll??launch.FileName))!};
             if(launch.Elevate)start.Verb="runas";
@@ -54,7 +55,7 @@ public sealed class GamepadService : IGamepadBackend,IAsyncDisposable
     {
         state.Validate();if(!available)throw new IOException("Xbox helper unavailable");
         if(!active && state!=default)return;
-        if(!states.Writer.TryWrite(new(PadOperation.State,state,Volatile.Read(ref generation)))){Fail();throw new IOException("Xbox input queue overloaded");}
+        if(!states.Writer.TryWrite(new(PadOperation.State,state,Volatile.Read(ref generation)))){Fail("Xbox support paused: input updates backed up. Restart Xbox support.");throw new IOException("Xbox input queue overloaded");}
         Wake();
     }
     public void Disconnect()
@@ -68,7 +69,7 @@ public sealed class GamepadService : IGamepadBackend,IAsyncDisposable
         if(!available || !controls.Writer.TryWrite(new(operation,default,Volatile.Read(ref generation),done)))throw new IOException("Xbox helper unavailable");
         Wake();
         try{done.Task.WaitAsync(TimeSpan.FromMilliseconds(750)).GetAwaiter().GetResult();}
-        catch{Fail();throw;}
+        catch{Fail("Xbox helper did not acknowledge the input change. Restart Xbox support.");throw;}
     }
     private void Wake(){try{signal.Release();}catch(SemaphoreFullException){}}
     private async Task LoopAsync(CancellationToken token)
@@ -89,7 +90,7 @@ public sealed class GamepadService : IGamepadBackend,IAsyncDisposable
             }
         }
         catch(Exception error) when(error is IOException or OperationCanceledException or FormatException or TimeoutException or InvalidOperationException or ObjectDisposedException)
-        {if(!token.IsCancellationRequested)LastFailure=error.GetType().Name+": "+error.Message;available=false;active=false;pipe?.Dispose();Changed?.Invoke("Xbox controller stopped · restart support to retry");}
+        {if(!token.IsCancellationRequested)LastFailure=error is OperationCanceledException or TimeoutException?"Xbox helper timed out. Restart Xbox support.":error is FormatException?"Xbox helper sent an invalid response. Restart Xbox support.":"Connection to Xbox helper was lost. Restart Xbox support.";available=false;active=false;pipe?.Dispose();Changed?.Invoke(LastFailure??"Xbox support stopped · input off");}
         finally
         {
             while(controls.Reader.TryRead(out var command))command.Completion?.TrySetException(new IOException("Xbox helper stopped"));
@@ -105,7 +106,7 @@ public sealed class GamepadService : IGamepadBackend,IAsyncDisposable
         var reply=GamepadBridgeProtocol.Decode(response);
         if(reply.Sequence!=id || reply.Operation!=(operation==PadOperation.Initialize?PadOperation.Ready:PadOperation.Ok))throw new IOException("Xbox helper refused command");
     }
-    private void Fail(){available=false;active=false;stop?.Cancel();pipe?.Dispose();}
+    private void Fail(string reason){LastFailure=reason;available=false;active=false;stop?.Cancel();pipe?.Dispose();}
     public async Task StopAsync(){await lifecycle.WaitAsync();try{await StopCoreAsync();}finally{lifecycle.Release();}}
     private async Task StopCoreAsync()
     {

@@ -32,6 +32,8 @@ public sealed class ControllerHost : IAsyncDisposable
     private volatile bool connected;
     private volatile bool reconnectAllowed = true;
     private volatile bool gamepadCapable;
+    private string? sessionClientId;
+    private string? outputClientId;
     private readonly TrustedDevices trusted;
     private LanDiscovery? discovery;
     public PairingGate Pairing { get; } = new();
@@ -112,6 +114,7 @@ public sealed class ControllerHost : IAsyncDisposable
         {
             if (mode == OutputMode.Gamepad && (!Connected || !gamepadCapable)) throw new InvalidOperationException("Phone/provider does not support native gamepad output");
             engine.SelectOutput(mode);
+            outputClientId = sessionClientId;
         }
     }
     public void EmergencyStop()
@@ -197,7 +200,13 @@ public sealed class ControllerHost : IAsyncDisposable
                 if (generation != authorizationGeneration) throw new FormatException("Authorization revoked");
                 if (kind == "resume" && !reconnectAllowed) throw new FormatException("Reconnect paused");
                 if (kind == "pair" && h.TryGetProperty("remember", out var remember) && remember.GetBoolean()) grant = trusted.Grant(clientId!, name!);
-                engine.SelectOutput(OutputMode.KeyboardMouse); gamepadCapable = supportsGamepad;
+                // A mode is a PC choice, not an input-arming grant. Keep it only
+                // for the same authenticated phone resuming this receiver.
+                // Retain a selected but unavailable pad as paused, never silently
+                // replace it with keyboard/mouse or automatically re-enable input.
+                if (kind == "resume" && supportsGamepad && clientId != null && clientId == outputClientId) engine.Arm(false);
+                else { engine.SelectOutput(OutputMode.KeyboardMouse); outputClientId = null; }
+                sessionClientId = clientId; gamepadCapable = supportsGamepad;
                 sessionStop = stop; activeId = id; connected = true;
             }
             await Send(socket, new { v = 1, type = "welcome", session = id, pcName = Environment.MachineName, credentialId = grant?.Id, token = grant?.Token, gamepadV1 = GamepadCapable, output = Output }, stop.Token);
@@ -248,7 +257,7 @@ public sealed class ControllerHost : IAsyncDisposable
             {
                 lock (sessionGate)
                 {
-                    connected = false; gamepadCapable = false; sessionStop = null; activeSocket = null; activeId = "";
+                    connected = false; gamepadCapable = false; sessionClientId = null; sessionStop = null; activeSocket = null; activeId = "";
                     try { engine.Arm(false); } catch (Exception e) { status($"RELEASE FAILED: {e.Message}. Retry emergency stop."); }
                 }
                 Interlocked.Exchange(ref active, 0);

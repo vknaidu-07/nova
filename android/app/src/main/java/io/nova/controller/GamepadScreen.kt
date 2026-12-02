@@ -16,11 +16,11 @@ import io.nova.controller.domain.*
 import kotlin.math.*
 
 /** Generic native pad, independent of existing keyboard/mouse layout v1. */
-@Composable fun GamepadScreen(live: Boolean,onState: (GamepadState)->Unit,onBack: ()->Unit,onStop: ()->Unit) {
+@Composable fun GamepadScreen(live: Boolean,onState: (GamepadState)->Unit,onBack: ()->Unit,onStop: ()->Unit,status: String="Enable input on PC") {
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(8.dp)) {
         Row(horizontalArrangement=Arrangement.spacedBy(16.dp)) {
             TextButton(onClick=onBack,modifier=Modifier.heightIn(min=48.dp)){Text("Layouts")}
-            Text(if(live)"Xbox-compatible gamepad · live" else "Xbox-compatible gamepad · enable input on PC",Modifier.weight(1f).padding(top=16.dp),style=MaterialTheme.typography.labelMedium,color=NovaPalette.Muted)
+            Text(if(live)"Xbox-compatible gamepad · live" else "Xbox pad · $status",Modifier.weight(1f).padding(top=16.dp),style=MaterialTheme.typography.labelMedium,color=NovaPalette.Muted)
             TextButton(onClick=onStop,modifier=Modifier.heightIn(min=48.dp)){Text("STOP",color=NovaPalette.Danger)}
         }
         AndroidView(factory={GamepadSurface(it).apply {contentDescription="Native gamepad controls"}},update={view->view.onState=onState;view.live=live},modifier=Modifier.weight(1f).fillMaxWidth())

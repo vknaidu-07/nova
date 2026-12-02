@@ -210,7 +210,7 @@ class MainActivity: ComponentActivity() {
         }
         Box(Modifier.fillMaxSize()) {
         if(net.output=="gamepad" && !library && !editing && !previewing && !motionHub && !aimPanel && !steeringPanel)GamepadScreen(net.armed && controllerFocused,
-            onState={connection.sendGamepad(it)},onBack={resetController();library=true},onStop={connection.disconnect("Emergency disconnect");library=true})
+            onState={connection.sendGamepad(it)},onBack={resetController();library=true},onStop={connection.disconnect("Emergency disconnect");library=true},status=net.message)
         else if(motionHub)MotionHub(onSteering={motionHub=false;steeringPanel=true},onAim={openAim()},onClose={motionHub=false})
         else if(aimPanel)AimScreen(aim,aimSettings,net.connected,net.armed,onSettings={aimSettings=it},onClose={closeAim()},
             onStart={closeAim();steeringEnabled=false;previewing=false;library=false;editing=false;aimEnabled=true},onConnect={pairing=true;pairingError=""})
