@@ -1,5 +1,7 @@
 ## Native Xbox-compatible private preview — December 2, 2026
 
+COD via Xbox Cloud Gaming follow-up: the user reported no look from R. A separate local Chromium Gamepad API check identified `Xbox 360 Controller (XInput STANDARD GAMEPAD)`, mapping `standard`, 17 buttons and responsive right-stick axes (observed magnitudes 0.9500/0.6982). No automated game input was sent during diagnosis. After being guided to select **Aiming Input Device → Controller** in COD's lobby and drag R away from center, the user confirmed “Yes — look works now.” This is user-confirmed cloud-game look acceptance, not a full COD control/latency benchmark or an independently observed settings screenshot. No input code change was needed.
+
 Target acceptance: **VERIFIED locally** on the development Windows 11 x64 PC (build 26300) and Samsung SM-M176B/API37 over the existing Wi-Fi session, following explicit approval for HIDMaestro driver/certificate installation. Private preview only; public beta 6 is unchanged. Requirements/system changes: `docs/GAMEPAD_PRIVATE_TRIAL.md`.
 
 - Five isolated checks read actual `XInputGetState`: neutral, independent sticks/triggers, face button/D-pad/full range, reset and controller removal. An initial missing-profile failure was fixed by explicitly loading SDK default profiles before lookup; the corrected run exited 0.

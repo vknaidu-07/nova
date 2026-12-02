@@ -1,5 +1,7 @@
 ## Latest checkpoint — native Xbox output, December 2, 2026
 
+Later manual play: user reported R/look failing in COD via Xbox Cloud Gaming. Local browser readback confirmed a standard Xbox controller and both right-stick axes responding. Guided them to select COD lobby **Aiming Input Device → Controller** and drag R from center; user confirmed look now works. No input-code change was needed. This is limited user-confirmed COD cloud look acceptance, not a full game benchmark. Phone/PC input was left live for the user's own play afterward; the earlier final-input-off note below describes the controlled test handoff, not the latest state.
+
 Native Xbox-compatible XInput is implemented and verified locally on `codex/six-stage-upgrade`. The user explicitly approved HIDMaestro installation and machine-trust changes, then authorized hands-off phone checks. **The driver is installed and its local signing certificate is present in LocalMachine My, Root and TrustedPublisher.** Earlier review-only/no-installation notes below are historical. Keep NOVA unsigned as requested; no publisher certificate exists.
 
 Current private companion: `artifacts/windows/xbox-preview/Nova.Desktop.exe` plus its `gamepad-helper` folder. It runs normally, not as administrator; only the separate helper elevates. `scripts/build-gamepad-preview.ps1` reproduces the preview without installing anything. See `docs/GAMEPAD_PRIVATE_TRIAL.md` for provenance, architecture, use and removal boundaries. Public packaging does not yet include this helper; do not replace beta 6 binaries silently.

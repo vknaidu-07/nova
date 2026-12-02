@@ -29,6 +29,7 @@ Executed local checks:
 - Normal unprivileged caller through the elevated helper: actual analog readback, disarm neutrality and support-stop removal. Abrupt parent loss while holding input also removed the actual XInput controller.
 - Five bridge safety checks plus three protected-storage checks passed. Core receiver suite: 61 passed; Android JVM suite: 80 passed; latest native-pad instrumentation: three passed, including drawing clipped below the toolbar.
 - Physical Samsung over the existing Wi-Fi connection: both stick axes, independent LT/RT, A and D-pad up observed through Windows XInput. The 18-second check collected 1,159 samples and ended neutral. A separate 35-second minimized idle check collected 2,225 neutral samples.
+- Later COD/Xbox Cloud Gaming look diagnosis: a local browser recognized the standard Xbox controller and responsive right-stick axes. The user confirmed R/look works after selecting COD's **Aiming Input Device → Controller** in the lobby. No input code change or automated game gestures were needed. This is a limited manual check, not full COD compatibility or latency certification.
 
 Evidence is ignored under `artifacts/gamepad-trial`. The active phone aggregate was recovered from the successful tool receipt after a later monitor run reused the original file; `phone-xinput-active.json` explicitly records that provenance. These checks establish local XInput operation, not every-game compatibility, Xbox console support, a latency guarantee, long-duration stability or public release readiness.
 
