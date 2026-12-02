@@ -1,3 +1,7 @@
+## Fullscreen left edge — December 2, 2026
+
+Fixed the visible 100px left strip on the Samsung by applying fullscreen safe insets to the rail actions/canvas instead of padding the entire surface. Before/after screenshots are both 2340×1080; the former blank strip now matches the rail background from top to bottom. Menu, Gyro and STOP bounds are unchanged, keeping actions clear of the physical camera cutout. Debug build/lint passed; updated in place and visually checked on the phone. Only layout modifiers changed; input callbacks and saved controls were untouched.
+
 ## Six-stage preview — physical phone checks, December 2, 2026
 
 Samsung SM-M176B, Android API37. Updated the debug app/test package using `adb install -r`; existing data and remembered pairing remained intact.

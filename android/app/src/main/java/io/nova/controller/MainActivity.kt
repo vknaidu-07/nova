@@ -229,7 +229,8 @@ class MainActivity: ComponentActivity() {
                 persist(local)
                 getSharedPreferences("nova-presets",MODE_PRIVATE).edit().putString("${entry.id}-profile",local.id).putString("${entry.id}-hash",entry.sha256).apply()
             },rememberedPc=savedPc!=null)
-        else Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().padding(if(fullscreen)0.dp else 8.dp)) {
+        else Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+            .then(if(fullscreen)Modifier else Modifier.safeDrawingPadding()).padding(if(fullscreen)0.dp else 8.dp)) {
             if(!fullscreen) {
             Row(Modifier.fillMaxWidth().heightIn(min=48.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)) {
                 FilledTonalButton(shape=MaterialTheme.shapes.small,onClick={resetController();if(previewing){previewing=false;editing=true}else{library=true;editing=false}}) {Text(if(previewing)"Back to editor" else "Library")}
@@ -270,14 +271,18 @@ class MainActivity: ComponentActivity() {
             }
             }
             Row(Modifier.weight(1f)) {
-                if(fullscreen) Column(Modifier.width(72.dp).fillMaxHeight().background(NovaPalette.Surface).padding(8.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                // Paint the safety rail through the cutout area; inset its actions, not the fullscreen surface.
+                if(fullscreen) Column(Modifier.fillMaxHeight().background(NovaPalette.Surface)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start+WindowInsetsSides.Vertical))
+                    .width(72.dp).padding(8.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                     TextButton(shape=MaterialTheme.shapes.small,onClick={resetController(keepSteering=true);fullscreen=false},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),contentPadding=PaddingValues(0.dp)) {Text("Menu",style=MaterialTheme.typography.labelSmall)}
                     if(aimEnabled)AimQuickControls(aim,onOpen={openAim()},onDisable={aimEnabled=false;aim.setMode(AimMode.OFF)})
                     else SteeringQuickControls(steering,steeringEnabled,onOpen={openSteering()},onDisable={steeringEnabled=false;steering.setMode(SteeringMode.OFF)})
                     Spacer(Modifier.weight(1f))
                     TextButton(shape=MaterialTheme.shapes.small,onClick={connection.disconnect("Emergency disconnect");fullscreen=false},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),contentPadding=PaddingValues(0.dp)) {Text("STOP",color=NovaPalette.Danger,style=MaterialTheme.typography.labelSmall)}
                 }
-                AndroidView(factory={ctx->ControllerSurface(ctx).apply {contentDescription="Controller surface"}},modifier=Modifier.weight(1f).fillMaxHeight(),update={surface ->
+                AndroidView(factory={ctx->ControllerSurface(ctx).apply {contentDescription="Controller surface"}},modifier=Modifier.weight(1f).fillMaxHeight()
+                    .then(if(fullscreen)Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End+WindowInsetsSides.Vertical)) else Modifier),update={surface ->
                     surface.controls=layer.controls;surface.editing=editing;surface.editorOptions=editorOptions;surface.labels=labels;surface.selected=selected;surface.sensitivity=sensitivity
                     surface.onInput={type,control,action,dx,dy->if(!editing && !previewing)connection.send(type,control,action,dx,dy)}
                     surface.onSelect={selected=it;inspectorCanvas=false}
