@@ -6,12 +6,16 @@ using System.Runtime.InteropServices;
 using Nova.Core;
 using Control = System.Windows.Forms.Control;
 using Nova.Host;
+using Nova.Gamepad.Windows;
 
 namespace Nova.Desktop;
 
 public sealed class CompanionForm : Form
 {
-    private readonly InputEngine engine = new(new WindowsInputBackend());
+    private readonly GamepadService gamepad=new();
+    private readonly InputEngine engine;
+    private readonly Label inputHint=NovaDesign.Label("Keyboard and mouse output goes to the focused game.",12,false,NovaDesign.Muted);
+    private GamepadPanel gamepadPage=null!;
     private ControllerHost? host;
     private readonly Label state = new() { Text = "Starting secure receiver…", AutoSize = true };
     private readonly TextBox fingerprint = new() { ReadOnly = true, Width = 680 };
@@ -64,6 +68,8 @@ public sealed class CompanionForm : Form
 
     public CompanionForm()
     {
+        engine=new(new WindowsInputBackend(),gamepad);
+        gamepad.Changed+=message=>{if(closing||IsDisposed||!IsHandleCreated)return;try{BeginInvoke(()=>{if(!gamepad.Available){try{host?.Arm(false);}catch{}armed.Checked=false;}Report(message);});}catch(InvalidOperationException){}};
         Text = "NOVA · Your phone. Your play space."; Width=1280;Height=900;MinimumSize=new Size(1024,760);
         Icon=NovaBrand.CreateIcon();Disposed+=(_,_)=>Icon?.Dispose();
         BackColor=NovaDesign.Background;ForeColor=NovaDesign.Text;Font=NovaDesign.Font();
@@ -79,6 +85,7 @@ public sealed class CompanionForm : Form
         ApplyTheme(editor);ApplyTheme(test);test.StyleLog();
         pages["Presets"]=new PresetBrowser(editor.InstallPreset,()=>{host?.Arm(false);armed.Checked=false;},CurrentReleaseCode);pages["Layouts"]=editor;pages["Connection"]=BuildConnection();pages["Input test"]=test;pages["Overview"]=BuildOverview();pages["Welcome"]=BuildWelcome();pages["Updates"]=BuildUpdates();
         pages["Help"]=new HelpPanel(()=>new DiagnosticSummary(System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(CompanionForm).Assembly)?.InformationalVersion.Split('+')[0]??"NOVA",CurrentReleaseCode,host?.Connected==true,engine.Armed,engine.GamepadAvailable,engine.Output));
+        gamepadPage=new GamepadPanel(gamepad,()=>host,()=>{host?.Arm(false);armed.Checked=false;});pages["Xbox controller"]=gamepadPage;
         var back=NovaDesign.Button("← Back",()=>ShowOnboarding(Math.Max(0,onboardingStep-1)));back.Dock=DockStyle.Left;
         next.Dock=DockStyle.Right;next.Click+=(_,_)=>{if(onboardingStep==0)ShowOnboarding(1);else if(host?.Connected==true){workspace=true;Navigate("Overview");}};
         stepLabel.Font=NovaDesign.Font(15,true);stepLabel.Dock=DockStyle.Fill;stepLabel.TextAlign=ContentAlignment.MiddleCenter;stepLabel.AutoSize=false;
@@ -97,6 +104,9 @@ public sealed class CompanionForm : Form
             if (qrLifetime.Visible)
                 qrLifetime.Value = Math.Clamp((int)(invitationExpires - DateTimeOffset.UtcNow).TotalSeconds, 0, 120);
             test.SetArmed(engine.Armed);
+            gamepadPage.RefreshState();
+            armed.Text=engine.Output==OutputMode.Gamepad?"Enable Xbox gamepad input":"Enable real keyboard / mouse input";
+            inputHint.Text=engine.Output==OutputMode.Gamepad?"Controller input goes to games using this Xbox-compatible pad.":"Keyboard and mouse output goes to the focused game.";
             var isConnected = host?.Connected == true;
             connectionBadge.Text = isConnected ? "● Connected" : "○ Not connected";
             connectionBadge.ForeColor = isConnected ? NovaDesign.Connected : NovaDesign.Muted;
@@ -126,6 +136,7 @@ public sealed class CompanionForm : Form
             if (closing) return;
             e.Cancel = true; closing = true; timer.Stop(); lifetime.Cancel(); pending?.TrySetResult(false);
             try { if (host != null) await host.DisposeAsync(); } catch (Exception error) { MessageBox.Show(error.Message, "NOVA shutdown"); }
+            try{await gamepad.DisposeAsync();}catch(Exception error){MessageBox.Show(error.Message,"NOVA Xbox helper shutdown");}
             updates.Dispose(); UnregisterHotKey(Handle, 1); BeginInvoke(Close);
         };
 
@@ -173,6 +184,7 @@ public sealed class CompanionForm : Form
         icons["Presets"]=(g,pen)=>{g.DrawRectangle(pen,1,1,14,14);g.DrawLine(pen,8,4,8,12);g.DrawLine(pen,4,8,12,8);};
         icons["Updates"]=(g,pen)=>{g.DrawArc(pen,1,1,14,14,30,290);g.DrawLine(pen,15,1,15,6);};
         icons["Help"]=(g,pen)=>{g.DrawEllipse(pen,1,1,14,14);g.DrawLine(pen,8,6,8,10);g.DrawEllipse(pen,8,3,1,1);};
+        icons["Xbox controller"]=(g,pen)=>{g.DrawRectangle(pen,1,4,14,9);g.DrawLine(pen,3,8,7,8);g.DrawLine(pen,5,6,5,10);g.DrawEllipse(pen,11,6,1,1);};
         foreach (var (title, icon) in icons)
         {
             var button = NovaDesign.Button(title, () => Navigate(title));
@@ -186,7 +198,7 @@ public sealed class CompanionForm : Form
         var safety=new Panel{Dock=DockStyle.Bottom,Height=228,Padding=new Padding(16)};
         armed.AutoSize=false;armed.Dock=DockStyle.Top;armed.Height=64;safety.Controls.Add(armed);
         var hint=NovaDesign.Label("Emergency stop\nCtrl + Alt + F12",14,true);hint.Dock=DockStyle.Bottom;safety.Controls.Add(hint);
-        var consequence=NovaDesign.Label("Keyboard and mouse output goes to the focused game.",12,false,NovaDesign.Muted);
+        var consequence=inputHint;
         consequence.Dock=DockStyle.Bottom;consequence.AutoSize=false;consequence.Height=48;safety.Controls.Add(consequence);
         realInputState.Dock=DockStyle.Top;realInputState.AutoSize=false;realInputState.Height=30;safety.Controls.Add(realInputState);realInputState.SendToBack();
         navigation.Controls.Add(top);navigation.Controls.Add(safety);

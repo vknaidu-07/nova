@@ -165,8 +165,9 @@ class ControllerConnection(
                                 "pong" -> if(m.getLong("seq")==pingSeq) {
                                     lastPong=System.nanoTime();val live=m.optBoolean("armed",false)
                                     val output=m.optString("output","keyboardMouse")
-                                    require(output=="keyboardMouse" || (output=="gamepad" && mutable.value.gamepadV1))
-                                    mutable.value=mutable.value.copy(rttMs=(lastPong-pingAt)/1_000_000,armed=live,output=output,message=if(live)"Live · controlling the focused PC game" else "Connected · enable real input on PC to play")
+                                    val pad=m.optBoolean("gamepadV1",mutable.value.gamepadV1)
+                                    require(output=="keyboardMouse" || output=="gamepad")
+                                    mutable.value=mutable.value.copy(rttMs=(lastPong-pingAt)/1_000_000,armed=live && (output!="gamepad" || pad),gamepadV1=pad,output=output,message=if(live)"Live · controlling the focused PC game" else "Connected · enable real input on PC to play")
                                 }
                                 "profile" -> {
                                     require(session.isNotEmpty() && m.getString("session")==session)

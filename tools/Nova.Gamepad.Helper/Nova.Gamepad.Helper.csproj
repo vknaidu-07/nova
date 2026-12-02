@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0-windows</TargetFramework><NovaHidMaestroSdkPath Condition="'$(NovaHidMaestroSdkPath)'==''">$(MSBuildThisFileDirectory)../../.local/hidmaestro-sdk/v2.4.2</NovaHidMaestroSdkPath></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../../src/Nova.Gamepad.Windows/Nova.Gamepad.Windows.csproj"/></ItemGroup>
+  <ItemGroup><Reference Include="HIDMaestro.Core"><HintPath>$(NovaHidMaestroSdkPath)/HIDMaestro.Core.dll</HintPath><Private>true</Private></Reference></ItemGroup>
+  <ItemGroup><Compile Include="../Nova.Gamepad.Trial/HidMaestroBackend.cs" Link="HidMaestroBackend.cs"/><Content Include="$(NovaHidMaestroSdkPath)/LICENSE;$(NovaHidMaestroSdkPath)/THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest"/></ItemGroup>
+  <Target Name="RequireReviewedSdk" BeforeTargets="ResolveReferences">
+    <Error Condition="!Exists('$(NovaHidMaestroSdkPath)/HIDMaestro.Core.dll')" Text="Prepare the pinned HIDMaestro SDK first."/>
+    <GetFileHash Files="$(NovaHidMaestroSdkPath)/HIDMaestro.Core.dll" Algorithm="SHA256"><Output TaskParameter="Items" ItemName="NovaHelperSdkHash"/></GetFileHash>
+    <Error Condition="'%(NovaHelperSdkHash.FileHash)'!='AD4CA788F37A29CC4EF23E4D43E71F7352712CF7593AFEEE69580C2EAD6072B0'" Text="Gamepad SDK digest mismatch."/>
+  </Target>
+</Project>

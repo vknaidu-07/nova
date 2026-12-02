@@ -1,4 +1,40 @@
-# Private HIDMaestro trial — prepared, not installed
+# Native Xbox-compatible output — private preview
+
+## Current checkpoint — December 2, 2026
+
+The user explicitly approved HIDMaestro installation, machine certificate changes and isolated XInput testing with games closed. Native Xbox-compatible output is now implemented and verified locally. This supersedes the review-only notes below. Public beta 6 has not been replaced, and NOVA remains unsigned at the user's request.
+
+Build with `scripts/build-gamepad-preview.ps1`; building prepares the pinned SDK and publishes the preview without installing the driver. Run `artifacts/windows/xbox-preview/Nova.Desktop.exe` normally and keep its complete folder, including `gamepad-helper`. The normal public packaging script does not yet include the helper.
+
+1. Connect the updated phone and open **Xbox controller** in the PC sidebar.
+2. Choose **Start Xbox support**, review the system-change notice and approve Windows UAC. Only the helper elevates. Windows 11 x64 build 26100 or newer is required.
+3. Select **Xbox-compatible gamepad** under PC output. On the phone's Layouts tab choose **Open Xbox controller**.
+4. Enable **Xbox gamepad input** on PC, then focus a game with Xbox-compatible controller support.
+
+Output changes and reconnects leave input off. A new phone session currently resets output to keyboard/mouse; select Xbox again after reconnecting. Remembered pairing is preserved. Existing v1 layouts remain keyboard/mouse layouts; native output uses the separate generic pad. Native layout editing, gyro-to-native-stick mapping and rumble are not implemented.
+
+Disarm/STOP releases every button, trigger and axis while retaining a neutral virtual device as long as support is ready, avoiding repeated hotplug during pauses. **Stop Xbox support**, app exit, helper loss or parent loss removes NOVA's controller. Stopping support does not uninstall the shared driver or certificates.
+
+The approved setup installed the UMDF2 backend. Before-state inventory had no matching entries; afterward the local signing certificate was present in **LocalMachine My, Root and TrustedPublisher**, and actual controller creation/XInput readback succeeded. Device inventory alone does not enumerate every staged driver package. This local driver certificate does not publisher-sign NOVA. No boot or Windows security settings were weakened.
+
+### Isolation and evidence
+
+Only `Nova.Gamepad.Helper` references the pinned SDK. The normal network receiver remains unprivileged; `GamepadService` rejects an elevated receiver. A random local named pipe has a protected same-user ACL denying network logons, and both ends verify exact peer process ID and user SID. The explicit ACL is intentional: [Microsoft documents](https://learn.microsoft.com/en-us/dotnet/api/system.io.pipes.pipeoptions?view=net-10.0) that `CurrentUserOnly` also checks elevation, preventing this split-token connection.
+
+The fixed 40-byte contract contains only initialization, activation, bounded absolute pad state, deactivation, ping and shutdown. It carries no arbitrary commands, paths or credentials. The provider initializes only after peer/initialization validation. Bounded queues, sequence/freshness checks, heartbeat/response deadlines and an independent parent/liveness watchdog fail closed. Disarm invalidates queued input; malformed/replayed/stale frames, silence and EOF neutralize and remove the process-owned controller. Both build and helper startup verify the pinned SDK digest.
+
+Executed local checks:
+
+- Five isolated real `XInputGetState` checks: neutral, independent sticks/triggers, face button/D-pad/full range, reset and removal. The first trial exposed a missing explicit `LoadDefaultProfiles()` call; the adapter was fixed before the corrected run passed.
+- Normal unprivileged caller through the elevated helper: actual analog readback, disarm neutrality and support-stop removal. Abrupt parent loss while holding input also removed the actual XInput controller.
+- Five bridge safety checks plus three protected-storage checks passed. Core receiver suite: 61 passed; Android JVM suite: 80 passed; latest native-pad instrumentation: three passed, including drawing clipped below the toolbar.
+- Physical Samsung over the existing Wi-Fi connection: both stick axes, independent LT/RT, A and D-pad up observed through Windows XInput. The 18-second check collected 1,159 samples and ended neutral. A separate 35-second minimized idle check collected 2,225 neutral samples.
+
+Evidence is ignored under `artifacts/gamepad-trial`. The active phone aggregate was recovered from the successful tool receipt after a later monitor run reused the original file; `phone-xinput-active.json` explicitly records that provenance. These checks establish local XInput operation, not every-game compatibility, Xbox console support, a latency guarantee, long-duration stability or public release readiness.
+
+The driver and certificate remain installed. Stop support to remove only NOVA's device. Full upstream uninstall is a separate broad action requiring review/approval, especially if another application uses HIDMaestro; see removal guidance below. Reverting source does not reverse system installation. Existing beta 6 remains the software rollback baseline; phone updates used `adb install -r` without clearing data or pairing.
+
+## Historical preparation — before installation approval
 
 The user chose to review HIDMaestro for a private native-gamepad trial and to keep the Windows beta unsigned until they own a publisher signing identity. Choosing the review does not authorize adding a machine-trusted certificate or installing a driver.
 

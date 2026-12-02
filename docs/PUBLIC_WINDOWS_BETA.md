@@ -54,6 +54,10 @@ Local evidence is in `artifacts/evidence/windows-release` and `artifacts/evidenc
 
 The welcome/sidebar mark, application/title-bar icon and installer icon share the landing page SVG. The packaged executable launched successfully with its embedded resources and closed gracefully while real input remained disabled. All 42 desktop controller/storage/network checks passed; the Windows build had zero warnings and errors. Local branding evidence is in `artifacts/evidence/native-branding`.
 
+## Private native Xbox preview (not in public beta 6)
+
+Native Xbox-compatible output is verified locally in `artifacts/windows/xbox-preview`, with a separate elevated helper. Its Windows 11 x64/build 26100 minimum and explicitly approved HIDMaestro driver/machine-certificate changes are documented in [GAMEPAD_PRIVATE_TRIAL.md](GAMEPAD_PRIVATE_TRIAL.md). The public installer/download/feed remains beta 6 and does not include this helper. Public packaging, broader game compatibility and release checks remain pending. This local driver certificate does not publisher-sign NOVA.
+
 ## Prepared publisher signing path (not yet activated)
 
 `scripts/build-public-windows.ps1 -SigningThumbprint <CurrentUser-My-code-signing-thumbprint> [-SignToolPath <Microsoft-signtool.exe>]` validates an existing private key and trusted code-signing certificate chain. It signs the app with SHA-256/RFC3161 timestamping, configures Inno to sign setup, uninstall and temporary self-copies, verifies the final installer signature/timestamp and only then produces hashes/feed metadata. Without a certificate it produces an explicitly unsigned beta as before. No certificate is imported or generated and no trust store is changed.

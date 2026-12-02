@@ -28,7 +28,7 @@ import io.nova.controller.data.*
 @Composable fun LibraryScreen(
     profiles: List<Profile>,selected: String,net: ConnectionState,sensitivity: Float,
     onConnect: ()->Unit,onSelect: (Profile,Boolean)->Unit,onCreate: ()->Unit,
-    onSensitivity: (Float)->Unit,onLabels: ()->Unit,labels: Boolean,onImport: ()->Unit,onSteering: ()->Unit,onDelete: (Profile)->Unit,onInstallPreset: suspend (PresetEntry,Profile)->Unit,rememberedPc: Boolean=false
+    onSensitivity: (Float)->Unit,onLabels: ()->Unit,labels: Boolean,onImport: ()->Unit,onSteering: ()->Unit,onDelete: (Profile)->Unit,onInstallPreset: suspend (PresetEntry,Profile)->Unit,rememberedPc: Boolean=false,onGamepad: ()->Unit={}
 ) {
     var page by remember {mutableStateOf("Layouts")}
     val settings=page=="Settings"
@@ -61,6 +61,16 @@ import io.nova.controller.data.*
                         }
                     }
                     Spacer(Modifier.height(16.dp))
+                    if(page=="Layouts" && net.output=="gamepad") {
+                        OutlinedCard(colors=CardDefaults.outlinedCardColors(containerColor=NovaPalette.Surface),modifier=Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                                Text("Xbox-compatible controller",style=MaterialTheme.typography.titleLarge)
+                                Text(if(net.gamepadV1)"Analog sticks, separate triggers and controller buttons. Your keyboard layouts are available when you switch PC output back." else "Xbox support is off on PC. Start it in the Xbox controller page there.",color=NovaPalette.Muted,style=MaterialTheme.typography.bodySmall)
+                                Button(enabled=net.gamepadV1,onClick=onGamepad,colors=novaButtonColors(),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("Open Xbox controller")}
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                    }
                     if(page=="Layouts")AppUpdates(false)
                     if(page=="Presets")PresetLibrary(profiles,onInstallPreset,{onSelect(it,false)},onDelete,Modifier.weight(1f))
                     else if(settings) Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(16.dp)) {
@@ -91,7 +101,7 @@ import io.nova.controller.data.*
                             }
                         }
                         items(profiles,key={it.id}) {p->
-                            LayoutCard(p,p.id==selected,{onSelect(p,false)},{onSelect(p,true)},if(canDeleteLayout(p.id))({onDelete(p)})else null)
+                            LayoutCard(p,p.id==selected,{onSelect(p,false)},{onSelect(p,true)},if(canDeleteLayout(p.id))({onDelete(p)})else null,net.output!="gamepad")
                         }
                     }
                 }
@@ -118,7 +128,7 @@ import io.nova.controller.data.*
     Text(if(net.armed)"● Live input" else if(net.connected)"● Connected · test" else "○ Not connected",
         style=MaterialTheme.typography.labelMedium,color=if(net.armed)NovaPalette.Waiting else if(net.connected)NovaPalette.Connected else NovaPalette.Muted)
 }
-@Composable private fun LayoutCard(profile: Profile,selected: Boolean,onPlay: ()->Unit,onEdit: ()->Unit,onDelete: (()->Unit)?) {
+@Composable private fun LayoutCard(profile: Profile,selected: Boolean,onPlay: ()->Unit,onEdit: ()->Unit,onDelete: (()->Unit)?,playEnabled: Boolean=true) {
     var actions by remember {mutableStateOf(false)}
     OutlinedCard(shape=MaterialTheme.shapes.extraLarge,colors=CardDefaults.outlinedCardColors(containerColor=NovaPalette.Surface),border=androidx.compose.foundation.BorderStroke(1.dp,if(selected)NovaPalette.Accent else NovaPalette.Border)) {
         LayoutThumbnail(profile,Modifier.fillMaxWidth().height(144.dp).padding(16.dp))
@@ -135,7 +145,7 @@ import io.nova.controller.data.*
             Text("${if(selected)"Selected · " else ""}${profile.layers.sumOf {it.controls.size}} controls · ${profile.layers.size} context${if(profile.layers.size==1)"" else "s"}",style=MaterialTheme.typography.bodySmall,color=NovaPalette.Muted)
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(onClick=onEdit,modifier=Modifier.weight(1f).heightIn(min=48.dp)) {Text("Edit")}
-                Button(onClick=onPlay,colors=novaButtonColors(),modifier=Modifier.weight(1f).heightIn(min=48.dp)) {Text("Play  →")}
+                Button(enabled=playEnabled,onClick=onPlay,colors=novaButtonColors(),modifier=Modifier.weight(1f).heightIn(min=48.dp)) {Text(if(playEnabled)"Play  →" else "Keyboard mode")}
             }
         }
     }

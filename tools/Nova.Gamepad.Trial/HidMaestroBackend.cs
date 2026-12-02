@@ -15,6 +15,7 @@ internal sealed class HidMaestroBackend(HMContext context) : IGamepadBackend
     {
         if (controller != null) throw new InvalidOperationException("Trial pad already connected");
         if (!Available) throw new InvalidOperationException("Install the reviewed trial driver explicitly first");
+        context.LoadDefaultProfiles();
         var profile = context.GetProfile("xbox-360-wired") ?? throw new InvalidOperationException("Pinned Xbox profile is missing");
         controller = context.CreateController(profile, "nova-private-trial-pad", HMBackend.Umdf2);
         Submit(default);

@@ -1,3 +1,20 @@
+## Native Xbox-compatible private preview — December 2, 2026
+
+Target acceptance: **VERIFIED locally** on the development Windows 11 x64 PC (build 26300) and Samsung SM-M176B/API37 over the existing Wi-Fi session, following explicit approval for HIDMaestro driver/certificate installation. Private preview only; public beta 6 is unchanged. Requirements/system changes: `docs/GAMEPAD_PRIVATE_TRIAL.md`.
+
+- Five isolated checks read actual `XInputGetState`: neutral, independent sticks/triggers, face button/D-pad/full range, reset and controller removal. An initial missing-profile failure was fixed by explicitly loading SDK default profiles before lookup; the corrected run exited 0.
+- Actual unprivileged caller → same-user/PID-verified elevated helper → XInput passed. Disarm returned tested inputs to neutral while retaining the device; stopping support removed it. Killing only the controlled unprivileged test parent while input was held also removed the real XInput controller.
+- Default Windows suite: five bridge checks plus three protected-storage checks passed. Malformed/reserved frames, wrong peers, replay and stale state are rejected; silence/disconnect neutralize and remove the recorded device. Real-driver checks require separate explicit flags and never run by default or in CI.
+- Controlled physical phone check, games closed: 1,159 XInput samples over 18 seconds. A/D-pad-up mask 4097; independent LT/RT maxima 232/232; left X/Y magnitudes 21477/20134 and right X/Y 26113/19799. Final state neutral. `phone-xinput-active.json` records the aggregate recovered from the successful tool receipt after the monitor file was reused, not an untouched original trace.
+- Separate minimized idle check: 2,225 samples over 35 seconds, all buttons/axes/triggers neutral. This is not a long-session or latency benchmark.
+- Core receiver: 61 passed, including provider availability changing during a paired session. Android JVM: 80 passed. Latest native pad device run: three passed (independent touch/release, focus/disarm requiring fresh touch, canvas clipping below toolbar). Other functional device results are retained below; four optional performance probes remain skipped. Android debug/test builds and lint and Windows companion/helper builds passed. Fresh coverage percentages were not measured.
+
+The native toolbar initially existed in the view hierarchy but was overdrawn by the canvas; clipping was fixed and observed on the actual phone. The face cluster was shifted clear of RT. Final PC UI was explicitly input off. No user layouts/pairing were cleared; phone updates used `adb install -r`.
+
+Verification summary: builds/type compilation PASS; Android lint PASS (existing warnings remain); automated/native checks PASS as counted above; scoped helper/IPC review and new-source secret-pattern scan found no outstanding issue; diff whitespace check PASS. Coverage was not remeasured. This is ready as a local private-preview checkpoint, not a public release or comprehensive security certification.
+
+Reproduce non-driver checks with `dotnet run --project tests/Nova.Core.Tests` and `dotnet run --project tests/Nova.Desktop.Tests`. After an explicitly approved provider setup, the latter accepts `-- --xbox-real-check` or `-- --xbox-parent-loss` for isolated real-driver checks with games/other controllers closed. Build the helper first using the pinned preparation script. These checks establish local XInput operation, not every-game/Xbox console compatibility, rumble, end-to-end latency or a complete security audit. Broader multi-device/load/suspend/recovery checks remain pending.
+
 ## Fullscreen left edge — December 2, 2026
 
 Fixed the visible 100px left strip on the Samsung by applying fullscreen safe insets to the rail actions/canvas instead of padding the entire surface. Before/after screenshots are both 2340×1080; the former blank strip now matches the rail background from top to bottom. Menu, Gyro and STOP bounds are unchanged, keeping actions clear of the physical camera cutout. Debug build/lint passed; updated in place and visually checked on the phone. Only layout modifiers changed; input callbacks and saved controls were untouched.
@@ -12,7 +29,7 @@ Samsung SM-M176B, Android API37. Updated the debug app/test package using `adb i
 - Observed mobile help and diagnostics review. Did not save/upload a diagnostics file. Report-field privacy is covered by JVM/Core allowlist tests.
 - Removed our temporary `My layout` and newly installed QA Minecraft copy. Compared saved JSON before/after: exactly the user's original Browser 2048 and PS5-style layouts remain, byte-for-byte unchanged. Restored the original PS5-style selection. Left NOVA connected in diagnostic mode with real PC input off.
 
-Native Windows provider installation/XInput readback, phone-to-native-provider operation and gyro aiming in a real focused game remain unverified. Mobile test authorization does not authorize Windows driver or certificate-store changes. Broader device/accessibility and long-duration checks remain separate.
+At that earlier checkpoint, native provider and real XInput checks had not yet run. The newer section above records the later explicit system-change approval and successful native checks. Gyro aiming in a real focused game, broader device/accessibility and long-duration checks remain separate.
 
 # Verification
 

@@ -13,7 +13,7 @@ public sealed class HelpPanel : UserControl
         Paragraph("Reconnect: keep both apps open on the same local network. A remembered phone can reconnect without a new QR. Input always starts off. After PC STOP, choose Allow reconnect before retrying on the phone.");
         Paragraph("Input: click the game after enabling input. Check its own mouse settings if look is too fast or slow. Keyboard/mouse layouts do not create a native console controller. Cloud games and games that restrict injected input can behave differently.");
         Paragraph("Privacy: control traffic stays between your phone and PC over pinned TLS. Optional preset and update requests contact NOVA's website. Diagnostics are saved only when you choose; they contain no addresses, credentials, layout contents or input events.");
-        Paragraph("Beta limits: native gamepad output needs a separately reviewed Windows provider. NOVA does not install drivers, change certificate trust or promise compatibility with every game.");
+        Paragraph("Xbox support is optional and experimental. Starting it asks for administrator approval and can install or update HIDMaestro drivers and a machine-local signing certificate. Normal keyboard/mouse output needs no gamepad driver. Game compatibility varies.");
         flow.Controls.Add(NovaDesign.Button("Review diagnostics",()=>{
             var json=snapshot().ToJson();
             using var dialog=new Form {Text="NOVA · Review diagnostics",Width=720,Height=600,StartPosition=FormStartPosition.CenterParent,BackColor=NovaDesign.Background,ForeColor=NovaDesign.Text,MinimizeBox=false,MaximizeBox=false};

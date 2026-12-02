@@ -2,6 +2,7 @@
   <PropertyGroup><OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework><UseWindowsForms>true</UseWindowsForms><ApplicationManifest>app.manifest</ApplicationManifest><ApplicationIcon>../../assets/nova-controller.ico</ApplicationIcon></PropertyGroup>
   <ItemGroup><ProjectReference Include="../Nova.Core/Nova.Core.csproj"/><ProjectReference Include="../Nova.Host/Nova.Host.csproj"/></ItemGroup>
   <ItemGroup><ProjectReference Include="../Nova.Storage/Nova.Storage.csproj"/></ItemGroup>
+  <ItemGroup><ProjectReference Include="../Nova.Gamepad.Windows/Nova.Gamepad.Windows.csproj"/></ItemGroup>
   <ItemGroup><PackageReference Include="QRCoder" Version="1.7.0"/></ItemGroup>
   <ItemGroup><EmbeddedResource Include="../../contracts/dualsense-desktop.nova.json" LogicalName="Nova.DualSensePreset"/></ItemGroup>
   <ItemGroup><Content Include="../../assets/fonts/*" Link="assets/fonts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/></ItemGroup>

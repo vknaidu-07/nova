@@ -228,7 +228,7 @@ class MainActivity: ComponentActivity() {
                 val local=downloaded.copy(id=UUID.randomUUID().toString(),name=entry.title)
                 persist(local)
                 getSharedPreferences("nova-presets",MODE_PRIVATE).edit().putString("${entry.id}-profile",local.id).putString("${entry.id}-hash",entry.sha256).apply()
-            },rememberedPc=savedPc!=null)
+            },rememberedPc=savedPc!=null,onGamepad={resetController();previewing=false;editing=false;library=false;fullscreen=false})
         else Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
             .then(if(fullscreen)Modifier else Modifier.safeDrawingPadding()).padding(if(fullscreen)0.dp else 8.dp)) {
             if(!fullscreen) {

@@ -463,6 +463,18 @@ await AsyncTest("old clients cannot select native output even with an available 
     Equal(true,rejected);Equal(OutputMode.KeyboardMouse,e.Output);Equal(false,e.Armed);Equal(false,pad.Connected);
     socket.Abort();await Until(()=>!h.Busy);
 });
+await AsyncTest("connected phones discover a newly started Xbox provider without pairing again",async ()=>{
+    var pad=new RecordingPad{Ready=false};var e=new InputEngine(new Recording(),pad);
+    await using var h=new ControllerHost(e,_=>Task.FromResult(true),_=>{});await h.StartAsync(0,true);
+    using var socket=new ClientWebSocket();socket.Options.RemoteCertificateValidationCallback=(_,cert,_,_)=>cert?.GetCertHashString(HashAlgorithmName.SHA256)==h.Fingerprint;
+    await socket.ConnectAsync(new Uri(h.Address.Replace("https:","wss:")+"/controller"),CancellationToken.None);
+    await Write(socket,new{v=1,type="pair",code=h.Pairing.Open(DateTimeOffset.UtcNow),name="Upgraded phone",gamepadV1=true});
+    using var timeout=new CancellationTokenSource(3000);using var welcome=JsonDocument.Parse(await ControllerHost.Receive(socket,timeout.Token));
+    Equal(false,welcome.RootElement.GetProperty("gamepadV1").GetBoolean());var id=welcome.RootElement.GetProperty("session").GetString()!;
+    pad.Ready=true;await Write(socket,new{v=1,seq=1,type="heartbeat",session=id});
+    using var pong=JsonDocument.Parse(await ControllerHost.Receive(socket,timeout.Token));Equal(true,pong.RootElement.GetProperty("gamepadV1").GetBoolean());
+    h.SelectOutput(OutputMode.Gamepad);Equal(false,e.Armed);socket.Abort();await Until(()=>!h.Busy);
+});
 Console.WriteLine($"RESULT {passed} passed; {failures} failed");
 return failures == 0 ? 0 : 1;
 
@@ -489,7 +501,8 @@ sealed class FakeHttp(Func<HttpRequestMessage,HttpResponseMessage> respond) : Ht
 
 sealed class RecordingPad : IGamepadBackend
 {
-    public bool Available => true;
+    public bool Ready=true;
+    public bool Available => Ready;
     public bool Connected; public bool Fail;
     public readonly System.Collections.Concurrent.ConcurrentQueue<GamepadState> Events=[];
     public void Connect()=>Connected=true;

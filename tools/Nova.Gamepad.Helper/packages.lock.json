@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0-windows7.0": {
+      "nova.core": {
+        "type": "Project"
+      },
+      "nova.gamepad.windows": {
+        "type": "Project",
+        "dependencies": {
+          "Nova.Core": "[0.3.0-beta.6, )"
+        }
+      }
+    },
+    "net10.0-windows7.0/win-x64": {}
+  }
+}

@@ -1,4 +1,18 @@
-## Active six-stage upgrade — December 2, 2026
+## Latest checkpoint — native Xbox output, December 2, 2026
+
+Native Xbox-compatible XInput is implemented and verified locally on `codex/six-stage-upgrade`. The user explicitly approved HIDMaestro installation and machine-trust changes, then authorized hands-off phone checks. **The driver is installed and its local signing certificate is present in LocalMachine My, Root and TrustedPublisher.** Earlier review-only/no-installation notes below are historical. Keep NOVA unsigned as requested; no publisher certificate exists.
+
+Current private companion: `artifacts/windows/xbox-preview/Nova.Desktop.exe` plus its `gamepad-helper` folder. It runs normally, not as administrator; only the separate helper elevates. `scripts/build-gamepad-preview.ps1` reproduces the preview without installing anything. See `docs/GAMEPAD_PRIVATE_TRIAL.md` for provenance, architecture, use and removal boundaries. Public packaging does not yet include this helper; do not replace beta 6 binaries silently.
+
+Passed: five isolated XInput checks; unprivileged caller/elevated helper readback and stop removal; abrupt parent-loss removal while holding input; five bridge safety checks plus three DPAPI checks; 61 Core checks; 80 Android JVM checks; three latest native-pad device checks. Physical phone-to-Wi-Fi-to-XInput read both analog sticks, independent triggers, A and D-pad up (1,159 samples, final neutral). Separate minimized idle check: 2,225 neutral samples over 35 seconds. Native canvas clipping keeps Layouts/live/STOP visible; face buttons were moved clear of RT. Broader game/latency/rumble acceptance is pending.
+
+Preview PID is recorded in `artifacts/gamepad-trial/preview-pid.txt` (verify fresh). Final PC UI explicitly showed **Xbox controller ready · input off** and **Real input off**. Phone debug preview was installed in-place; the native Xbox screen was left open. The user's hands-off period has ended; do not assume continued exclusive control. Never uninstall/clear phone data. Both original custom layouts were preserved; the user had selected Browser 2048 before native work, so do not reset it to PS5.
+
+On PC: Xbox controller → Start Xbox support → approve notice/UAC → select Xbox-compatible gamepad. On phone Layouts → Open Xbox controller. Enable Xbox gamepad input on PC and focus the game. A new phone session currently resets output to keyboard/mouse and disarms; select Xbox again after reconnect. The helper may stay ready across normal phone reconnects. STOP/disarm retains a neutral device; stopping support/app exit removes it. Driver/certificate uninstall is a separate broad action.
+
+Work remains local/unpublished: no version bump, push, public installer/APK replacement or deployment. Public master/downloads remain beta6 (`acfbe14`). Broader native game compatibility, long sessions, rumble, gyro-to-native axes and native layout editing remain pending. Preserve pre-existing untracked design/skills/vendor files.
+
+## Earlier six-stage checkpoint — December 2, 2026 (historical)
 
 Fullscreen edge correction installed December 2: safety-rail background now paints through the 100px camera-side inset; action/canvas safe spacing remains inside their components. Actual phone before/after verified, button bounds unchanged, build/lint pass. Current phone selection is Browser 2048 (user had selected it before this fix), left open fullscreen. No public release/push/deployment.
 

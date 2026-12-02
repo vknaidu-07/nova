@@ -20,7 +20,7 @@ import kotlin.math.*
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(8.dp)) {
         Row(horizontalArrangement=Arrangement.spacedBy(16.dp)) {
             TextButton(onClick=onBack,modifier=Modifier.heightIn(min=48.dp)){Text("Layouts")}
-            Text(if(live)"Native gamepad · live" else "Native gamepad · enable input on PC",Modifier.weight(1f).padding(top=16.dp),style=MaterialTheme.typography.labelMedium,color=NovaPalette.Muted)
+            Text(if(live)"Xbox-compatible gamepad · live" else "Xbox-compatible gamepad · enable input on PC",Modifier.weight(1f).padding(top=16.dp),style=MaterialTheme.typography.labelMedium,color=NovaPalette.Muted)
             TextButton(onClick=onStop,modifier=Modifier.heightIn(min=48.dp)){Text("STOP",color=NovaPalette.Danger)}
         }
         AndroidView(factory={GamepadSurface(it).apply {contentDescription="Native gamepad controls"}},update={view->view.onState=onState;view.live=live},modifier=Modifier.weight(1f).fillMaxWidth())
@@ -38,8 +38,8 @@ class GamepadSurface(context: Context): View(context) {
         PadControl("view","VIEW",.40f,.05f,.09f,.14f),PadControl("menu","MENU",.51f,.05f,.09f,.14f),
         PadControl("up","↑",.21f,.23f,.08f,.14f),PadControl("down","↓",.21f,.51f,.08f,.14f),
         PadControl("left","←",.13f,.37f,.08f,.14f),PadControl("right","→",.29f,.37f,.08f,.14f),
-        PadControl("y","Y",.78f,.23f,.08f,.14f),PadControl("a","A",.78f,.51f,.08f,.14f),
-        PadControl("x","X",.70f,.37f,.08f,.14f),PadControl("b","B",.86f,.37f,.08f,.14f),
+        PadControl("y","Y",.73f,.23f,.08f,.14f),PadControl("a","A",.73f,.51f,.08f,.14f),
+        PadControl("x","X",.65f,.37f,.08f,.14f),PadControl("b","B",.81f,.37f,.08f,.14f),
         PadControl("ls","L",.31f,.51f,.20f,.45f,"stick"),PadControl("rs","R",.53f,.51f,.20f,.45f,"stick"),
         PadControl("l3","L3",.12f,.80f,.12f,.17f),PadControl("r3","R3",.77f,.80f,.12f,.17f))
     private val touches=GamepadTouches()
@@ -88,7 +88,9 @@ class GamepadSurface(context: Context): View(context) {
     override fun onDetachedFromWindow(){releaseAll();super.onDetachedFromWindow()}
     override fun performClick(): Boolean {super.performClick();return true}
     override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas);canvas.drawColor(NovaPalette.Background.toArgb())
+        super.onDraw(canvas)
+        val checkpoint=canvas.save();canvas.clipRect(0,0,width,height)
+        canvas.drawColor(NovaPalette.Background.toArgb())
         val state=touches.state()
         controls.forEach {c->
             val x=c.x*width;val y=c.y*height;val w=c.w*width;val h=c.h*height;val r=min(w,h)/2
@@ -108,5 +110,6 @@ class GamepadSurface(context: Context): View(context) {
             paint.color=NovaPalette.Text.toArgb();paint.textSize=min(height*.055f,w/(c.label.length.coerceAtLeast(1)*.7f));paint.textAlign=Paint.Align.CENTER
             canvas.drawText(c.label,x+w/2,y+h/2-(paint.ascent()+paint.descent())/2,paint)
         }
+        canvas.restoreToCount(checkpoint)
     }
 }

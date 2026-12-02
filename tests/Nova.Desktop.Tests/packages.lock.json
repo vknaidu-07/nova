@@ -59,9 +59,16 @@
         "type": "Project",
         "dependencies": {
           "Nova.Core": "[0.3.0-beta.6, )",
+          "Nova.Gamepad.Windows": "[0.3.0-beta.6, )",
           "Nova.Host": "[0.3.0-beta.6, )",
           "Nova.Storage": "[0.3.0-beta.6, )",
           "QRCoder": "[1.7.0, )"
+        }
+      },
+      "nova.gamepad.windows": {
+        "type": "Project",
+        "dependencies": {
+          "Nova.Core": "[0.3.0-beta.6, )"
         }
       },
       "nova.host": {

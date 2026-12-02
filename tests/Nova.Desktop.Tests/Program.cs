@@ -1,6 +1,12 @@
 using System.Security.Cryptography;
 using Nova.Desktop;
 
+if(args.Contains("--xbox-real-check")){await GamepadQa.RunRealAsync();return 0;}
+if(args is ["--xbox-loss-child",var marker]){await GamepadQa.RunLossChildAsync(marker);return 0;}
+if(args.Contains("--xbox-parent-loss")){await GamepadQa.RunParentLossAsync();return 0;}
+if(args.Contains("--bridge-check")){await BridgeChecks.RunAsync();return 0;}
+await BridgeChecks.RunAsync();
+
 if(args.Contains("--editor-ui") || args.Contains("--editor-ui-check")) {EditorQa.Run(args.Contains("--editor-ui-check"));return 0;}
 
 var directory=Path.Combine(Path.GetTempPath(),"nova-vault-test-"+Guid.NewGuid().ToString("N"));
