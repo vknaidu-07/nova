@@ -21,7 +21,9 @@ class GamepadTouches {
         require(control in buttons || control in setOf("ls","rs","lt","rt"))
         // One owner per analog control, multiple owners for a button.
         if(control in setOf("ls","rs","lt","rt") && held.any {it.key!=pointer && it.value.control==control})return state()
-        held[pointer]=Held(control,a.coerceIn(-1f,1f),b.coerceIn(-1f,1f))
+        // Clamp radial travel after preserving direction. Clipping each component
+        // first rotates an overshooting 2:1 diagonal into a 1:1 diagonal.
+        held[pointer]=Held(control,a,b)
         return state()
     }
     fun release(pointer: Int): GamepadState {held.remove(pointer);return state()}
@@ -31,10 +33,10 @@ class GamepadTouches {
         fun axis(value: Float)=if(value<0)(value*32768).roundToInt() else (value*32767).roundToInt()
         fun stick(name: String): Pair<Int,Int> {
             val t=analog(name)?:return 0 to 0
-            val length=hypot(t.a,t.b)
-            if(length<=.12f)return 0 to 0
-            val scale=((length.coerceAtMost(1f)-.12f)/.88f)/length
-            return axis(t.a*scale) to axis(t.b*scale)
+            val length=hypot(t.a.toDouble(),t.b.toDouble())
+            if(length<=.12)return 0 to 0
+            val scale=((length.coerceAtMost(1.0)-.12)/.88)/length
+            return axis((t.a*scale).toFloat()) to axis((t.b*scale).toFloat())
         }
         var mask=0
         held.values.forEach {mask=mask or (buttons[it.control]?:0)}

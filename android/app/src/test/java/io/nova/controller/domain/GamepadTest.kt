@@ -40,4 +40,17 @@ class GamepadTest {
         assertTrue(runCatching {GamepadState(lx=-32769).validate()}.isFailure)
         assertTrue(runCatching {GamepadTouches().update(1,"ls",Float.NaN,0f)}.isFailure)
     }
+    @Test fun draggingPastTheRingPreservesDiagonalDirectionAndFullRange() {
+        val touches=GamepadTouches()
+        val right=touches.update(1,"rs",4f,2f)
+        assertTrue(right.rx in 29200..29400);assertTrue(right.ry in 14600..14700)
+        assertEquals(2.0,right.rx.toDouble()/right.ry,0.001)
+        val left=touches.update(1,"rs",-4f,2f)
+        assertEquals(-2.0,left.rx.toDouble()/left.ry,0.001)
+        assertEquals(0,left.lx);assertEquals(0,left.ly)
+    }
+    @Test fun veryLargeFiniteTouchOffsetsStillProduceABoundedDirection() {
+        val state=GamepadTouches().update(1,"rs",Float.MAX_VALUE,Float.MAX_VALUE)
+        state.validate();assertTrue(state.rx in 23169..23171);assertEquals(state.rx,state.ry)
+    }
 }

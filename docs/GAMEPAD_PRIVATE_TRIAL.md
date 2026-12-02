@@ -13,6 +13,8 @@ Build with `scripts/build-gamepad-preview.ps1`; building prepares the pinned SDK
 
 Output changes and reconnects leave input off. A new phone session currently resets output to keyboard/mouse; select Xbox again after reconnecting. Remembered pairing is preserved. Existing v1 layouts remain keyboard/mouse layouts; native output uses the separate generic pad. Native layout editing, gyro-to-native-stick mapping and rumble are not implemented.
 
+R aiming gesture (latest December 2 update): touch within R, then drag away from that contact point; touchdown starts neutral. The cap follows your thumb within its travel range. Hold deflected for continuous turning, lift to stop, and touch again to recenter. Off-center touchdown, radial overshoot direction and simultaneous-stick snapshot regressions are covered by device/JVM checks. This update addresses native touch behavior; manual COD feel acceptance and cloud latency measurements remain separate.
+
 Disarm/STOP releases every button, trigger and axis while retaining a neutral virtual device as long as support is ready, avoiding repeated hotplug during pauses. **Stop Xbox support**, app exit, helper loss or parent loss removes NOVA's controller. Stopping support does not uninstall the shared driver or certificates.
 
 The approved setup installed the UMDF2 backend. Before-state inventory had no matching entries; afterward the local signing certificate was present in **LocalMachine My, Root and TrustedPublisher**, and actual controller creation/XInput readback succeeded. Device inventory alone does not enumerate every staged driver package. This local driver certificate does not publisher-sign NOVA. No boot or Windows security settings were weakened.
