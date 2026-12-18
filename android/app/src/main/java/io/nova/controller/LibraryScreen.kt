@@ -28,7 +28,7 @@ import io.nova.controller.data.*
 @Composable fun LibraryScreen(
     profiles: List<Profile>,selected: String,net: ConnectionState,sensitivity: Float,
     onConnect: ()->Unit,onSelect: (Profile,Boolean)->Unit,onCreate: ()->Unit,
-    onSensitivity: (Float)->Unit,onLabels: ()->Unit,labels: Boolean,onImport: ()->Unit,onSteering: ()->Unit,onDelete: (Profile)->Unit,onInstallPreset: suspend (PresetEntry,Profile)->Unit,rememberedPc: Boolean=false,onGamepad: ()->Unit={}
+    onSensitivity: (Float)->Unit,onLabels: ()->Unit,labels: Boolean,onImport: ()->Unit,onSteering: ()->Unit,onDelete: (Profile)->Unit,onInstallPreset: suspend (PresetEntry,Profile)->Unit,rememberedPc: Boolean=false,onGamepad: ()->Unit={},onDriving: ()->Unit={},onDesktop: ()->Unit={}
 ) {
     var page by remember {mutableStateOf("Layouts")}
     val settings=page=="Settings"
@@ -93,6 +93,9 @@ import io.nova.controller.data.*
                         HelpDiagnostics(net,profiles.size,rememberedPc)
                         Spacer(Modifier.height(8.dp))
                     } else LazyVerticalGrid(columns=GridCells.Adaptive(if(compact)280.dp else 240.dp),horizontalArrangement=Arrangement.spacedBy(16.dp),verticalArrangement=Arrangement.spacedBy(16.dp),contentPadding=PaddingValues(bottom=24.dp),modifier=Modifier.weight(1f)) {
+                        item(span={GridItemSpan(maxLineSpan)}){Text("Quick layouts",style=MaterialTheme.typography.titleMedium)}
+                        item(key="extra-driving"){ExtraLayoutCard(ExtraLayout.DRIVING,onDriving)}
+                        item(key="extra-desktop"){ExtraLayoutCard(ExtraLayout.DESKTOP,onDesktop)}
                         item(span={GridItemSpan(maxLineSpan)}) {
                             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                                 Text("${profiles.size} layouts",Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)

@@ -42,6 +42,7 @@ class MainActivity: ComponentActivity() {
     private var aimEnabled by mutableStateOf(false)
     private var steeringEnabled by mutableStateOf(false)
     private var controllerFocused by mutableStateOf(false)
+    private var extraLayoutResumed by mutableStateOf(false)
     private lateinit var store: ProfileStore
     private val preferences by lazy {getSharedPreferences("nova-preferences",MODE_PRIVATE)}
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,7 +59,8 @@ class MainActivity: ComponentActivity() {
         if(!hasFocus) {steeringEnabled=false;aimEnabled=false;steering.setMode(SteeringMode.OFF);aim.setMode(AimMode.OFF);connection.send("reset")}
     }
     override fun onStart() {super.onStart();connection.setForeground(true)}
-    override fun onPause() {steeringEnabled=false;aimEnabled=false;steering.setMode(SteeringMode.OFF);aim.setMode(AimMode.OFF);super.onPause()}
+    override fun onResume(){super.onResume();extraLayoutResumed=true}
+    override fun onPause() {extraLayoutResumed=false;steeringEnabled=false;aimEnabled=false;steering.setMode(SteeringMode.OFF);aim.setMode(AimMode.OFF);super.onPause()}
     override fun onConfigurationChanged(newConfig: Configuration) {super.onConfigurationChanged(newConfig);resetController()}
     override fun onStop() {steering.setMode(SteeringMode.OFF);aim.setMode(AimMode.OFF);connection.setForeground(false);super.onStop()}
     override fun onDestroy() {steering.close();aim.close();connection.disconnect();work.cancel();store.close();super.onDestroy()}
@@ -82,6 +84,7 @@ class MainActivity: ComponentActivity() {
         var bindingTarget by remember {mutableStateOf<String?>(null)}
         var fullscreen by remember {mutableStateOf(false)}
         var library by remember {mutableStateOf(true)}
+        var extraLayout by remember {mutableStateOf<ExtraLayout?>(null)}
         var labels by remember {mutableStateOf(preferences.getBoolean("controller-labels",true))}
         var pairing by remember {mutableStateOf(false)}
         DisposableEffect(pairing) {connection.pairingScreen(pairing);onDispose {}}
@@ -110,13 +113,15 @@ class MainActivity: ComponentActivity() {
         fun openAim() {resetController();motionHub=false;aimPanel=true}
         fun closeAim() {preferences.saveAimSettings(aimSettings);aimPanel=false}
         fun closeSteering() {preferences.saveSteeringSettings(steeringSettings);steeringPanel=false}
-        val browsing=library && !steeringPanel && !aimPanel
-        val orientation=if(!browsing)ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        val browsing=library && !steeringPanel && !aimPanel && extraLayout==null
+        val orientation=if(extraLayout==ExtraLayout.DESKTOP)ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+            else if(!browsing)ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             else if(resources.configuration.smallestScreenWidthDp>=600)ActivityInfo.SCREEN_ORIENTATION_FULL_USER
             else ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
         SideEffect {if(requestedOrientation!=orientation)requestedOrientation=orientation}
-        BackHandler(enabled=steeringPanel || aimPanel || motionHub || !library) {
-            if(aimPanel)closeAim()
+        BackHandler(enabled=extraLayout!=null || steeringPanel || aimPanel || motionHub || !library) {
+            if(extraLayout!=null){resetController();extraLayout=null;library=true}
+            else if(aimPanel)closeAim()
             else if(motionHub)motionHub=false
             else if(steeringPanel)closeSteering()
             else if(fullscreen){resetController(keepSteering=true);fullscreen=false}
@@ -152,9 +157,9 @@ class MainActivity: ComponentActivity() {
         fun updateControl(id: String,rememberUndo: Boolean=true,change: (Control)->Control) {
             replace(profile.copy(layers=profile.layers.mapIndexed {i,l->if(i==layerIndex) l.copy(controls=l.controls.map {if(it.id==id)change(it) else it}) else l}),rememberUndo)
         }
-        DisposableEffect(fullscreen) {
+        DisposableEffect(fullscreen,extraLayout) {
             val bars=WindowCompat.getInsetsController(window,window.decorView)
-            if(fullscreen) {bars.systemBarsBehavior=WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE;bars.hide(WindowInsetsCompat.Type.systemBars())}
+            if(fullscreen || extraLayout==ExtraLayout.DRIVING) {bars.systemBarsBehavior=WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE;bars.hide(WindowInsetsCompat.Type.systemBars())}
             else bars.show(WindowInsetsCompat.Type.systemBars())
             onDispose { }
         }
@@ -209,7 +214,13 @@ class MainActivity: ComponentActivity() {
             }catch(e: Exception){message="Import rejected: ${e.message}"}}
         }
         Box(Modifier.fillMaxSize()) {
-        if(net.output=="gamepad" && !library && !editing && !previewing && !motionHub && !aimPanel && !steeringPanel)GamepadScreen(net.armed && controllerFocused,
+        if(extraLayout==ExtraLayout.DRIVING)DrivingScreen(net,controllerFocused && extraLayoutResumed && !pairing,
+            onKey={type,id,action->connection.send(type,id,action)},onPad={connection.sendGamepad(it)},
+            onBack={resetController();extraLayout=null;library=true},onStop={connection.disconnect("Emergency disconnect");extraLayout=null;library=true})
+        else if(extraLayout==ExtraLayout.DESKTOP)DesktopControlsScreen(net,controllerFocused && extraLayoutResumed && !pairing,sensitivity,
+            onInput={type,id,action,dx,dy->connection.send(type,id,action,dx,dy)},onScroll={connection.send("scroll",amount=it.coerceIn(-8,8)*120)},
+            onRelease={connection.send("reset")},onBack={resetController();extraLayout=null;library=true},onStop={connection.disconnect("Emergency disconnect");extraLayout=null;library=true})
+        else if(net.output=="gamepad" && !library && !editing && !previewing && !motionHub && !aimPanel && !steeringPanel)GamepadScreen(net.armed && controllerFocused,
             onState={connection.sendGamepad(it)},onBack={resetController();library=true},onStop={connection.disconnect("Emergency disconnect");library=true},status=net.message)
         else if(motionHub)MotionHub(onSteering={motionHub=false;steeringPanel=true},onAim={openAim()},onClose={motionHub=false})
         else if(aimPanel)AimScreen(aim,aimSettings,net.connected,net.armed,onSettings={aimSettings=it},onClose={closeAim()},
@@ -228,7 +239,8 @@ class MainActivity: ComponentActivity() {
                 val local=downloaded.copy(id=UUID.randomUUID().toString(),name=entry.title)
                 persist(local)
                 getSharedPreferences("nova-presets",MODE_PRIVATE).edit().putString("${entry.id}-profile",local.id).putString("${entry.id}-hash",entry.sha256).apply()
-            },rememberedPc=savedPc!=null,onGamepad={resetController();previewing=false;editing=false;library=false;fullscreen=false})
+            },rememberedPc=savedPc!=null,onGamepad={resetController();previewing=false;editing=false;library=false;fullscreen=false},
+            onDriving={resetController();extraLayout=ExtraLayout.DRIVING},onDesktop={resetController();extraLayout=ExtraLayout.DESKTOP})
         else Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
             .then(if(fullscreen)Modifier else Modifier.safeDrawingPadding()).padding(if(fullscreen)0.dp else 8.dp)) {
             if(!fullscreen) {
