@@ -1,6 +1,12 @@
 using System.Security.Cryptography;
 using Nova.Desktop;
 
+if(args.Contains("--approval-ui-check") || args.Contains("--approval-ui") || args.Contains("--approval-ui-snapshot"))
+{
+    var snapshot=args.Contains("--approval-ui-snapshot")?Path.Combine(Environment.CurrentDirectory,"artifacts","approval-popup.png"):null;
+    ApprovalQa.Run(!args.Contains("--approval-ui"),snapshot);return 0;
+}
+
 if(args.Contains("--xbox-real-check")){await GamepadQa.RunRealAsync();return 0;}
 if(args is ["--xbox-loss-child",var marker]){await GamepadQa.RunLossChildAsync(marker);return 0;}
 if(args.Contains("--xbox-parent-loss")){await GamepadQa.RunParentLossAsync();return 0;}

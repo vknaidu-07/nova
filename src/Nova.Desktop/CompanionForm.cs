@@ -25,9 +25,7 @@ public sealed class CompanionForm : Form
     private readonly InputTestPanel test = new();
     private readonly System.Windows.Forms.Timer timer = new() { Interval = 250 };
     private TaskCompletionSource<bool>? pending;
-    private readonly Label request = new() { Text = "No pending phone", AutoSize = true };
-    private readonly NovaButton approve = new() { Text = "Approve phone", Primary = true, Enabled = false, Width = 184, Height = 48, AccessibleName = "Approve phone connection" };
-    private readonly NovaButton decline = new() { Text = "Decline", Enabled = false, Width = 112, Height = 48 };
+    private PhoneApprovalDialog? approvalDialog;
     private bool closing;
     private readonly Label trustState=NovaDesign.Label("No remembered phones",12,false,NovaDesign.Muted);
     private readonly NovaButton allowReconnect=new(){Text="Allow reconnect",Width=172,Height=44};
@@ -45,7 +43,6 @@ public sealed class CompanionForm : Form
     private DateTimeOffset invitationExpires;
     private string invitation = "";
 
-    private readonly SurfacePanel approvalBanner=new(){Dock=DockStyle.Top,Height=152,Visible=false,Padding=new Padding(24,16,24,16)};
     private readonly Panel pageHost=new(){Dock=DockStyle.Fill};
     private readonly Panel navigation=new(){Dock=DockStyle.Left,Width=208};
     private readonly Label pageTitle=NovaDesign.Label("Welcome",24,true);
@@ -77,10 +74,9 @@ public sealed class CompanionForm : Form
         pageTitle.Margin=Padding.Empty;pageTitle.Dock=DockStyle.Left;heading.Controls.Add(pageTitle);
         stopInput=NovaDesign.Button("Stop input",Stop);stopInput.Dock=DockStyle.Right;stopInput.Width=128;heading.Controls.Add(stopInput);
         connectionBadge.Dock=DockStyle.Right;connectionBadge.Width=192;connectionBadge.AutoSize=false;connectionBadge.TextAlign=ContentAlignment.MiddleCenter;heading.Controls.Add(connectionBadge);
-        var main=new Panel {Dock=DockStyle.Fill,Padding=new Padding(32,0,32,24)};main.Controls.Add(pageHost);main.Controls.Add(onboardingFooter);main.Controls.Add(approvalBanner);main.Controls.Add(heading);
+        var main=new Panel {Dock=DockStyle.Fill,Padding=new Padding(32,0,32,24)};main.Controls.Add(pageHost);main.Controls.Add(onboardingFooter);main.Controls.Add(heading);
         Controls.Add(main);Controls.Add(navigation);
         BuildNavigation();
-        BuildApprovalBanner();
         var editor=new ProfileEditor {BeforeChange=()=>{host?.Arm(false);armed.Checked=false;},SendToPhone=p=>host?.PushProfileAsync(p)??Task.FromException(new InvalidOperationException("Receiver is unavailable"))};
         ApplyTheme(editor);ApplyTheme(test);test.StyleLog();
         pages["Presets"]=new PresetBrowser(editor.InstallPreset,()=>{host?.Arm(false);armed.Checked=false;},CurrentReleaseCode);pages["Layouts"]=editor;pages["Connection"]=BuildConnection();pages["Input test"]=test;pages["Overview"]=BuildOverview();pages["Welcome"]=BuildWelcome();pages["Updates"]=BuildUpdates();
@@ -90,7 +86,6 @@ public sealed class CompanionForm : Form
         next.Dock=DockStyle.Right;next.Click+=(_,_)=>{if(onboardingStep==0)ShowOnboarding(1);else if(host?.Connected==true){workspace=true;Navigate("Overview");}};
         stepLabel.Font=NovaDesign.Font(15,true);stepLabel.Dock=DockStyle.Fill;stepLabel.TextAlign=ContentAlignment.MiddleCenter;stepLabel.AutoSize=false;
         onboardingFooter.Controls.Add(stepLabel);onboardingFooter.Controls.Add(next);onboardingFooter.Controls.Add(back);
-        approve.Click+=(_,_)=>pending?.TrySetResult(true);decline.Click+=(_,_)=>pending?.TrySetResult(false);
         armed.CheckedChanged+=(_,_)=>{try{host?.Arm(armed.Checked);}catch(Exception e){Report(e.Message);armed.Checked=false;}};
         networks.SelectedIndexChanged+=(_,_)=>{if(host!=null)RefreshInvitation();};
         timer.Tick+=(_,_)=>{
@@ -98,8 +93,6 @@ public sealed class CompanionForm : Form
             trustState.Text=$"{host?.RememberedPhones ?? 0} remembered phone(s) · reconnect {(host?.ReconnectAllowed==true ? "allowed" : "paused")}";
             allowReconnect.Enabled=host!=null && !host.ReconnectAllowed;
             armed.Enabled=host?.Connected==true;if(!engine.Armed)armed.Checked=false;
-            if(pending?.Task.IsCompleted==true){pending=null;approve.Enabled=decline.Enabled=false;request.Text="No pending phone";}
-            approvalBanner.Visible=pending!=null && !pending.Task.IsCompleted;
             qrLifetime.Visible = pairingQr.Image != null;
             if (qrLifetime.Visible)
                 qrLifetime.Value = Math.Clamp((int)(invitationExpires - DateTimeOffset.UtcNow).TotalSeconds, 0, 120);
@@ -123,9 +116,8 @@ public sealed class CompanionForm : Form
             connectionBadge.Visible = stopInput.Visible;
             if(!workspace&&onboardingStep==1){next.Enabled=host?.Connected==true;next.Text="Next  →";}
         };
-        foreach(var c in new Control[]{armed,approve,decline,request,state,networks,invitationState,address,fingerprint,code}){c.Font=NovaDesign.Font();c.ForeColor=NovaDesign.Text;c.BackColor=NovaDesign.Background;}
-        approve.BackColor=decline.BackColor=networks.BackColor=NovaDesign.Raised;
-        request.Font=NovaDesign.HeadingFont(20,true);request.BackColor=NovaDesign.Raised;
+        foreach(var c in new Control[]{armed,state,networks,invitationState,address,fingerprint,code}){c.Font=NovaDesign.Font();c.ForeColor=NovaDesign.Text;c.BackColor=NovaDesign.Background;}
+        networks.BackColor=NovaDesign.Raised;
         NovaDesign.StyleCombo(networks);
 
         Disposed+=(_,_)=>{foreach(var page in pages.Values)if(!page.IsDisposed)page.Dispose();};
@@ -134,7 +126,7 @@ public sealed class CompanionForm : Form
         FormClosing += async (_, e) =>
         {
             if (closing) return;
-            e.Cancel = true; closing = true; timer.Stop(); lifetime.Cancel(); pending?.TrySetResult(false);
+            e.Cancel = true; closing = true; timer.Stop(); lifetime.Cancel(); pending?.TrySetResult(false);approvalDialog?.Close();
             try { if (host != null) await host.DisposeAsync(); } catch (Exception error) { MessageBox.Show(error.Message, "NOVA shutdown"); }
             try{await gamepad.DisposeAsync();}catch(Exception error){MessageBox.Show(error.Message,"NOVA Xbox helper shutdown");}
             updates.Dispose(); UnregisterHotKey(Handle, 1); BeginInvoke(Close);
@@ -142,18 +134,6 @@ public sealed class CompanionForm : Form
 
     }
     private static void ApplyTheme(Control control)=>NovaDesign.Apply(control);
-    private void BuildApprovalBanner()
-    {
-        var content=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1,BackColor=NovaDesign.Raised};
-        content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));content.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,320));
-        var message=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,BackColor=NovaDesign.Raised};
-        message.Controls.Add(NovaDesign.Label("Phone approval needed",14,true,NovaDesign.Waiting));
-        request.Margin=new Padding(0,0,0,8);request.MaximumSize=new Size(600,0);message.Controls.Add(request);
-        var help=NovaDesign.Label("Only approve a phone you recognize. Input stays off until you enable it.",12,false,NovaDesign.Muted);message.Controls.Add(help);
-        message.SizeChanged+=(_,_)=>{var width=Math.Max(120,message.ClientSize.Width-8);request.MaximumSize=new Size(width,0);help.MaximumSize=new Size(width,0);};
-        var actions=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=false,FlowDirection=FlowDirection.LeftToRight,BackColor=NovaDesign.Raised,Padding=new Padding(0,24,0,0)};
-        actions.Controls.Add(decline);actions.Controls.Add(approve);content.Controls.Add(message,0,0);content.Controls.Add(actions,1,0);approvalBanner.Controls.Add(content);
-    }
     private void BuildNavigation()
     {
         navigation.BackColor=NovaDesign.Surface;
@@ -254,7 +234,7 @@ public sealed class CompanionForm : Form
             if(MessageBox.Show(this,"Disconnect and forget all remembered phones? Your layouts will stay saved.","Forget phones",MessageBoxButtons.OKCancel,MessageBoxIcon.Question)==DialogResult.OK)
                 try {host?.ForgetPhones();armed.Checked=false;} catch(Exception e){Report("Could not forget phones: "+e.Message);}
         }));
-        var approvalHint=NovaDesign.Label("Approve a new phone in the banner above. Remembered phones reconnect automatically with real input off.",14,false,NovaDesign.Muted);approvalHint.MaximumSize=new Size(400,0);approvalHint.Margin=new Padding(0,24,0,8);instructions.Controls.Add(approvalHint);
+        var approvalHint=NovaDesign.Label("A new phone opens a centered approval window. Check its name and choose Approve phone. Remembered phones reconnect automatically with real input off.",14,false,NovaDesign.Muted);approvalHint.MaximumSize=new Size(400,0);approvalHint.Margin=new Padding(0,24,0,8);instructions.Controls.Add(approvalHint);
         var details=new FlowLayoutPanel{AutoSize=true,FlowDirection=FlowDirection.TopDown,Visible=false,WrapContents=false};address.Width=fingerprint.Width=360;details.Controls.Add(address);details.Controls.Add(fingerprint);details.Controls.Add(code);
         connectionDetail.Font = new Font(FontFamily.GenericMonospace, 12, GraphicsUnit.Pixel);
         connectionDetail.BackColor = NovaDesign.Surface;
@@ -381,13 +361,36 @@ public sealed class CompanionForm : Form
     private Task<bool> ApprovePhone(string name)
     {
         var result = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        BeginInvoke(() => { pending = result; request.Text = $"Allow {name} to connect?"; approve.Enabled = decline.Enabled = true; });
+        var deadline=DateTimeOffset.UtcNow.AddSeconds(29);
         _ = result.Task.WaitAsync(TimeSpan.FromSeconds(29)).ContinueWith(t => { if (t.IsFaulted) result.TrySetResult(false); }, TaskScheduler.Default);
+        if(closing || IsDisposed || Disposing){result.TrySetResult(false);return result.Task;}
+        try {BeginInvoke(()=>ShowPhoneApproval(name,result,deadline));}
+        catch(InvalidOperationException){result.TrySetResult(false);}
         return result.Task;
+    }
+    private void ShowPhoneApproval(string name,TaskCompletionSource<bool> result,DateTimeOffset deadline)
+    {
+        if(closing || IsDisposed || result.Task.IsCompleted || (pending!=null && !pending.Task.IsCompleted)){result.TrySetResult(false);return;}
+        pending=result;
+        try
+        {
+            using var dialog=new PhoneApprovalDialog(name,result,deadline);
+            approvalDialog=dialog;
+            if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;
+            dialog.ShowDialog(this);
+        }
+        catch(InvalidOperationException){Report("The phone approval window could not open. Refresh the QR and try again.");}
+        finally
+        {
+            result.TrySetResult(false);
+            approvalDialog=null;
+            if(ReferenceEquals(pending,result))pending=null;
+        }
     }
     private void Stop()
     {
         pending?.TrySetResult(false);
+        approvalDialog?.Close();
         ClearInvitation("Stopped · choose Allow reconnect or refresh QR");
         try { host?.EmergencyStop(); } catch (Exception e) { Report($"Release error: {e.Message}"); }
         armed.Checked = false;
