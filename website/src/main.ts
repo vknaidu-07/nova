@@ -3,7 +3,9 @@ import {ScrollTrigger} from 'gsap/ScrollTrigger';
 import type {PhoneScene} from './phone';
 import {WORLD_BEATS,clamp01} from './world-path';
 import {createSetupStory} from './setup-story';
+import {createFeaturePreview} from './features';
 gsap.registerPlugin(ScrollTrigger);
+const disposeFeaturePreview=createFeaturePreview();
 const $=<T extends Element=HTMLElement>(selector:string)=>document.querySelector<T>(selector)!;
 const $$=<T extends Element=HTMLElement>(selector:string)=>[...document.querySelectorAll<T>(selector)];
 const osMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -129,4 +131,4 @@ const platform=/android/i.test(navigator.userAgent)?'android':/windows/i.test(na
 if(platform)$(`[data-platform=${platform}]`).classList.add('is-platform');
 fetch('/downloads/download-info.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(info=>{$('#android-version').textContent=info.version;$('#apk-size').textContent=`${(info.files['NOVA.apk'].bytes/1e6).toFixed(1)} MB`}).catch(()=>{$('#android-version').textContent='See release metadata'});
 fetch('/downloads/windows-download-info.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(info=>{$('#windows-version').textContent=info.version;$('#windows-size').textContent=`${(info.files[info.installer].bytes/1e6).toFixed(1)} MB`}).catch(()=>{$('#windows-version').textContent='See release metadata'});
-if(import.meta.hot)import.meta.hot.dispose(()=>{phone?.dispose();setupStory.dispose();mediaContext?.revert();animationContext?.revert();ScrollTrigger.getAll().forEach(trigger=>trigger.kill())});
+if(import.meta.hot)import.meta.hot.dispose(()=>{disposeFeaturePreview();phone?.dispose();setupStory.dispose();mediaContext?.revert();animationContext?.revert();ScrollTrigger.getAll().forEach(trigger=>trigger.kill())});

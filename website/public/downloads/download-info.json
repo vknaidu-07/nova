@@ -1,7 +1,7 @@
 {
   "name": "NOVA",
-  "version": "0.3.0-beta.6",
-  "versionCode": 8,
+  "version": "0.3.0-beta.7",
+  "versionCode": 9,
   "package": "io.nova.controller",
   "minimumAndroid": "8.0",
   "channel": "beta",
@@ -11,11 +11,21 @@
     "Touchpad + Keyboard",
     "Joystick controller"
   ],
+  "quickLayouts": [
+    "Driving Wheel",
+    "Touchpad + Keyboard"
+  ],
+  "features": [
+    "Touch wheel and responsive gyro steering",
+    "Independent accelerator, brake and handbrake",
+    "Held-key repeat",
+    "Tap click, two-finger scroll and right-click, pinch zoom and double-tap drag"
+  ],
   "updateManifestUrl": "https://nova-vknaidu-07s-projects.vercel.app/downloads/latest.json",
   "files": {
     "NOVA.apk": {
-      "bytes": 8193466,
-      "sha256": "87793c3337650a40a506061a8f45781aecb3a8936426487741051a8ef6037860"
+      "bytes": 8357306,
+      "sha256": "bb1c9330d619d20eecd9b145c656ab2460a6798f3c47f0fbc67c663a226d44bc"
     },
     "presets/minecraft.nova.json": {
       "bytes": 5441,

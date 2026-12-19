@@ -37,7 +37,7 @@ Set the project Root Directory to `website`. `vercel.json` selects Vite, `npm ci
 
 The project uses Node.js 24.x. `.gitattributes` preserves the exact release-download bytes across Windows and Linux, including preset JSON line endings, so a Git checkout cannot invalidate the published checksums.
 
-Stable download URLs revalidate rather than using an immutable cache. APK and Windows installer responses include attachment filenames. Total public files currently fit within the verified Hobby upload limit; future large releases may need separate object storage. Publishing the website does not by itself activate Android's update-feed address or add a Windows updater.
+Stable download URLs revalidate rather than using an immutable cache. APK and Windows installer responses include attachment filenames. Android and Windows update feeds are active at the canonical HTTPS origin. Publish each new signed APK with a higher version code, then sync its feed and binaries together; source changes alone do not update installed apps. Android downloads require the user's system installation approval. Retained versioned files are immutable and verified during the site build.
 
 ```powershell
 npm run build
@@ -49,7 +49,8 @@ For another static HTTPS host, upload the **contents of `website/dist`**. Vite c
 ## Before public launch
 
 - The verified Windows 11 x64 beta installer is available alongside Android. It includes the .NET runtime, installs per user, and is currently unsigned; installation details disclose that status. Build it with `../scripts/build-public-windows.ps1`, then run `npm run sync-downloads` to verify/copy the latest installer and metadata. This sync now requires both Android and Windows release artifacts. See `../docs/PUBLIC_WINDOWS_BETA.md` for packaging and QA details.
-- Select the permanent download host, then activate Android's update feed according to `../docs/ANDROID_ONLINE_UPDATES.md`. This website intentionally does not publish the placeholder latest.template.json as a live feed. The current Android APK has no default online-update address.
+- Android beta 7 adds Driving Wheel and Touchpad + Keyboard quick layouts, including gestures and key repeat. The new section below the playground has an isolated, keyboard-accessible wheel preview. Its controls send no PC input. The hero, setup scroll story and existing playground controls retain their behavior.
+- The Android APK embeds the canonical HTTPS update feed; see `../docs/ANDROID_ONLINE_UPDATES.md`. No placeholder template is published as a live feed. The existing Windows beta 6 installer remains compatible with these layouts through keyboard/mouse output; its bytes and update feed are unchanged for this Android-only release.
 - Supply actual contact/support and legal content appropriate for public distribution. No fictional details or boilerplate claims were inserted.
 - The empty crimson controller-outline logo is implemented as SVG in `public/logo.svg` and inline in the header for stroke animation. It is website branding; installed app icons were not changed.
 - Phone/laptop displays are concept illustrations. The on-page playground sends no input to a PC. The product uses keyboard/mouse output, not native console gamepad emulation.

@@ -14,5 +14,9 @@
   "NOVA-Windows-0.3.0-beta.6-x64-Setup.exe": {
     "bytes": 46860056,
     "sha256": "e309b0ed6e3a49489f336ef00acfb7a8d4c8c6491267bd5a2d781eea99e16f59"
+  },
+  "NOVA-0.3.0-beta.7.apk": {
+    "bytes": 8357306,
+    "sha256": "bb1c9330d619d20eecd9b145c656ab2460a6798f3c47f0fbc67c663a226d44bc"
   }
 }

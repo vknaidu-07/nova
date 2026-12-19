@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "packageId": "io.nova.controller",
-  "versionCode": 8,
-  "versionName": "0.3.0-beta.6",
+  "versionCode": 9,
+  "versionName": "0.3.0-beta.7",
   "minSdk": 26,
-  "apkUrl": "https://nova-vknaidu-07s-projects.vercel.app/downloads/NOVA-0.3.0-beta.6.apk",
-  "sha256": "87793c3337650a40a506061a8f45781aecb3a8936426487741051a8ef6037860",
-  "notes": "Remember your approved PC, reconnect automatically on Wi-Fi, and receive future updates without USB. Real input starts off after reconnection."
+  "apkUrl": "https://nova-vknaidu-07s-projects.vercel.app/downloads/NOVA-0.3.0-beta.7.apk",
+  "sha256": "bb1c9330d619d20eecd9b145c656ab2460a6798f3c47f0fbc67c663a226d44bc",
+  "notes": "New Driving Wheel with touch or responsive gyro steering, independent pedals and handbrake. New Touchpad + Keyboard utility layout with held-key repeat, tap click, two-finger scroll/right-click, pinch zoom and double-tap drag. Update over Wi-Fi without USB; Android asks you to approve installation."
 }

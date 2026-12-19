@@ -1,4 +1,4 @@
-param([switch]$Clean,[string]$DownloadBaseUrl='https://nova-vknaidu-07s-projects.vercel.app/downloads',[string]$UpdateManifestUrl='')
+param([switch]$Clean,[string]$DownloadBaseUrl='https://nova-vknaidu-07s-projects.vercel.app/downloads',[string]$UpdateManifestUrl='',[string]$ReleaseNotes='Remember your approved PC, reconnect on Wi-Fi, and check for updates without USB.')
 . "$PSScriptRoot/env.ps1"
 $ErrorActionPreference='Stop'
 if($DownloadBaseUrl) {
@@ -55,7 +55,7 @@ try {
     $novaDownloads=Get-ChildItem -LiteralPath $novaPublicDirectory -Recurse -File | Where-Object {$_.Extension -eq '.apk' -or $_.Name.EndsWith('.nova.json')}
     $novaHashes=$novaDownloads | ForEach-Object {"$((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLower())  $([IO.Path]::GetRelativePath($novaPublicDirectory,$_.FullName))"}
     $novaHashes | Set-Content -LiteralPath "$novaPublicDirectory/SHA256SUMS.txt"
-    python "$repo/scripts/prepare-public-downloads.py" --directory $novaPublicDirectory --version $novaVersionName --code $novaVersionCode --base-url "$DownloadBaseUrl"
+    python "$repo/scripts/prepare-public-downloads.py" --directory $novaPublicDirectory --version $novaVersionName --code $novaVersionCode --base-url "$DownloadBaseUrl" --notes $ReleaseNotes
     if($LASTEXITCODE -ne 0){throw 'Update feed preparation failed'}
     Write-Output "Public APK: $novaPublicDirectory/NOVA.apk"
 } finally {

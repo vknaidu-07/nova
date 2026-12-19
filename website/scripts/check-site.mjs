@@ -53,6 +53,15 @@ try {
  await page.getByRole('tab',{name:'Touchpad + keys'}).focus();await page.keyboard.press('ArrowLeft');assert.equal(await page.getByRole('tab',{name:'Joystick',exact:true}).getAttribute('aria-selected'),'true');
  results.push('Pointer drag/release, keyboard joystick, buttons, size/reset, keyboard preview and tab navigation');
  await page.screenshot({path:resolve(output,'desktop-playground.png')});
+ const wheelPreview=page.getByRole('slider',{name:'Steering wheel preview'});
+ await wheelPreview.scrollIntoViewIfNeeded();await wheelPreview.focus();await page.keyboard.press('Home');
+ assert.equal(await wheelPreview.getAttribute('aria-valuetext'),'45° left');
+ await page.keyboard.press('End');assert.equal(await wheelPreview.getAttribute('aria-valuetext'),'45° right');
+ await page.keyboard.press('Home');for(let step=0;step<45;step++)await page.keyboard.press('ArrowRight');
+ assert.equal(await wheelPreview.getAttribute('aria-valuetext'),'Centered');
+ await page.locator('#features').scrollIntoViewIfNeeded();await page.waitForTimeout(850);
+ await page.locator('#features').screenshot({path:resolve(output,'beta7-features-desktop.png')});
+ results.push('Driving wheel preview supports keyboard steering with accessible direction feedback; new quick-layout feature cards render');
  await page.locator('[data-step="3"]').click();await page.waitForFunction(()=>document.querySelector('#setup')?.getAttribute('data-setup-step')==='3');assert.match(await page.locator('#setup-description').textContent(),/Approve the phone/);
  await page.getByRole('link',{name:/Get NOVA/}).click();await page.waitForTimeout(800);
  const windowsInfo=JSON.parse(readFileSync('public/downloads/windows-download-info.json','utf8'));
@@ -81,6 +90,7 @@ try {
  const keyboardAxe=await new AxeBuilder({page:m}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();assert.deepEqual(keyboardAxe.violations.map(v=>v.id),[]);
  await m.screenshot({path:resolve(output,'mobile-keyboard.png')});
  await m.getByRole('tab',{name:'Joystick',exact:true}).tap();
+ await m.locator('#features').scrollIntoViewIfNeeded();await m.locator('#features').screenshot({path:resolve(output,'beta7-features-mobile.png')});
  await m.locator('#download').scrollIntoViewIfNeeded();assert.ok(await m.locator('[data-platform=android]').evaluate(e=>e.classList.contains('is-platform')));
  assert.ok(await m.locator('#windows-download').count());
  const mobileAxe=await new AxeBuilder({page:m}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
