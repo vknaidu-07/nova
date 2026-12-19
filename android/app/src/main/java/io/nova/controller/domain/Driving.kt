@@ -11,11 +11,16 @@ data class DrivingSettings(val wheelRange: Float=135f,val tiltRange: Float=30f,v
     }
 }
 
-data class DrivingFrame(val steer: Float=0f,val gas: Boolean=false,val brake: Boolean=false,val handbrake: Boolean=false) {
-    fun gamepad(): GamepadState {
-        require(steer.isFinite() && steer in -1f..1f)
-        val axis=if(steer<0)(steer*32768).roundToInt() else (steer*32767).roundToInt()
-        return GamepadState(buttons=if(handbrake)256 else 0,lx=axis,lt=if(brake)255 else 0,rt=if(gas)255 else 0)
+data class DrivingFrame(val steer: Float=0f,val gas: Boolean=false,val brake: Boolean=false,val handbrake: Boolean=false,
+    val actions: Set<DrivingAction> = emptySet(),val cameraX: Float=0f,val cameraY: Float=0f,val cameraDragging: Boolean=false) {
+    fun gamepad(controls: DrivingControls=DrivingControls()): GamepadState {
+        fun axis(value: Float): Int {require(value.isFinite() && value in -1f..1f);return if(value<0)(value*32768).roundToInt()else(value*32767).roundToInt()}
+        var buttons=if(handbrake)controls.binding(DrivingAction.HANDBRAKE).button else 0
+        actions.forEach{buttons=buttons or controls.binding(it).button}
+        // Opposing D-pad mappings neutralize each other, as on the existing pad contract.
+        if(buttons and 3==3)buttons=buttons and 3.inv()
+        if(buttons and 12==12)buttons=buttons and 12.inv()
+        return GamepadState(buttons=buttons,lx=axis(steer),rx=axis(cameraX),ry=axis(cameraY),lt=if(brake)255 else 0,rt=if(gas)255 else 0).validate()
     }
 }
 
@@ -51,15 +56,17 @@ class DrivingOutput(
     private var lastPad=GamepadState()
     private val held=mutableMapOf<String,String>()
     private var direction=0
-    @Synchronized fun configure(next: String,live: Boolean) {
+    private var controls=DrivingControls()
+    @Synchronized fun configure(next: String,live: Boolean,mapping: DrivingControls=controls) {
         require(next=="keyboardMouse" || next=="gamepad")
-        if(output!=next || enabled!=live){release();output=next;enabled=live}
+        mapping.validate()
+        if(output!=next || enabled!=live || controls!=mapping){release();output=next;enabled=live;controls=mapping}
     }
     @Synchronized fun submit(frame: DrivingFrame) {
-        frame.gamepad() // Validate even preview frames.
+        val padState=frame.gamepad(controls) // Validate even preview frames.
         if(!enabled)return
         if(output=="gamepad") {
-            val state=frame.gamepad();if(state!=lastPad){lastPad=state;pad(state)}
+            if(padState!=lastPad){lastPad=padState;pad(padState)}
             return
         }
         direction=when {
@@ -70,11 +77,14 @@ class DrivingOutput(
             else -> 0
         }
         val desired=buildMap {
-            if(direction<0)put("drive-left","key:65")
-            if(direction>0)put("drive-right","key:68")
-            if(frame.gas)put("drive-gas","key:87")
-            if(frame.brake)put("drive-brake","key:83")
-            if(frame.handbrake)put("drive-handbrake","key:32")
+            fun hold(action: DrivingAction){val key=controls.binding(action).key;if(key.isNotEmpty())put("drive-${action.id}",key)}
+            if(direction<0)hold(DrivingAction.LEFT)
+            if(direction>0)hold(DrivingAction.RIGHT)
+            if(frame.gas)hold(DrivingAction.GAS)
+            if(frame.brake)hold(DrivingAction.BRAKE)
+            if(frame.handbrake)hold(DrivingAction.HANDBRAKE)
+            frame.actions.forEach(::hold)
+            if(frame.cameraDragging && controls.cameraHold.isNotEmpty())put("drive-camera-hold",controls.cameraHold)
         }
         held.keys.toList().filter {it !in desired}.forEach {id->key("release",id,"");held.remove(id)}
         desired.forEach {(id,action)->if(id !in held){held[id]=action;key("press",id,action)}}

@@ -1,5 +1,7 @@
 # Driving Wheel and Desktop Controls
 
+Latest extension: [Expanded Driving Wheel](EXPANDED_DRIVING_LAYOUT.md) records the general racing action banks, editable bindings, camera controls and final phone verification. The checkpoint below describes the earlier base-layout implementation; the expanded feature starts from the published beta 7 source at `6d6864b`.
+
 The user approved two additive phone layouts: a steering-wheel/pedals layout inspired by the upper phone in their reference, and a virtual touchpad/keyboard layout. They explicitly called the current Xbox controller perfect and required its controls to remain unchanged. Their subsequent COD play was reported successful; the earlier unresolved aiming-feel note is historical for this task.
 
 ## Implementation scope

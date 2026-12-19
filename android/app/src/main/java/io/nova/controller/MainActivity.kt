@@ -216,6 +216,7 @@ class MainActivity: ComponentActivity() {
         Box(Modifier.fillMaxSize()) {
         if(extraLayout==ExtraLayout.DRIVING)DrivingScreen(net,controllerFocused && extraLayoutResumed && !pairing,
             onKey={type,id,action->connection.send(type,id,action)},onPad={connection.sendGamepad(it)},
+            onMove={dx,dy->connection.send("move",dx=dx,dy=dy)},
             onBack={resetController();extraLayout=null;library=true},onStop={connection.disconnect("Emergency disconnect");extraLayout=null;library=true})
         else if(extraLayout==ExtraLayout.DESKTOP)DesktopControlsScreen(net,controllerFocused && extraLayoutResumed && !pairing,sensitivity,
             onInput={type,id,action,dx,dy->connection.send(type,id,action,dx,dy)},onScroll={connection.send("scroll",amount=it.coerceIn(-8,8)*120)},
