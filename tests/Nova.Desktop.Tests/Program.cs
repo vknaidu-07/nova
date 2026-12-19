@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using Nova.Desktop;
 
+if(args.Contains("--xbox-setup-ui-check")){GamepadSetupQa.Run();return 0;}
+
 if(args.Contains("--approval-ui-check") || args.Contains("--approval-ui") || args.Contains("--approval-ui-snapshot"))
 {
     var snapshot=args.Contains("--approval-ui-snapshot")?Path.Combine(Environment.CurrentDirectory,"artifacts","approval-popup.png"):null;

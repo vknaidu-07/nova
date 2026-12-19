@@ -2,5 +2,4 @@
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0-windows</TargetFramework><UseWindowsForms>true</UseWindowsForms></PropertyGroup>
   <ItemGroup><ProjectReference Include="../../src/Nova.Host/Nova.Host.csproj"/></ItemGroup>
   <ItemGroup><ProjectReference Include="../../src/Nova.Desktop/Nova.Desktop.csproj"/></ItemGroup>
-  <ItemGroup><Compile Include="../../src/Nova.Desktop/ConnectionVault.cs" Link="ConnectionVault.cs"/></ItemGroup>
 </Project>

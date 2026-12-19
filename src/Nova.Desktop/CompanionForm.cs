@@ -44,7 +44,7 @@ public sealed class CompanionForm : Form
     private string invitation = "";
 
     private readonly Panel pageHost=new(){Dock=DockStyle.Fill};
-    private readonly Panel navigation=new(){Dock=DockStyle.Left,Width=208};
+    private readonly Panel navigation=new(){Dock=DockStyle.Left,Width=232};
     private readonly Label pageTitle=NovaDesign.Label("Welcome",24,true);
     private readonly Label connectionBadge=NovaDesign.Label("Not connected",12,false,NovaDesign.Muted);
     private readonly Dictionary<string,Control> pages=[];
@@ -81,7 +81,7 @@ public sealed class CompanionForm : Form
         ApplyTheme(editor);ApplyTheme(test);test.StyleLog();
         pages["Presets"]=new PresetBrowser(editor.InstallPreset,()=>{host?.Arm(false);armed.Checked=false;},CurrentReleaseCode);pages["Layouts"]=editor;pages["Connection"]=BuildConnection();pages["Input test"]=test;pages["Overview"]=BuildOverview();pages["Welcome"]=BuildWelcome();pages["Updates"]=BuildUpdates();
         pages["Help"]=new HelpPanel(()=>new DiagnosticSummary(System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(CompanionForm).Assembly)?.InformationalVersion.Split('+')[0]??"NOVA",CurrentReleaseCode,host?.Connected==true,engine.Armed,engine.GamepadAvailable,engine.Output));
-        gamepadPage=new GamepadPanel(gamepad,()=>host,()=>{host?.Arm(false);armed.Checked=false;});pages["Xbox controller"]=gamepadPage;
+        gamepadPage=new GamepadPanel(gamepad,()=>host,()=>{host?.Arm(false);armed.Checked=false;},()=>Navigate("Connection"),value=>armed.Checked=value);pages["Xbox controller"]=gamepadPage;
         var back=NovaDesign.Button("← Back",()=>ShowOnboarding(Math.Max(0,onboardingStep-1)));back.Dock=DockStyle.Left;
         next.Dock=DockStyle.Right;next.Click+=(_,_)=>{if(onboardingStep==0)ShowOnboarding(1);else if(host?.Connected==true){workspace=true;Navigate("Overview");}};
         stepLabel.Font=NovaDesign.Font(15,true);stepLabel.Dock=DockStyle.Fill;stepLabel.TextAlign=ContentAlignment.MiddleCenter;stepLabel.AutoSize=false;
@@ -138,7 +138,7 @@ public sealed class CompanionForm : Form
     {
         navigation.BackColor=NovaDesign.Surface;
         var top=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoScroll=true,Padding=new Padding(16,24,16,16)};
-        top.SizeChanged+=(_,_)=>{foreach(var link in links.Values)link.Width=Math.Max(128,top.ClientSize.Width-top.Padding.Horizontal-SystemInformation.VerticalScrollBarWidth-6);};
+        top.SizeChanged+=(_,_)=>{foreach(var link in links.Values)link.Width=Math.Max(128,top.ClientSize.Width-top.Padding.Horizontal-6);};
         top.Controls.Add(NovaBrand.Header(40,26));var tagline = NovaDesign.Label("Your phone. Your play space.",12,false,NovaDesign.Muted); tagline.MaximumSize = new Size(176, 0); top.Controls.Add(tagline);
         var icons = new Dictionary<string, Action<Graphics, Pen>>
         {
