@@ -17,7 +17,7 @@ import kotlinx.coroutines.*
 @Composable fun AppUpdates(settings: Boolean) {
     val context=LocalContext.current
     val prefs=remember {context.getSharedPreferences("nova-updates",Context.MODE_PRIVATE)}
-    var source by remember {mutableStateOf(prefs.getString("source",null)?.takeIf {it.isNotBlank()} ?: BuildConfig.UPDATE_MANIFEST_URL)}
+    var source by remember {mutableStateOf(effectiveUpdateSource(prefs.getString("source",null),BuildConfig.UPDATE_MANIFEST_URL))}
     var release by remember {mutableStateOf(runCatching {AppRelease.decode(prefs.getString("latest","").orEmpty())}
         .getOrNull()?.takeIf {it.isUpdateFor(BuildConfig.VERSION_CODE,Build.VERSION.SDK_INT)})}
     var checking by remember {mutableStateOf(false)}

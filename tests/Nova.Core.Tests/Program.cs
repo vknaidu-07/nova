@@ -345,11 +345,13 @@ await AsyncTest("LAN discovery answers only a matching saved identity with a bou
     Equal(h.Fingerprint,json.RootElement.GetProperty("pin").GetString());Equal(nonce,json.RootElement.GetProperty("nonce").GetString());
     Equal(new Uri(h.Address).Port,json.RootElement.GetProperty("port").GetInt32());Equal(false,h.Connected);
 });
-byte[] UpdateManifest(string? url=null,int code=8,string? sha=null,long size=2048) => JsonSerializer.SerializeToUtf8Bytes(new{schemaVersion=1,packageId="io.nova.companion.windows",architecture="x64",releaseCode=code,versionName="0.3.0-beta.6",installerUrl=url??"https://nova-vknaidu-07s-projects.vercel.app/downloads/NOVA-Windows-0.3.0-beta.6-x64-Setup.exe",bytes=size,sha256=sha??new string('a',64),notes="Update"});
+byte[] UpdateManifest(string? url=null,int code=8,string? sha=null,long size=2048) => JsonSerializer.SerializeToUtf8Bytes(new{schemaVersion=1,packageId="io.nova.companion.windows",architecture="x64",releaseCode=code,versionName="0.3.0-beta.6",installerUrl=url??"https://novacontroller.vercel.app/downloads/NOVA-Windows-0.3.0-beta.6-x64-Setup.exe",bytes=size,sha256=sha??new string('a',64),notes="Update"});
 Test("update manifest rejects untrusted URLs and malformed metadata",()=>
 {
-    foreach(var url in new[]{"http://nova-vknaidu-07s-projects.vercel.app/downloads/NOVA-Windows-x-x64-Setup.exe","https://evil.example/downloads/NOVA-Windows-x-x64-Setup.exe","https://user@nova-vknaidu-07s-projects.vercel.app/downloads/NOVA-Windows-x-x64-Setup.exe","https://nova-vknaidu-07s-projects.vercel.app/downloads/NOVA-Windows-x-x64-Setup.exe#x"})
+    foreach(var url in new[]{"http://novacontroller.vercel.app/downloads/NOVA-Windows-x-x64-Setup.exe","https://evil.example/downloads/NOVA-Windows-x-x64-Setup.exe","https://user@novacontroller.vercel.app/downloads/NOVA-Windows-x-x64-Setup.exe","https://novacontroller.vercel.app/downloads/NOVA-Windows-x-x64-Setup.exe#x"})
         try{DesktopUpdates.Parse(UpdateManifest(url));throw new Exception("Untrusted URL accepted");}catch(FormatException){}
+    try{DesktopUpdates.Parse(UpdateManifest("https://nova-vknaidu-07s-projects.vercel.app/downloads/NOVA-Windows-0.3.0-beta.8-x64-Setup.exe"));throw new Exception("New clients accepted the legacy installer origin");}catch(FormatException){}
+    Equal("novacontroller.vercel.app",DesktopUpdates.Feed.Host);Equal("novacontroller.vercel.app",PresetCatalogClient.Source.Host);
     foreach(var bytes in new[]{UpdateManifest(code:0),UpdateManifest(size:long.MaxValue),UpdateManifest(sha:"bad"),new byte[32769]})
         try{DesktopUpdates.Parse(bytes);throw new Exception("Invalid update accepted");}catch(FormatException){}
 });
@@ -388,7 +390,7 @@ Test("editor guides align neighbor edges and alignment preserves control shape",
 });
 Test("preset catalog verifies hashes and rejects modified downloads",()=>{
     var bytes=System.Text.Encoding.UTF8.GetBytes(ProfileJson.Encode(Profile.Default));var hash=Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
-    var entry=new PresetEntry("fixture","Fixture","Optional controls",new Uri($"https://nova-vknaidu-07s-projects.vercel.app/downloads/presets/fixture-{hash}.nova.json"),hash,bytes.Length,8);
+    var entry=new PresetEntry("fixture","Fixture","Optional controls",new Uri($"https://novacontroller.vercel.app/downloads/presets/fixture-{hash}.nova.json"),hash,bytes.Length,8);
     Equal(Profile.Default.Id,PresetCatalogClient.Verify(entry,bytes).Id);
     var changed=bytes.ToArray();changed[0]^=1;
     try{PresetCatalogClient.Verify(entry,changed);throw new Exception("Modified preset accepted");}catch(FormatException){}

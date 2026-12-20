@@ -4,6 +4,10 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONObject
 import io.nova.controller.data.checkJsonDepth
 
+// Migrate only NOVA's former default. Keep an explicitly configured custom source.
+fun effectiveUpdateSource(saved: String?,defaultSource: String): String =
+    saved?.takeIf {it.isNotBlank() && it!="https://nova-vknaidu-07s-projects.vercel.app/downloads/latest.json"} ?: defaultSource
+
 fun secureUpdateUrl(value: String): String {
     val url=value.toHttpUrlOrNull()
     require(value.length<=2048 && url!=null && url.isHttps && url.username.isEmpty() && url.password.isEmpty() && url.fragment==null) {"Enter a valid HTTPS update address"}

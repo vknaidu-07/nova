@@ -4,6 +4,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class AppReleaseTest {
+    @Test fun formerDefaultMigratesButCustomSourcesStayIntact() {
+        val current="https://novacontroller.vercel.app/downloads/latest.json"
+        assertEquals(current,effectiveUpdateSource(null,current))
+        assertEquals(current,effectiveUpdateSource("",current))
+        assertEquals(current,effectiveUpdateSource("https://nova-vknaidu-07s-projects.vercel.app/downloads/latest.json",current))
+        val custom="https://updates.example.com/nova.json"
+        assertEquals(custom,effectiveUpdateSource(custom,current))
+    }
     private val valid=AppRelease(5,"0.3.1","https://downloads.example.com/NOVA-0.3.1.apk",26,"Smoother controls")
     @Test fun validReleaseRoundTripsAndOnlyOffersNewCompatibleVersions() {
         assertEquals(valid,AppRelease.decode(valid.encode()))

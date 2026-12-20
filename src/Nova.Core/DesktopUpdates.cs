@@ -8,7 +8,7 @@ public sealed record DesktopRelease(int ReleaseCode, string VersionName, Uri Ins
 
 public sealed class DesktopUpdates : IDisposable
 {
-    public static readonly Uri Feed = new("https://nova-vknaidu-07s-projects.vercel.app/downloads/windows-latest.json");
+    public static readonly Uri Feed = new("https://novacontroller.vercel.app/downloads/windows-latest.json");
     private readonly HttpClient http;
     public DesktopUpdates(HttpMessageHandler? handler = null) => http = new(handler ?? new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromMinutes(10) };
     public static DesktopRelease Parse(byte[] bytes)

@@ -6,9 +6,9 @@ android {
     compileSdk = 35
     defaultConfig {
         applicationId = providers.gradleProperty("novaApplicationId").getOrElse("io.nova.controller")
-        minSdk = 26; targetSdk = 35; versionCode = 9; versionName = "0.3.0-beta.7"
+        minSdk = 26; targetSdk = 35; versionCode = 10; versionName = "0.3.0-beta.8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        val updateUrl=providers.gradleProperty("novaUpdateManifestUrl").getOrElse("https://nova-vknaidu-07s-projects.vercel.app/downloads/latest.json")
+        val updateUrl=providers.gradleProperty("novaUpdateManifestUrl").getOrElse("https://novacontroller.vercel.app/downloads/latest.json")
         require(updateUrl.isEmpty() || (updateUrl.startsWith("https://") && updateUrl.none {it=='\"' || it=='\\' || it.isWhitespace()})) {"Update manifest must be an HTTPS URL"}
         buildConfigField("String","UPDATE_MANIFEST_URL","\"$updateUrl\"")
     }

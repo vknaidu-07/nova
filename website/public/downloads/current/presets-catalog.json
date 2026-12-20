@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "presets": [
+    {
+      "id": "minecraft",
+      "title": "Minecraft",
+      "description": "Keyboard and mouse controls for building and exploring. Adjust bindings to your edition and preferences.",
+      "output": "keyboardMouse",
+      "minAppCode": 8,
+      "url": "https://novacontroller.vercel.app/downloads/presets/minecraft-0b9541fc67dd5845e99ee0c3fbe2b81b568aac8006cf1034497a43bd0a21d845.nova.json",
+      "sha256": "0b9541fc67dd5845e99ee0c3fbe2b81b568aac8006cf1034497a43bd0a21d845",
+      "bytes": 5441
+    },
+    {
+      "id": "ps5-style",
+      "title": "PS5-style controller",
+      "description": "A familiar two-stick layout with circular buttons, triggers and a touchpad. Uses keyboard and mouse bindings; native PS5 hardware features are not emulated.",
+      "output": "keyboardMouse",
+      "minAppCode": 8,
+      "url": "https://novacontroller.vercel.app/downloads/presets/ps5-style-5a15247ef797a14cabbe53c67c69aad9047813491af9e8de7643881e20410350.nova.json",
+      "sha256": "5a15247ef797a14cabbe53c67c69aad9047813491af9e8de7643881e20410350",
+      "bytes": 6710
+    }
+  ]
+}
