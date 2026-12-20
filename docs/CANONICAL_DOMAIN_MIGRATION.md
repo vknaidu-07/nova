@@ -24,3 +24,7 @@ Windows remains an unsigned beta. No installer or APK was run on the user's devi
 Android release build, lint and 112 JVM tests passed. The APK signing certificate matches the previous public beta 7 APK, and distributable-content checks passed. All 63 core checks and the existing desktop bridge/protected-storage checks passed. The website production build verifies every retained versioned download, both feed variants and both preset catalogs. Local streamed APK/installer/preset hashes and desktop/mobile download cards passed.
 
 Deploy the complete website/binaries/manifests atomically from the production `master` branch. After deployment run `npm run test:distribution` from `website` to verify **both public hosts**, feeds, headers, streamed installer hashes and preset hashes. Run the existing `--verify-live-update` desktop check against both the pre-migration and new updater builds; it downloads/verifies the installer without executing it. Preserve the previous deployment until these live checks pass.
+
+## Verified production
+
+Production commit `1c5c009bda1218d16a91e4a50cb96262594608e7` is READY as Vercel deployment `dpl_7ZZzjz1iEEpvfjamiZED8eGLpBbC`; both public aliases resolve to it. Live distribution checks passed on both hosts, including their distinct canonical/legacy manifests, no-store headers and streamed Android/Windows/preset hashes. The pre-migration Windows updater and new updater both downloaded and verified beta 8 successfully without executing the installer. The Android signing certificate matches public beta 7.
