@@ -15,7 +15,7 @@ public sealed record PresetEntry(string Id,string Title,string Description,Uri U
 }
 public sealed class PresetCatalogClient : IDisposable
 {
-    public static readonly Uri Source=new("https://nova-vknaidu-07s-projects.vercel.app/downloads/presets/catalog.json");
+    public static readonly Uri Source=new("https://novacontroller.vercel.app/downloads/presets/catalog.json");
     private readonly HttpClient http;
     private readonly string? cache;
     public PresetCatalogClient(string? cacheDirectory=null,HttpMessageHandler? handler=null)

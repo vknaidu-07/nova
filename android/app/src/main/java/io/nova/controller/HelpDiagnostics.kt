@@ -44,7 +44,7 @@ import kotlinx.coroutines.withContext
         val hasGyro=context.getSystemService(SensorManager::class.java).getDefaultSensor(Sensor.TYPE_GYROSCOPE)!=null
         report=DiagnosticSummary(BuildConfig.VERSION_NAME,BuildConfig.VERSION_CODE,Build.VERSION.SDK_INT,net.connected,net.armed,net.rttMs,layoutCount,hasGyro,rememberedPc).json()
     },modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("Review diagnostics")}
-    TextButton(onClick={try {context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://nova-vknaidu-07s-projects.vercel.app/help.html")))}catch(_: Exception){message="Open the NOVA download website for setup help."}},modifier=Modifier.heightIn(min=48.dp)){Text("Setup, privacy & compatibility")}
+    TextButton(onClick={try {context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://novacontroller.vercel.app/help.html")))}catch(_: Exception){message="Open the NOVA download website for setup help."}},modifier=Modifier.heightIn(min=48.dp)){Text("Setup, privacy & compatibility")}
     if(message.isNotEmpty())Text(message,color=NovaPalette.Muted,style=MaterialTheme.typography.bodySmall)
     if(report!=null)AlertDialog(onDismissRequest={if(!exporting)report=null},title={Text("Review diagnostics")},text={
         Column(Modifier.heightIn(max=360.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){

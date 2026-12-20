@@ -28,6 +28,6 @@ public sealed class HelpPanel : UserControl
             },true));
             dialog.Controls.Add(preview);dialog.Controls.Add(footer);dialog.ShowDialog(this);
         },true));
-        flow.Controls.Add(NovaDesign.Button("Setup, privacy & compatibility",()=>System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://nova-vknaidu-07s-projects.vercel.app/help.html"){UseShellExecute=true})));
+        flow.Controls.Add(NovaDesign.Button("Setup, privacy & compatibility",()=>System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://novacontroller.vercel.app/help.html"){UseShellExecute=true})));
     }
 }

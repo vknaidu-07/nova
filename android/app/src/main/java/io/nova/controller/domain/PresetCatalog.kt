@@ -13,14 +13,14 @@ data class PresetEntry(val id: String,val title: String,val description: String,
         require(description.length<=600 && description.none {it.isISOControl() && it!='\n'})
         require(sha256.matches(Regex("[0-9a-f]{64}")) && bytes in 1..262144 && minAppCode>0)
         val parsed=url.toHttpUrlOrNull()
-        require(url.length<=2048 && parsed!=null && parsed.isHttps && parsed.host=="nova-vknaidu-07s-projects.vercel.app" && parsed.port==443 && parsed.username.isEmpty() && parsed.password.isEmpty() && parsed.query==null && parsed.fragment==null)
+        require(url.length<=2048 && parsed!=null && parsed.isHttps && parsed.host=="novacontroller.vercel.app" && parsed.port==443 && parsed.username.isEmpty() && parsed.password.isEmpty() && parsed.query==null && parsed.fragment==null)
         require(parsed.encodedPath.matches(Regex("/downloads/presets/[a-z0-9-]+-[0-9a-f]{64}\\.nova\\.json")))
         require(parsed.encodedPath.endsWith("-$sha256.nova.json"))
         return this
     }
 }
 object PresetCatalog {
-    const val URL="https://nova-vknaidu-07s-projects.vercel.app/downloads/presets/catalog.json"
+    const val URL="https://novacontroller.vercel.app/downloads/presets/catalog.json"
     fun decode(text: String): List<PresetEntry> {
         require(text.toByteArray().size<=32768) {"Preset catalog is too large"};checkJsonDepth(text)
         val root=JSONObject(text);require(root.getInt("schemaVersion")==1)

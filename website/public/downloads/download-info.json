@@ -1,7 +1,7 @@
 {
   "name": "NOVA",
-  "version": "0.3.0-beta.7",
-  "versionCode": 9,
+  "version": "0.3.0-beta.8",
+  "versionCode": 10,
   "package": "io.nova.controller",
   "minimumAndroid": "8.0",
   "channel": "beta",
@@ -21,11 +21,11 @@
     "Held-key repeat",
     "Tap click, two-finger scroll and right-click, pinch zoom and double-tap drag"
   ],
-  "updateManifestUrl": "https://nova-vknaidu-07s-projects.vercel.app/downloads/latest.json",
+  "updateManifestUrl": "https://novacontroller.vercel.app/downloads/latest.json",
   "files": {
     "NOVA.apk": {
-      "bytes": 8357306,
-      "sha256": "bb1c9330d619d20eecd9b145c656ab2460a6798f3c47f0fbc67c663a226d44bc"
+      "bytes": 8357442,
+      "sha256": "c5b58f3129348d3a62619deec74723f27faebdf2d8a8a8058d36caa57b04b80f"
     },
     "presets/minecraft.nova.json": {
       "bytes": 5441,

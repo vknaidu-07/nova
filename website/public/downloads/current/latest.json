@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "packageId": "io.nova.controller",
+  "versionCode": 10,
+  "versionName": "0.3.0-beta.8",
+  "minSdk": 26,
+  "apkUrl": "https://novacontroller.vercel.app/downloads/NOVA-0.3.0-beta.8.apk",
+  "sha256": "c5b58f3129348d3a62619deec74723f27faebdf2d8a8a8058d36caa57b04b80f",
+  "notes": "NOVA now uses novacontroller.vercel.app for downloads, setup help and app updates. Existing installations can update without USB; Android asks you to approve installation."
+}

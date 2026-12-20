@@ -4,9 +4,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Deterministic>true</Deterministic>
-    <Version>0.3.0-beta.6</Version>
-    <NovaReleaseCode>8</NovaReleaseCode>
-    <AssemblyVersion>0.3.0.8</AssemblyVersion>
+    <Version>0.3.0-beta.8</Version>
+    <NovaReleaseCode>10</NovaReleaseCode>
+    <AssemblyVersion>0.3.0.10</AssemblyVersion>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
 </Project>

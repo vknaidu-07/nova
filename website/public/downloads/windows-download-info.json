@@ -1,6 +1,6 @@
 {
   "name": "NOVA Windows Companion",
-  "version": "0.3.0-beta.6",
+  "version": "0.3.0-beta.8",
   "architecture": "x64",
   "minimumWindows": "Windows 11",
   "selfContained": true,
@@ -9,8 +9,8 @@
   "requiresAndroidApp": true,
   "files": {
     "NOVA-Windows-Setup.exe": {
-      "bytes": 46860056,
-      "sha256": "e309b0ed6e3a49489f336ef00acfb7a8d4c8c6491267bd5a2d781eea99e16f59"
+      "bytes": 46888203,
+      "sha256": "59af34de8d808161faccac99a840fc0c1daa3405585db0033368fc67ac9b7085"
     }
   }
 }

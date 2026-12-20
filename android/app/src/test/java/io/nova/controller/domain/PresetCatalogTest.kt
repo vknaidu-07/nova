@@ -12,7 +12,7 @@ class PresetCatalogTest {
     private val hash=MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") {"%02x".format(it)}
     private fun entry()=JSONObject().put("id","example").put("title","Example layout").put("description","Optional controls")
         .put("output","keyboardMouse").put("minAppCode",8).put("bytes",bytes.size).put("sha256",hash)
-        .put("url","https://nova-vknaidu-07s-projects.vercel.app/downloads/presets/example-$hash.nova.json")
+        .put("url","https://novacontroller.vercel.app/downloads/presets/example-$hash.nova.json")
     private fun catalog(vararg entries: JSONObject)=JSONObject().put("schemaVersion",1).put("presets",JSONArray(entries.toList())).toString()
     @Test fun verifiedPresetRoundTripsWithoutChangingItsSource() {
         val entry=PresetCatalog.decode(catalog(entry())).single()
@@ -28,7 +28,7 @@ class PresetCatalogTest {
     }
     @Test fun catalogRejectsForeignOriginsCredentialsAndMutablePaths() {
         val url=entry().getString("url")
-        for(invalid in listOf(url.replace("https:","http:"),url.replace("nova-vknaidu-07s-projects.vercel.app","evil.example"),url+"?x=1",url+"#x",url.replace("https://","https://user@"),url.substringBeforeLast('/')+"/example.nova.json"))
+        for(invalid in listOf(url.replace("https:","http:"),url.replace("novacontroller.vercel.app","evil.example"),url+"?x=1",url+"#x",url.replace("https://","https://user@"),url.substringBeforeLast('/')+"/example.nova.json"))
             assertTrue(runCatching {PresetCatalog.decode(catalog(entry().put("url",invalid)))}.isFailure)
     }
     @Test fun duplicateIdsAndOversizedOrMalformedMetadataAreRejected() {

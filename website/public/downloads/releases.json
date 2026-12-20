@@ -18,5 +18,13 @@
   "NOVA-0.3.0-beta.7.apk": {
     "bytes": 8357306,
     "sha256": "bb1c9330d619d20eecd9b145c656ab2460a6798f3c47f0fbc67c663a226d44bc"
+  },
+  "NOVA-0.3.0-beta.8.apk": {
+    "bytes": 8357442,
+    "sha256": "c5b58f3129348d3a62619deec74723f27faebdf2d8a8a8058d36caa57b04b80f"
+  },
+  "NOVA-Windows-0.3.0-beta.8-x64-Setup.exe": {
+    "bytes": 46888203,
+    "sha256": "59af34de8d808161faccac99a840fc0c1daa3405585db0033368fc67ac9b7085"
   }
 }

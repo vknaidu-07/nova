@@ -6,7 +6,7 @@ NOVA turns an Android phone into a local Windows keyboard/mouse controller. Publ
 
 ## Install and connect
 
-Download both apps at [the NOVA website](https://nova-vknaidu-07s-projects.vercel.app/). Android 8+ and Windows 11 x64 are supported targets.
+Download both apps at [the NOVA website](https://novacontroller.vercel.app/). Android 8+ and Windows 11 x64 are supported targets.
 
 1. Install the Windows companion and the Android APK. Keep both devices on the same private Wi-Fi.
 2. On the phone, choose Connect PC → Scan PC QR. Leave **Remember this PC** enabled for automatic reconnection. Pasting the single PC invitation is the camera-free alternative.

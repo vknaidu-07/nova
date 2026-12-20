@@ -1,4 +1,4 @@
-param([switch]$Clean,[string]$DownloadBaseUrl='https://nova-vknaidu-07s-projects.vercel.app/downloads',[string]$UpdateManifestUrl='',[string]$ReleaseNotes='Remember your approved PC, reconnect on Wi-Fi, and check for updates without USB.')
+param([switch]$Clean,[string]$DownloadBaseUrl='https://novacontroller.vercel.app/downloads',[string]$UpdateManifestUrl='',[string]$ReleaseNotes='Remember your approved PC, reconnect on Wi-Fi, and check for updates without USB.')
 . "$PSScriptRoot/env.ps1"
 $ErrorActionPreference='Stop'
 if($DownloadBaseUrl) {

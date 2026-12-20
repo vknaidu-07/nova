@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "packageId": "io.nova.companion.windows",
+  "architecture": "x64",
+  "releaseCode": 10,
+  "versionName": "0.3.0-beta.8",
+  "installerUrl": "https://novacontroller.vercel.app/downloads/NOVA-Windows-0.3.0-beta.8-x64-Setup.exe",
+  "bytes": 46888203,
+  "sha256": "59af34de8d808161faccac99a840fc0c1daa3405585db0033368fc67ac9b7085",
+  "notes": "Downloads, setup help, presets and app updates now use novacontroller.vercel.app. Existing installations can update without USB. Reconnected sessions start with input off."
+}

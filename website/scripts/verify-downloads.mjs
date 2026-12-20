@@ -1,4 +1,5 @@
 import {verifyPresetCatalog} from './preset-catalog.mjs';
+import {verifyLegacyDownloads} from './legacy-downloads.mjs';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 const files=[['download-info.json','NOVA.apk'],['download-info.json','presets/minecraft.nova.json'],['download-info.json','presets/ps5-style.nova.json'],['windows-download-info.json','NOVA-Windows-Setup.exe']];
@@ -18,9 +19,11 @@ for(const [name,expected] of Object.entries(releases)) {
 for(const [feedName,urlField] of [['latest.json','apkUrl'],['windows-latest.json','installerUrl']]) {
  const feed=JSON.parse(readFileSync(`public/downloads/${feedName}`,'utf8'));
  const url=new URL(feed[urlField]),name=url.pathname.slice('/downloads/'.length);
- if(url.origin!=='https://nova-vknaidu-07s-projects.vercel.app'||!url.pathname.startsWith('/downloads/')||!releases[name]||releases[name].sha256!==feed.sha256)throw Error(`Update feed verification failed: ${feedName}`);
+ if(url.origin!=='https://novacontroller.vercel.app'||!url.pathname.startsWith('/downloads/')||!releases[name]||releases[name].sha256!==feed.sha256)throw Error(`Update feed verification failed: ${feedName}`);
 }
 console.log('Verified online update feeds and retained versioned release files.');
 
 verifyPresetCatalog('public/downloads');
 console.log('Verified optional preset catalog and profile hashes.');
+verifyLegacyDownloads('public/downloads');
+console.log('Verified old-client update/catalog compatibility without redirects or relaxed origin checks.');

@@ -31,7 +31,9 @@ Open the local URL printed by Vite, normally http://127.0.0.1:5173. The download
 
 ## Vercel deployment
 
-Public production site: https://nova-vknaidu-07s-projects.vercel.app/ . The Vercel project is `nova` under `vknaidu-07s-projects`, connected to `vknaidu-07/nova` with `master` as the production branch. Pushing a website change to that branch builds and deploys it automatically. The production domain is public; preview and unique deployment URLs retain Vercel Authentication.
+Public production site: https://novacontroller.vercel.app/ . The Vercel project is `nova` under `vknaidu-07s-projects`, connected to `vknaidu-07/nova` with `master` as the production branch. Pushing a website change to that branch builds and deploys it automatically. The production domain is public; preview and unique deployment URLs retain Vercel Authentication.
+
+Keep the previous `nova-vknaidu-07s-projects.vercel.app` alias active. Older Windows and preset clients pin their download origin; host-specific compatibility manifests preserve their updates without redirects. New builds and the website's canonical/share URL use `novacontroller.vercel.app`. `npm run sync-downloads` generates both feed variants, and `npm run test:distribution` verifies both deployed hosts and download hashes. See `docs/ANDROID_ONLINE_UPDATES.md` in the repository root.
 
 Set the project Root Directory to `website`. `vercel.json` selects Vite, `npm ci`, `npm run build` and `dist`. The build verifies the checked-in download files against their public metadata before compiling the page. No signing keys, native build tools or private environment variables are needed in Vercel. The Git repository remains private; only the built website and intended public downloads are served.
 

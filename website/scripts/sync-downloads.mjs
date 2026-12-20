@@ -1,4 +1,5 @@
 import {preparePresetCatalog} from './preset-catalog.mjs';
+import {prepareLegacyDownloads} from './legacy-downloads.mjs';
 import {copyFileSync,existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -27,7 +28,7 @@ const releases=existsSync(releasesPath)?JSON.parse(readFileSync(releasesPath,'ut
 for(const [feedName,urlField] of [['latest.json','apkUrl'],['windows-latest.json','installerUrl']]) {
  const feed=JSON.parse(readFileSync(resolve(source,feedName),'utf8'));
  const url=new URL(feed[urlField]);
- if(url.origin!=='https://nova-vknaidu-07s-projects.vercel.app'||!url.pathname.startsWith('/downloads/')||url.search||url.hash)throw Error('Unexpected release URL');
+ if(url.origin!=='https://novacontroller.vercel.app'||!url.pathname.startsWith('/downloads/')||url.search||url.hash)throw Error('Unexpected release URL');
  const name=url.pathname.slice('/downloads/'.length);
  if(!/^NOVA-(?:[0-9]+\.[0-9]+\.[0-9]+-[A-Za-z0-9.]+\.apk|Windows-[0-9]+\.[0-9]+\.[0-9]+-[A-Za-z0-9.]+-x64-Setup\.exe)$/.test(name))throw Error('Invalid versioned download name');
  const bytes=readFileSync(resolve(source,name));
@@ -42,3 +43,4 @@ writeFileSync(releasesPath,JSON.stringify(releases,null,2)+'\n');
 console.log('Synced online update feeds and immutable versioned installers.');
 
 preparePresetCatalog(target);
+prepareLegacyDownloads(target);

@@ -1,4 +1,4 @@
-param([string]$Version='0.3.0-beta.6',[int]$ReleaseCode=8,[string]$SigningThumbprint,[string]$SignToolPath)
+param([string]$Version='0.3.0-beta.8',[int]$ReleaseCode=10,[string]$SigningThumbprint,[string]$SignToolPath)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/env.ps1"
 . "$PSScriptRoot/windows-signing.ps1"
@@ -57,7 +57,7 @@ try {
         $novaFiles[$novaName]=[ordered]@{bytes=$novaItem.Length;sha256=(Get-FileHash -LiteralPath $novaItem.FullName -Algorithm SHA256).Hash.ToLowerInvariant()}
     }
     $novaUpdateFile=$novaFiles[$novaVersioned]
-    $novaFeed=[ordered]@{schemaVersion=1;packageId='io.nova.companion.windows';architecture='x64';releaseCode=$ReleaseCode;versionName=$Version;installerUrl="https://nova-vknaidu-07s-projects.vercel.app/downloads/$novaVersioned";bytes=$novaUpdateFile.bytes;sha256=$novaUpdateFile.sha256;notes='Remember approved phones, reconnect on Wi-Fi, and check for updates inside NOVA. Reconnected sessions always start with real input off.'}
+    $novaFeed=[ordered]@{schemaVersion=1;packageId='io.nova.companion.windows';architecture='x64';releaseCode=$ReleaseCode;versionName=$Version;installerUrl="https://novacontroller.vercel.app/downloads/$novaVersioned";bytes=$novaUpdateFile.bytes;sha256=$novaUpdateFile.sha256;notes='Downloads, setup help, presets and app updates now use novacontroller.vercel.app. Existing installations can update without USB. Reconnected sessions start with input off.'}
     $novaFeed | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$novaPublic/windows-latest.json" -Encoding utf8NoBOM
     $novaInfo=[ordered]@{name='NOVA Windows Companion';version=$Version;architecture='x64';minimumWindows='Windows 11';selfContained=$true;codeSigned=($null -ne $novaSigning);installer='NOVA-Windows-Setup.exe';portable="NOVA-Windows-$Version-x64-Portable.zip";requiresAndroidApp=$true;files=$novaFiles}
     $novaInfo | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$novaPublic/windows-download-info.json" -Encoding utf8NoBOM

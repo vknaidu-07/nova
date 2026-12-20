@@ -4,6 +4,50 @@
   "installCommand": "npm ci",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/downloads/latest.json",
+      "has": [
+        {
+          "type": "host",
+          "value": "^nova-vknaidu-07s-projects\\.vercel\\.app$"
+        }
+      ],
+      "destination": "/downloads/compat/latest.json"
+    },
+    {
+      "source": "/downloads/windows-latest.json",
+      "has": [
+        {
+          "type": "host",
+          "value": "^nova-vknaidu-07s-projects\\.vercel\\.app$"
+        }
+      ],
+      "destination": "/downloads/compat/windows-latest.json"
+    },
+    {
+      "source": "/downloads/presets/catalog.json",
+      "has": [
+        {
+          "type": "host",
+          "value": "^nova-vknaidu-07s-projects\\.vercel\\.app$"
+        }
+      ],
+      "destination": "/downloads/compat/presets-catalog.json"
+    },
+    {
+      "source": "/downloads/latest.json",
+      "destination": "/downloads/current/latest.json"
+    },
+    {
+      "source": "/downloads/windows-latest.json",
+      "destination": "/downloads/current/windows-latest.json"
+    },
+    {
+      "source": "/downloads/presets/catalog.json",
+      "destination": "/downloads/current/presets-catalog.json"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -102,6 +146,32 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/downloads/compat/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
+        }
+      ]
+    },
+    {
+      "source": "/downloads/current/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
         }
       ]
     }
