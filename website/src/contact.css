@@ -29,7 +29,6 @@
 .contact-status:empty{display:none}
 .contact-status[data-state=sending]{color:#d8d5e0;background:#ffffff08;border-color:#3a3842}
 .contact-status[data-state=success]{color:#a4ecc4;background:#12291d;border-color:#2c6647}
-.contact-status[data-state=activation]{color:#ffd79e;background:#2a2011;border-color:#6b4f21}
 .contact-status[data-state=error]{color:#ffb0bf;background:#2c141a;border-color:#7d3345}
 .site-footer>a:not(.brand){font-size:12px;min-height:44px;display:inline-flex;align-items:center;white-space:nowrap}
 .site-footer>a:not(.brand):hover{color:var(--accent)}

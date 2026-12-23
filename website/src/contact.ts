@@ -1,11 +1,20 @@
-const CONTACT_ENDPOINT='https://formsubmit.co/ajax/kushwanthkrishna18@gmail.com';
+const CONTACT_ENDPOINT='https://formspree.io/f/maejlpqo';
 const EMAIL_PATTERN=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-type StatusState='idle'|'sending'|'success'|'activation'|'error';
+type StatusState='idle'|'sending'|'success'|'error';
+type ValidatedField='name'|'email'|'message';
 
-interface FormSubmitResponse{
-  success?:boolean|string;
+interface FormspreeFieldError{
+  code?:string;
+  field?:string;
   message?:string;
+}
+
+interface FormspreeResponse{
+  ok?:boolean;
+  error?:string;
+  detail?:string;
+  errors?:FormspreeFieldError[];
 }
 
 export function createContactForm(){
@@ -16,12 +25,18 @@ export function createContactForm(){
   const emailInput=form.querySelector<HTMLInputElement>('#contact-email')!;
   const topicInput=form.querySelector<HTMLSelectElement>('#contact-topic')!;
   const messageInput=form.querySelector<HTMLTextAreaElement>('#contact-message')!;
-  const honeyInput=form.querySelector<HTMLInputElement>('#contact-honey')!;
+  const gotchaInput=form.querySelector<HTMLInputElement>('#contact-gotcha')!;
   const submitButton=form.querySelector<HTMLButtonElement>('.contact-submit')!;
   const submitLabel=submitButton.querySelector<HTMLSpanElement>('.contact-submit-label')!;
   const statusEl=form.querySelector<HTMLParagraphElement>('#contact-status')!;
 
-  const errors={
+  const inputs:Record<ValidatedField,HTMLInputElement|HTMLTextAreaElement>={
+    name:nameInput,
+    email:emailInput,
+    message:messageInput,
+  };
+
+  const errors:Record<ValidatedField,HTMLParagraphElement>={
     name:form.querySelector<HTMLParagraphElement>('#contact-name-error')!,
     email:form.querySelector<HTMLParagraphElement>('#contact-email-error')!,
     message:form.querySelector<HTMLParagraphElement>('#contact-message-error')!,
@@ -34,7 +49,9 @@ export function createContactForm(){
     statusEl.textContent=text;
   };
 
-  const setFieldError=(input:HTMLInputElement|HTMLTextAreaElement,errorEl:HTMLParagraphElement,message:string)=>{
+  const setFieldError=(field:ValidatedField,message:string)=>{
+    const input=inputs[field];
+    const errorEl=errors[field];
     if(message){
       input.setAttribute('aria-invalid','true');
       errorEl.textContent=message;
@@ -44,7 +61,7 @@ export function createContactForm(){
     }
   };
 
-  const validateField=(field:'name'|'email'|'message'):string=>{
+  const validateField=(field:ValidatedField):string=>{
     if(field==='name'){
       const value=nameInput.value.trim();
       if(!value)return'Please enter your name.';
@@ -65,27 +82,26 @@ export function createContactForm(){
   };
 
   const validateAll=()=>{
-    const nameError=validateField('name');
-    const emailError=validateField('email');
-    const messageError=validateField('message');
-    setFieldError(nameInput,errors.name,nameError);
-    setFieldError(emailInput,errors.email,emailError);
-    setFieldError(messageInput,errors.message,messageError);
-    if(nameError){nameInput.focus();return false;}
-    if(emailError){emailInput.focus();return false;}
-    if(messageError){messageInput.focus();return false;}
+    const fields:ValidatedField[]=['name','email','message'];
+    let firstInvalid:ValidatedField|undefined;
+    for(const field of fields){
+      const error=validateField(field);
+      setFieldError(field,error);
+      if(error&&!firstInvalid)firstInvalid=field;
+    }
+    if(firstInvalid){inputs[firstInvalid].focus();return false;}
     return true;
   };
 
-  const onInput=(input:HTMLInputElement|HTMLTextAreaElement,field:'name'|'email'|'message')=>()=>{
-    if(input.getAttribute('aria-invalid')==='true'){
-      setFieldError(input,errors[field],validateField(field));
+  const onInput=(field:ValidatedField)=>()=>{
+    if(inputs[field].getAttribute('aria-invalid')==='true'){
+      setFieldError(field,validateField(field));
     }
   };
 
-  const nameListener=onInput(nameInput,'name');
-  const emailListener=onInput(emailInput,'email');
-  const messageListener=onInput(messageInput,'message');
+  const nameListener=onInput('name');
+  const emailListener=onInput('email');
+  const messageListener=onInput('message');
 
   const setBusy=(busy:boolean)=>{
     submitting=busy;
@@ -104,7 +120,7 @@ export function createContactForm(){
       return;
     }
 
-    if(honeyInput.value.trim()!==''){
+    if(gotchaInput.value.trim()!==''){
       form.reset();
       setStatus('success','Message sent. Thanks for reaching out.');
       return;
@@ -131,27 +147,38 @@ export function createContactForm(){
           topic,
           message,
           _subject:`NOVA website — ${topic}: ${name}`,
-          _template:'table',
-          _captcha:'false',
-          _honey:'',
+          _gotcha:'',
         }),
       });
 
-      const data=(await response.json().catch(()=>({}))) as FormSubmitResponse;
-      const ok=data.success===true||data.success==='true';
+      const data=(await response.json().catch(()=>({}))) as FormspreeResponse;
 
-      if(response.ok&&ok){
+      if(response.ok&&data.ok!==false){
         form.reset();
         setStatus('success','Message sent! Thanks for reaching out — we’ll reply to your email.');
         return;
       }
 
-      if(typeof data.message==='string'&&/activat/i.test(data.message)){
-        setStatus('activation','Almost ready — a one-time activation email was sent to the site owner’s inbox. Your message is saved and will arrive once activated.');
+      if(Array.isArray(data.errors)&&data.errors.length>0){
+        let firstField:ValidatedField|undefined;
+        const formMessages:string[]=[];
+        for(const item of data.errors){
+          const msg=item.message?.trim();
+          if(!msg)continue;
+          if(item.field==='name'||item.field==='email'||item.field==='message'){
+            setFieldError(item.field,msg);
+            if(!firstField)firstField=item.field;
+          }else{
+            formMessages.push(msg);
+          }
+        }
+        if(firstField)inputs[firstField].focus();
+        setStatus('error',formMessages.join(' ')||'Please fix the highlighted fields above before sending.');
         return;
       }
 
-      setStatus('error','Couldn’t send your message right now. Please try again in a moment.');
+      const detail=typeof data.detail==='string'?data.detail:typeof data.error==='string'?data.error:'';
+      setStatus('error',detail||'Couldn’t send your message right now. Please try again in a moment.');
     }catch{
       setStatus('error','Couldn’t send your message. Please check your internet connection and try again.');
     }finally{
