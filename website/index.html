@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="/src/world.css" />
   <link rel="stylesheet" href="/src/setup-story.css" />
   <link rel="stylesheet" href="/src/features.css" />
+  <link rel="stylesheet" href="/src/contact.css" />
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -272,8 +273,63 @@
   <section id="presets" class="presets section-wrap" aria-labelledby="presets-title"><div class="section-heading reveal"><div><p class="eyebrow">A HEAD START</p><h2 id="presets-title">Pick a starting point.</h2></div><p>Optional layouts. Download, import,<br>and put your own spin on them.</p></div><div class="preset-grid"><a href="/downloads/presets/minecraft.nova.json" download class="preset-card reveal"><div class="preset-art minecraft-art" aria-hidden="true"><div class="voxel v-one"></div><div class="voxel v-two"></div><div class="voxel v-three"></div><span>BUILD. EXPLORE. PLAY.</span></div><div class="preset-info"><div><span class="eyebrow">OPTIONAL PRESET</span><h3>Minecraft</h3><p>Movement, camera, actions and hotbar.</p></div><span class="circle-arrow" aria-hidden="true">↓</span></div></a><a href="/downloads/presets/ps5-style.nova.json" download class="preset-card reveal"><div class="preset-art console-art" aria-hidden="true"><span class="art-face art-y">Y</span><span class="art-face art-x">X</span><span class="art-face art-b">B</span><span class="art-face art-a">A</span><small>A FAMILIAR FEEL. YOUR WAY.</small></div><div class="preset-info"><div><span class="eyebrow">OPTIONAL PRESET</span><h3>PS5-style</h3><p>A familiar layout. Keyboard + mouse mappings.</p></div><span class="circle-arrow" aria-hidden="true">↓</span></div></a></div><p class="preset-note">Import in NOVA: Library → Import preset → Play. Independent layouts; no official game or console affiliation.</p></section>
   <section id="download" class="downloads section-wrap" aria-labelledby="download-title"><p class="eyebrow reveal">YOUR NEXT CONTROLLER IS ALREADY IN YOUR POCKET.</p><h2 id="download-title" class="reveal">Install both.<br><em>Start playing.</em></h2><p class="download-intro reveal">One app for your phone. One companion for your PC.<br>You need both to use NOVA.</p><aside class="release-highlight reveal" aria-labelledby="release-highlight-title"><div><p class="eyebrow">ANDROID BETA 7</p><h3 id="release-highlight-title">More ways to play. Ready to download.</h3><p>Driving Wheel, touchpad gestures and held-key repeat. Existing release users can download this update without USB and approve Android’s Update prompt.</p></div><a href="#features">Explore what’s new ↗</a></aside><div class="download-grid"><article id="android-download" class="download-card reveal" data-platform="android"><div class="download-card-top"><span class="platform-icon" aria-hidden="true">↗</span><span class="platform-badge">ANDROID</span></div><h3>Your phone.<br>Your controls.</h3><p>The NOVA Android app</p><dl><div><dt>Requires</dt><dd>Android 8.0+</dd></div><div><dt>Release</dt><dd id="android-version">Beta</dd></div><div><dt>Format</dt><dd>Signed APK · <span id="apk-size">Android</span></dd></div></dl><a class="button download-android" href="/downloads/NOVA.apk" download="NOVA.apk">Download APK <span aria-hidden="true">↓</span></a><details><summary>Installation &amp; verification</summary><p>Open the downloaded APK on your phone. If Android asks, allow your browser to install this app, then approve installation.</p><p>Future release APKs use the same signing key. Open a newer APK and approve Update to keep your saved layouts. Older debug builds require a separate migration.</p><a href="/downloads/SHA256SUMS.txt">View SHA-256 checksums ↗</a><p id="release-notes">New in beta 7: Driving Wheel with touch or gyro steering, touchpad gestures and held-key repeat. Open the quick layouts in your Android library. The existing Windows companion supports their keyboard/mouse output.</p></details></article><article id="windows-download" class="download-card reveal" data-platform="windows"><div class="download-card-top"><span class="platform-icon windows-icon" aria-hidden="true">⊞</span><span class="platform-badge">WINDOWS</span></div><h3>Your PC.<br>Ready to listen.</h3><p>The NOVA Windows companion. Receives your phone's input.</p><dl><div><dt>Requires</dt><dd>Windows 11 · x64</dd></div><div><dt>Release</dt><dd id="windows-version">Beta</dd></div><div><dt>Format</dt><dd>EXE installer · <span id="windows-size">Runtime included</span></dd></div></dl><a class="button download-windows" href="/downloads/NOVA-Windows-Setup.exe" download="NOVA-Windows-Setup.exe">Download for Windows <span aria-hidden="true">↓</span></a><details><summary>Installation &amp; verification</summary><p>Open the installer and follow the setup steps. NOVA installs for your Windows user. The required .NET runtime is included.</p><p>This is an unsigned beta. Windows may show a publisher or SmartScreen notice. Review the source and supplied checksum before deciding whether to install.</p><p>Connect your PC and phone to the same trusted private Wi-Fi. If Windows Firewall asks, allow NOVA on that private network. Pair using QR, approve the phone, then enable PC input.</p><a href="/downloads/WINDOWS-SHA256SUMS.txt">View Windows SHA-256 checksum ↗</a><p>Future Windows releases can be installed over this version. Use Updates in the Windows companion to check, download and install a newer release.</p></details><a href="#setup" class="text-link">See how setup works ↗</a></article></div><p class="download-footnote">No cable for normal use. Keyboard and mouse output. Compatibility depends on your game.</p></section>
   <section class="faq section-wrap" aria-labelledby="faq-title"><div><p class="eyebrow">A FEW THINGS TO KNOW</p><h2 id="faq-title">Good questions.</h2></div><div class="faq-list"><details><summary>Do I really need both apps?</summary><p>Yes. Your Android phone displays the controls and sends your input. The Windows companion receives it and applies keyboard and mouse input to your PC.</p></details><details><summary>Do I need a USB cable?</summary><p>No. For normal use, connect your Android phone and Windows PC to the same Wi-Fi network and pair them using the PC's QR invitation.</p></details><details><summary>Is this a native Xbox or PlayStation controller?</summary><p>Currently, NOVA sends keyboard and mouse input. Joystick and PS5-style layouts map touch controls to those actions. Compatibility depends on the game or cloud service accepting that input.</p></details><details><summary>Can I make my own layout?</summary><p>Yes. Start with the generic layouts or create your own. Edit controls, bindings, shapes and geometry, then save locally or import and export JSON presets.</p></details><details><summary>How will updates work?</summary><p>Download a newer signed APK and approve Update on your phone. NOVA checks for published updates when you visit the library, at most once a day. For a manual check, open Settings → App updates. Download the APK over Wi-Fi, then open it and approve Android’s Update prompt. USB is not required; updates do not install silently.</p></details><details><summary>Does this website connect to my PC?</summary><p>No. The playground is a local visual demonstration. It sends no controller input to a PC and does not request camera or microphone access. The downloadable apps handle pairing and input.</p></details></div></section>
+  <section id="contact" class="contact section-wrap" aria-labelledby="contact-title">
+    <div class="contact-copy reveal">
+      <p class="eyebrow">GET IN TOUCH</p>
+      <h2 id="contact-title">Questions or feedback?<br><em>Reach out.</em></h2>
+      <p class="contact-intro">Found a bug, have an idea, or need help connecting your phone and PC? Fill in your details and your message goes straight to our inbox.</p>
+      <ul class="contact-points">
+        <li>Android &amp; Windows beta help</li>
+        <li>For bug reports, mention your app version and device</li>
+        <li>Only sent when you click Send — never share pairing codes or passwords</li>
+      </ul>
+    </div>
+    <div class="contact-card reveal">
+      <form id="contact-form" class="contact-form" action="https://formsubmit.co/kushwanthkrishna18@gmail.com" method="POST" novalidate>
+        <input type="hidden" name="_subject" value="New message from NOVA website" />
+        <input type="hidden" name="_template" value="table" />
+        <input type="hidden" name="_captcha" value="false" />
+        <div class="contact-honey" aria-hidden="true">
+          <label for="contact-honey">Leave this field blank</label>
+          <input id="contact-honey" type="text" name="_honey" tabindex="-1" autocomplete="off" />
+        </div>
+        <div class="contact-row">
+          <div class="contact-field">
+            <label for="contact-name">Name</label>
+            <input id="contact-name" name="name" type="text" autocomplete="name" maxlength="120" placeholder="Your name" required aria-describedby="contact-name-error" />
+            <p id="contact-name-error" class="contact-error"></p>
+          </div>
+          <div class="contact-field">
+            <label for="contact-email">Email</label>
+            <input id="contact-email" name="email" type="email" autocomplete="email" maxlength="160" placeholder="you@example.com" required aria-describedby="contact-email-error" />
+            <p id="contact-email-error" class="contact-error"></p>
+          </div>
+        </div>
+        <div class="contact-field">
+          <label for="contact-topic">Topic</label>
+          <select id="contact-topic" name="topic">
+            <option value="General question">General question</option>
+            <option value="Bug report">Bug report</option>
+            <option value="Pairing or setup help">Pairing or setup help</option>
+            <option value="Feature idea">Feature idea</option>
+            <option value="Feedback">Feedback</option>
+          </select>
+        </div>
+        <div class="contact-field">
+          <label for="contact-message">Message</label>
+          <textarea id="contact-message" name="message" rows="5" minlength="10" maxlength="3000" placeholder="Tell us what happened or how we can help..." required aria-describedby="contact-message-error"></textarea>
+          <p id="contact-message-error" class="contact-error"></p>
+        </div>
+        <div class="contact-actions">
+          <button type="submit" class="button contact-submit"><span class="contact-submit-label">Send message</span> <span aria-hidden="true">↗</span></button>
+          <p class="contact-note">We’ll reply to the email address you enter above.</p>
+        </div>
+        <p id="contact-status" class="contact-status" role="status" aria-live="polite" aria-atomic="true"></p>
+      </form>
+    </div>
+  </section>
 </main>
-<footer class="site-footer section-wrap"><a class="brand" href="#" aria-label="NOVA home"><img src="/logo.svg" alt=""/><span>NOVA</span></a><p>Your phone. Your rules.</p><span>ANDROID + WINDOWS · BETA</span><a href="/help.html">Setup &amp; privacy ↗</a><a href="#download">Get started ↗</a></footer>
+<footer class="site-footer section-wrap"><a class="brand" href="#" aria-label="NOVA home"><img src="/logo.svg" alt=""/><span>NOVA</span></a><p>Your phone. Your rules.</p><span>ANDROID + WINDOWS · BETA</span><a href="/help.html">Setup &amp; privacy ↗</a><a href="#contact">Contact ↗</a><a href="#download">Get started ↗</a></footer>
 <noscript><div class="noscript-note">Animations and the interactive preview need JavaScript. Downloads and setup instructions remain available above.</div></noscript>
 <script type="module" src="/src/main.ts"></script>
 </body>

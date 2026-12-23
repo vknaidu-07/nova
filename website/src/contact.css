@@ -1,0 +1,38 @@
+.contact{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.15fr);gap:clamp(40px,6vw,96px);align-items:start;border-top:1px solid var(--border);scroll-margin-top:90px}
+.contact-copy .eyebrow{margin-bottom:22px;color:var(--accent)}
+.contact-copy h2{font-size:clamp(42px,4.8vw,72px);margin-bottom:24px}
+.contact-intro{font-size:14px;max-width:440px}
+.contact-points{list-style:none;padding:0;margin:34px 0 0;display:grid;gap:14px;border-top:1px solid #26252c;padding-top:26px}
+.contact-points li{display:flex;align-items:baseline;gap:12px;font-size:12px;color:#c9c6d1;line-height:1.6}
+.contact-points li:before{content:'';flex:0 0 6px;width:6px;height:6px;border-radius:50%;background:var(--accent);transform:translateY(-1px)}
+.contact-card{min-width:0;border:1px solid var(--border);border-radius:20px;background:radial-gradient(ellipse at 100% 0,#ed496514,transparent 58%),var(--surface);padding:clamp(24px,3.2vw,40px);color-scheme:dark}
+.contact-form{display:grid;gap:20px}
+.contact-row{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.contact-field{display:grid;gap:8px;min-width:0}
+.contact-field label{font-size:11px;font-weight:700;letter-spacing:.04em;color:#e6e4ec}
+.contact-field input,.contact-field select,.contact-field textarea{width:100%;min-width:0;min-height:48px;padding:12px 15px;border:1px solid #3c3a44;border-radius:10px;background:#0d0d12;color:#f4f2f7;font:inherit;font-size:13px;line-height:1.5;transition:border-color .2s,background-color .2s;color-scheme:dark}
+.contact-field textarea{min-height:140px;resize:vertical}
+.contact-field input::placeholder,.contact-field textarea::placeholder{color:#9692a2}
+.contact-field select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#c8c3d2 50%),linear-gradient(135deg,#c8c3d2 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px,6px 6px;background-repeat:no-repeat;padding-right:40px;cursor:pointer}
+.contact-field input:hover,.contact-field select:hover,.contact-field textarea:hover{border-color:#5a5566}
+.contact-field input:focus-visible,.contact-field select:focus-visible,.contact-field textarea:focus-visible{outline:3px solid #ff99ad;outline-offset:2px;border-color:#ef647e;background:#101016}
+.contact-field input[aria-invalid=true],.contact-field textarea[aria-invalid=true]{border-color:#ff7b96}
+.contact-error{font-size:11px;line-height:1.5;color:#ff97aa;min-height:0}
+.contact-error:empty{display:none}
+.contact-honey{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+.contact-actions{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:4px}
+.contact-submit{min-width:190px;justify-content:space-between;gap:18px}
+.contact-submit .contact-submit-label{font-size:12px}
+.contact-submit:disabled{opacity:.72}
+.contact-note{font-size:11px;line-height:1.6;color:#a9a5b5;max-width:280px}
+.contact-status{font-size:12px;line-height:1.6;padding:12px 15px;border-radius:10px;border:1px solid transparent}
+.contact-status:empty{display:none}
+.contact-status[data-state=sending]{color:#d8d5e0;background:#ffffff08;border-color:#3a3842}
+.contact-status[data-state=success]{color:#a4ecc4;background:#12291d;border-color:#2c6647}
+.contact-status[data-state=activation]{color:#ffd79e;background:#2a2011;border-color:#6b4f21}
+.contact-status[data-state=error]{color:#ffb0bf;background:#2c141a;border-color:#7d3345}
+.site-footer>a:not(.brand){font-size:12px;min-height:44px;display:inline-flex;align-items:center;white-space:nowrap}
+.site-footer>a:not(.brand):hover{color:var(--accent)}
+@media(max-width:960px){.contact{grid-template-columns:1fr;gap:36px}.contact-copy h2{font-size:clamp(38px,7vw,58px)}.contact-points{margin-top:26px;padding-top:20px}.contact-note{max-width:none}}
+@media(max-width:640px){.contact-row{grid-template-columns:1fr;gap:20px}.contact-actions{flex-direction:column;align-items:stretch}.contact-submit{width:100%}.contact-note{text-align:left}}
+@media(max-width:760px){.site-footer{gap:16px 14px}.site-footer>span{flex-basis:100%}.site-footer>a:not(.brand){order:4;font-size:11px}}
